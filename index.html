@@ -1599,6 +1599,9 @@
     function compactCode(raw) {
       return normalizeCode(raw).replace(/[^A-Z0-9]/g, "");
     }
+    function escHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+    }
 
     function showToast(msg, type = "info") {
       const container = document.getElementById("toastContainer");
@@ -2052,10 +2055,13 @@
         roomsMap[code] = { ...roomObj, roomCode: code, examId: code };
         saveLocalRooms();
         examChannel?.postMessage({ type: "EG_ROOM_SYNC", room: roomsMap[code] });
-        try { await rtdb.ref(`eduguard_rooms/${code}`).set(roomsMap[code]); } catch {}
-        try { await rtdb.ref(`exams/${code}`).set(roomsMap[code]); } catch {}
-        try { await fsDb.collection("eduguard_rooms").doc(code).set(roomsMap[code], { merge: true }); } catch {}
-        try { await fsDb.collection("exams").doc(code).set(roomsMap[code], { merge: true }); } catch {}
+        const writes = Promise.allSettled([
+          rtdb.ref(`eduguard_rooms/${code}`).set(roomsMap[code]),
+          rtdb.ref(`exams/${code}`).set(roomsMap[code]),
+          fsDb.collection("eduguard_rooms").doc(code).set(roomsMap[code], { merge: true }),
+          fsDb.collection("exams").doc(code).set(roomsMap[code], { merge: true })
+        ]);
+        await Promise.race([writes, new Promise(res => setTimeout(res, 2000))]).catch(() => {});
       }
 
       if (examChannel) {
@@ -2677,8 +2683,13 @@
         };
         markCreatedRoom(code);
         currentViewExamId = code;
-        await pushRoomToFirebase(roomObj);
-        document.getElementById("roomCodeInput").value = code;
+        roomsMap[code] = roomObj;
+        saveLocalRooms();
+        examChannel?.postMessage({ type: "EG_ROOM_SYNC", room: roomObj });
+        refreshQuickPickers();
+        renderGrid();
+        const rcInput = document.getElementById("roomCodeInput");
+        if (rcInput) rcInput.value = code;
         const qp = document.getElementById("quickRoomPicker");
         if (qp) qp.value = code;
         const lSel = document.getElementById("learnExamSelector");
@@ -2687,11 +2698,14 @@
 
         if (openInLearning) {
           switchSuiteApp("learning");
+          LearningWorkspace.toggleQuickPanel(false);
           LearningWorkspace.loadExam(code);
         } else {
+          switchSuiteApp("eduguard");
           switchEgTab("exam");
         }
         showToast(`Đã tách đầy đủ ${finalQs.length} câu hỏi & lưu phòng ${code} (${dur} phút)!`, "success");
+        pushRoomToFirebase(roomObj).catch(() => {});
         return roomObj;
       }
 
@@ -2791,8 +2805,8 @@
         listEl.innerHTML = manualDraft.map((q, idx) => `
           <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-bold text-slate-900 truncate">Câu ${idx + 1}: ${q.text}</div>
-              <div class="text-[11px] text-indigo-700 font-semibold">${typeNames[q.type] || q.type} • Đáp án: ${formatCorrectAnswerText(q)}</div>
+              <div class="font-bold text-slate-900 truncate">Câu ${idx + 1}: ${escHtml(q.text)}</div>
+              <div class="text-[11px] text-indigo-700 font-semibold">${typeNames[q.type] || q.type} • Đáp án: ${escHtml(formatCorrectAnswerText(q))}</div>
             </div>
             <button type="button" onclick="ExamManager.removeManualDraftItem(${idx})" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold shrink-0">Xóa</button>
           </div>
@@ -4000,10 +4014,10 @@
         const res = gradeQuestionUnified(q, picked, "gdpt2018");
         document.getElementById("learningStepGuideBox").innerHTML = `
           <div class="p-3 rounded-xl border font-bold text-xs ${res.isCorrect ? "bg-emerald-50 border-emerald-200 text-emerald-800" : (res.credit > 0 ? "bg-sky-50 border-sky-200 text-sky-900" : "bg-rose-50 border-rose-200 text-rose-800")}">
-            ${res.isCorrect ? "Chính xác cả " + res.totalSub + " ý!" : `Đúng ${res.matchedSub}/${res.totalSub} ý (${res.credit} điểm câu). Đáp án chuẩn: ${formatCorrectAnswerText(q)}`}
+            ${res.isCorrect ? "Chính xác cả " + res.totalSub + " ý!" : `Đúng ${res.matchedSub}/${res.totalSub} ý (${res.credit} điểm câu). Đáp án chuẩn: ${escHtml(formatCorrectAnswerText(q))}`}
           </div>
           <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-800">
-            <strong>Lời giải từng bước:</strong> ${q.explanation || ""}
+            <strong>Lời giải từng bước:</strong> ${escHtml(q.explanation || "")}
           </div>
         `;
       }
@@ -4039,7 +4053,7 @@
             const stmts = q.statements || (q.subItems || []).map(s => s.text);
             optsHtml = stmts.map((st, sIdx) => `
               <div class="p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex-1 min-w-[180px] font-semibold text-slate-800"><strong class="font-mono text-sky-700 mr-1">${labels[sIdx] || sIdx + 1})</strong> ${st}</div>
+                <div class="flex-1 min-w-[180px] font-semibold text-slate-800"><strong class="font-mono text-sky-700 mr-1">${labels[sIdx] || sIdx + 1})</strong> ${escHtml(st)}</div>
                 <div class="flex gap-1.5 shrink-0">
                   <button id="lrn_tf_t_${idx}_${sIdx}" type="button" onclick="LearningWorkspace.selectTfSub(${idx}, ${sIdx}, true)" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Đúng</button>
                   <button id="lrn_tf_f_${idx}_${sIdx}" type="button" onclick="LearningWorkspace.selectTfSub(${idx}, ${sIdx}, false)" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Sai</button>
@@ -4055,7 +4069,7 @@
           } else {
             optsHtml = (q.options || []).map((o, oIdx) => `
               <button type="button" onclick="LearningWorkspace.inspect(${idx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50 text-xs font-semibold text-slate-800 transition">
-                <strong>${letters[oIdx] || oIdx + 1}.</strong> ${String(o).replace(/^[A-D]\.\s*/i, "")}
+                <strong>${letters[oIdx] || oIdx + 1}.</strong> ${escHtml(String(o).replace(/^[A-D]\.\s*/i, ""))}
               </button>
             `).join("");
           }
@@ -4068,7 +4082,7 @@
               </div>
               <button type="button" onclick="LearningWorkspace.inspect(${idx}, -1)" class="text-xs font-bold text-sky-700 hover:underline">Xem giải chi tiết &rarr;</button>
             </div>
-            <p class="text-sm font-semibold text-slate-900 leading-relaxed">${q.text}</p>
+            <p class="text-sm font-semibold text-slate-900 leading-relaxed">${escHtml(q.text)}</p>
             <div class="space-y-2">${optsHtml}</div>
           `;
           leftCol.appendChild(card);
@@ -4091,10 +4105,10 @@
           ${banner}
           <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
             <div class="text-xs font-extrabold text-sky-900 uppercase">Phân tích Câu ${qIdx + 1}</div>
-            <p class="text-xs font-semibold text-slate-900">${q.text}</p>
+            <p class="text-xs font-semibold text-slate-900">${escHtml(q.text)}</p>
             <div class="pt-2 border-t border-sky-200">
-              <div class="text-xs font-bold text-emerald-700">Đáp án chuẩn: ${corrStr}</div>
-              <p class="text-xs text-slate-700 mt-1 leading-relaxed"><strong>Lời giải:</strong> ${q.explanation || "Vận dụng kiến thức nền tảng của chuyên đề."}</p>
+              <div class="text-xs font-bold text-emerald-700">Đáp án chuẩn: ${escHtml(corrStr)}</div>
+              <p class="text-xs text-slate-700 mt-1 leading-relaxed"><strong>Lời giải:</strong> ${escHtml(q.explanation || "Vận dụng kiến thức nền tảng của chuyên đề.")}</p>
             </div>
           </div>
         `;
@@ -4108,10 +4122,10 @@
         const ok = compareShortAnswer(val, q);
         document.getElementById("learningStepGuideBox").innerHTML = `
           <div class="p-3 rounded-xl border font-bold text-xs ${ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-rose-50 border-rose-200 text-rose-800"}">
-            ${ok ? "Chính xác!" : `Chưa khớp (bạn nhập: "${val || "trống"}"). Đáp án chuẩn: ${formatCorrectAnswerText(q)}`}
+            ${ok ? "Chính xác!" : `Chưa khớp (bạn nhập: "${escHtml(val || "trống")}"). Đáp án chuẩn: ${escHtml(formatCorrectAnswerText(q))}`}
           </div>
           <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-800">
-            <strong>Lời giải từng bước:</strong> ${q.explanation || ""}
+            <strong>Lời giải từng bước:</strong> ${escHtml(q.explanation || "")}
           </div>
         `;
       }

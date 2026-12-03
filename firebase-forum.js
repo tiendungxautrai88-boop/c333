@@ -403,7 +403,7 @@ async function createForumPost(e) {
     };
     channelsMap[linkedChannelCode] = chMeta;
     saveChannelsCache();
-    rtdb.ref(`forum_channels/${linkedChannelCode}/meta`).set(chMeta).catch(() => {});
+    set(ref(rtdb, `forum_channels/${linkedChannelCode}/meta`), chMeta).catch(() => {});
     setDoc(doc(firestore, "forum_channels", linkedChannelCode), chMeta, { merge: true }).catch(() => {});
   }
 
@@ -427,7 +427,7 @@ async function createForumPost(e) {
   renderPostsFeed();
   renderChannelsSidebar();
 
-  rtdb.ref(`forum_posts/${postId}`).set(postObj).catch(() => {});
+  set(ref(rtdb, `forum_posts/${postId}`), postObj).catch(() => {});
   setDoc(doc(firestore, "forum_posts", postId), postObj, { merge: true }).catch(() => {});
   DISCOVERY_CHANNEL?.postMessage({ type: "POST_UPDATED", post: postObj });
 
@@ -473,6 +473,29 @@ async function hostCreateForumRoom() {
   }
 
   const customCode = normalizeRoomCode(dom.createRoomCodeInput.value);
+  if (customCode) {
+    let existing = DEFAULT_CHANNELS[customCode] || channelsMap[customCode] || null;
+    if (!existing) {
+      try {
+        const s = await Promise.race([get(ref(rtdb, `forum_channels/${customCode}/meta`)), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2200))]);
+        if (s.exists()) existing = s.val();
+      } catch {}
+    }
+    if (!existing) {
+      try {
+        const d = await Promise.race([getDoc(doc(firestore, "forum_channels", customCode)), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2200))]);
+        if (d.exists()) existing = d.data();
+      } catch {}
+    }
+    if (existing && existing.isActive !== false && existing.status !== "closed" && (!existing.endsAt || Date.now() <= existing.endsAt)) {
+      channelsMap[existing.roomCode] = existing;
+      saveChannelsCache();
+      renderChannelsSidebar();
+      showToast(`Phòng "${existing.roomCode}" đang mở — đang đưa bạn vào đúng phòng hiện tại!`, "info");
+      enterExistingRoom(existing);
+      return;
+    }
+  }
   const code = customCode || normalizeRoomCode(`ROOM-${Math.random().toString(36).substring(2, 6)}`);
   const title = dom.createRoomTitleInput.value.trim() || `Phòng Thảo Luận ${code}`;
 
@@ -492,7 +515,7 @@ async function hostCreateForumRoom() {
   renderChannelsSidebar();
 
   // Lưu cả RTDB + Firestore (KHÔNG gắn onDisconnect().remove() lên phòng)
-  rtdb.ref(`forum_channels/${code}/meta`).set(meta).catch(() => {});
+  set(ref(rtdb, `forum_channels/${code}/meta`), meta).catch(() => {});
   setDoc(doc(firestore, "forum_channels", code), meta, { merge: true }).catch(() => {});
   DISCOVERY_CHANNEL?.postMessage({ type: "CHANNEL_CREATED", meta });
 

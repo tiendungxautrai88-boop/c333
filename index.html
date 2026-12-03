@@ -1744,16 +1744,29 @@
         }
       }
 
+      const examChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("eduguard_rooms_sync_v1") : null;
+
       async function pushRoomToFirebase(roomObj) {
         const code = normalizeCode(roomObj.roomCode);
         roomsMap[code] = { ...roomObj, roomCode: code };
         saveLocalRooms();
+        examChannel?.postMessage({ type: "EG_ROOM_SYNC", room: roomsMap[code] });
         try { await rtdb.ref(`eduguard_rooms/${code}`).set(roomsMap[code]); } catch {}
         try { await fsDb.collection("eduguard_rooms").doc(code).set(roomsMap[code], { merge: true }); } catch {}
       }
 
+      if (examChannel) {
+        examChannel.onmessage = e => {
+          if (e.data?.type === "EG_ROOM_SYNC" && e.data.room?.roomCode) {
+            roomsMap[normalizeCode(e.data.room.roomCode)] = e.data.room;
+            saveLocalRooms();
+          }
+        };
+      }
+
       async function resolveRoom(rawCode) {
         const code = normalizeCode(rawCode);
+        const cmp = compactCode(rawCode);
         if (!code) return { room: null, netError: false };
         let found = null;
         let netError = false;
@@ -1780,7 +1793,7 @@
           try {
             const localRaw = localStorage.getItem(ROOMS_REGISTRY_KEY);
             const map = localRaw ? JSON.parse(localRaw) : roomsMap;
-            if (map[code]) found = map[code];
+            found = map[code] || Object.values(map).find(r => compactCode(r?.roomCode) === cmp) || null;
           } catch {}
         }
 
@@ -1817,7 +1830,20 @@
         const dur = Math.max(1, parseInt(document.getElementById("autoGenDuration").value, 10) || 45);
         const rawRoom = document.getElementById("autoGenRoomCode").value;
         const customTitle = document.getElementById("autoGenTitle").value.trim();
-        const code = normalizeCode(rawRoom) || ("EG" + Math.random().toString(36).substring(2, 6).toUpperCase());
+        const explicitCode = normalizeCode(rawRoom);
+        if (explicitCode) {
+          const { room: existingRoom } = await resolveRoom(explicitCode);
+          if (existingRoom && existingRoom.isActive !== false && existingRoom.status !== "closed" && (!existingRoom.endsAt || Date.now() <= existingRoom.endsAt)) {
+            roomsMap[existingRoom.roomCode] = existingRoom;
+            saveLocalRooms();
+            document.getElementById("roomCodeInput").value = existingRoom.roomCode;
+            ExamProctor.refreshRejoin();
+            switchEgTab("exam");
+            showToast(`Mã phòng "${existingRoom.roomCode}" đang mở — đã chuyển sang đúng phòng hiện tại!`, "info");
+            return;
+          }
+        }
+        const code = explicitCode || ("EG" + Math.random().toString(36).substring(2, 6).toUpperCase());
 
         const pool = CURATED_BANK.filter(q => subId === "dgnl" || q.subject === subId)
           .filter(q => fmt === "all_formats" || fmt === "mcq_only" || q.type === fmt);
@@ -2883,6 +2909,18 @@
     const EduMeetApp = (() => {
       const MEET_ROOMS_STORE = "edumeet_rooms_registry_v4";
       const ATT_STORE_PREFIX = "edumeet_att_v5_";
+      const TAB_ID = (() => {
+        try {
+          let tid = sessionStorage.getItem("edusuite_meet_tab_id_v1");
+          if (!tid) {
+            tid = "t" + Math.random().toString(36).slice(2, 7);
+            sessionStorage.setItem("edusuite_meet_tab_id_v1", tid);
+          }
+          return tid;
+        } catch {
+          return "t" + Math.random().toString(36).slice(2, 7);
+        }
+      })();
       const meetChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("edumeet_room_discovery_v4") : null;
       const PASTELS = [
         { bg: "#A8C7FA", fg: "#062E6F" }, { bg: "#C4EED0", fg: "#072711" },
@@ -2898,6 +2936,10 @@
       let roomMeta = null;
       let peer = null;
       let myPeerId = "";
+      let myMemberKey = "";
+      let myAttKey = "";
+      let channelMembers = {};
+      let fsPartUnsub = null;
       let localStream = null;
       let screenStream = null;
       let micEnabled = true;
@@ -3113,47 +3155,25 @@
         } catch {}
       }
 
-      async function createRoom() {
-        if (!currentUser) return updateAuthUI();
-        const isHost = currentUser.isHost !== false && String(currentUser.role || "").includes("Chủ phòng");
-        if (!isHost) { showToast("Chỉ Host mới có quyền tạo phòng mới!", "danger"); return; }
-        document.getElementById("meetLobbyAlert").classList.add("hidden");
-        const rawCode = document.getElementById("meetCustomRoomCode").value;
-        const code = normalizeMeetInput(rawCode) || generateMeetCode();
-        const title = document.getElementById("meetNewRoomName").value.trim() || `Phòng họp ${code}`;
-
-        const meta = {
-          roomId: code,
-          code,
-          title,
-          hostUid: currentUser.uid,
-          hostName: currentUser.name,
-          isActive: true,
-          status: "open",
-          createdAt: Date.now(),
-          endsAt: Date.now() + 12 * 60 * 60 * 1000
-        };
-        saveLocalMeetMeta(meta);
-        rtdb.ref(`edumeet_rooms/${code}/meta`).set(meta).catch(() => {});
-        fsDb.collection("edumeet_rooms").doc(code).set(meta, { merge: true }).catch(() => {});
-        fsDb.collection("rooms").doc(code).set(meta, { merge: true }).catch(() => {});
-        meetChannel?.postMessage({ type: "MEET_CREATED", meta });
-        openPreJoinLobby(meta);
-      }
-
-      async function joinRoomByCode() {
-        if (!currentUser) return updateAuthUI();
-        const alertEl = document.getElementById("meetLobbyAlert");
-        alertEl.classList.add("hidden");
-        const raw = document.getElementById("meetJoinCodeInput").value;
+      async function lookupMeetRoom(raw) {
         const code = normalizeMeetInput(raw);
-        if (!code) { showToast("Vui lòng nhập mã phòng hoặc dán đường link!", "warning"); return; }
-
+        const cmp = compactCode(code);
+        if (!code) return { meta: null, netError: false };
         let foundMeta = null, netError = false;
+
         try {
           const snap = await Promise.race([rtdb.ref(`edumeet_rooms/${code}/meta`).once("value"), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2600))]);
           if (snap.exists()) foundMeta = snap.val();
         } catch { netError = true; }
+
+        if (!foundMeta && cmp) {
+          try {
+            const lsSnap = await Promise.race([rtdb.ref("edumeet_rooms").limitToLast(40).once("value"), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2200))]);
+            const allObj = lsSnap.val() || {};
+            const matchedEntry = Object.entries(allObj).find(([k, v]) => compactCode(v?.meta?.code || k) === cmp && v?.meta);
+            if (matchedEntry) foundMeta = matchedEntry[1].meta;
+          } catch {}
+        }
 
         if (!foundMeta) {
           try {
@@ -3170,10 +3190,77 @@
         if (!foundMeta) {
           try {
             const localMap = JSON.parse(localStorage.getItem(MEET_ROOMS_STORE) || "{}");
-            if (localMap[code]) foundMeta = localMap[code];
+            foundMeta = localMap[code] || Object.values(localMap).find(m => compactCode(m?.code) === cmp) || null;
           } catch {}
         }
+        return { meta: foundMeta, netError };
+      }
 
+      async function createRoom() {
+        if (!currentUser) return updateAuthUI();
+        const isHost = currentUser.isHost !== false && String(currentUser.role || "").includes("Chủ phòng");
+        if (!isHost) { showToast("Chỉ Host mới có quyền tạo phòng mới!", "danger"); return; }
+        const alertEl = document.getElementById("meetLobbyAlert");
+        alertEl.classList.add("hidden");
+        const rawCode = document.getElementById("meetCustomRoomCode").value;
+        const explicitCode = normalizeMeetInput(rawCode);
+
+        if (explicitCode) {
+          const { meta: existing } = await lookupMeetRoom(explicitCode);
+          if (existing && existing.isActive !== false && existing.status !== "closed" && (!existing.endsAt || Date.now() <= existing.endsAt)) {
+            saveLocalMeetMeta(existing);
+            showToast(`Phòng "${existing.code}" đang mở — đang đưa bạn vào đúng phòng hiện tại!`, "info");
+            openPreJoinLobby(existing);
+            return;
+          }
+        }
+
+        const code = explicitCode || generateMeetCode();
+        const title = document.getElementById("meetNewRoomName").value.trim() || `Phòng họp ${code}`;
+        const meta = {
+          roomId: code,
+          code,
+          title,
+          hostUid: currentUser.uid,
+          hostName: currentUser.name,
+          isActive: true,
+          status: "open",
+          createdAt: Date.now(),
+          endsAt: Date.now() + 12 * 60 * 60 * 1000
+        };
+        saveLocalMeetMeta(meta);
+        meetChannel?.postMessage({ type: "MEET_CREATED", meta });
+
+        Promise.allSettled([
+          Promise.race([rtdb.ref(`edumeet_rooms/${code}/meta`).set(meta), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2600))]),
+          Promise.race([fsDb.collection("rooms").doc(code).set(meta, { merge: true }), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2600))]),
+          fsDb.collection("edumeet_rooms").doc(code).set(meta, { merge: true })
+        ]).then(results => {
+          const anyOk = results.some(r => r.status === "fulfilled");
+          if (!anyOk) {
+            showToast("Lưu ý: Firebase chặn quyền ghi Cloud (chỉ đồng bộ giữa các tab cùng trình duyệt cho tới khi bật Rules).", "warning");
+          }
+        });
+
+        openPreJoinLobby(meta);
+      }
+
+      async function joinRoomByCode() {
+        if (!currentUser) return updateAuthUI();
+        const alertEl = document.getElementById("meetLobbyAlert");
+        alertEl.classList.add("hidden");
+        const raw = document.getElementById("meetJoinCodeInput").value;
+        const code = normalizeMeetInput(raw);
+        if (!code) { showToast("Vui lòng nhập mã phòng hoặc dán đường link!", "warning"); return; }
+
+        if (currentRoomCode && compactCode(currentRoomCode) === compactCode(code)) {
+          pendingRoomMeta = null;
+          updateAuthUI();
+          showToast(`Bạn đang ở trong phòng "${currentRoomCode}".`, "info");
+          return;
+        }
+
+        const { meta: foundMeta, netError } = await lookupMeetRoom(raw);
         if (!foundMeta) {
           alertEl.textContent = netError ? "Lỗi kết nối mạng tạm thời." : `Không tìm thấy phòng với mã "${code}". Vui lòng kiểm tra lại mã do Chủ tọa chia sẻ.`;
           alertEl.classList.remove("hidden");
@@ -3420,7 +3507,7 @@
           msgSnapshotCount = msgs.length;
           const box = document.getElementById("meetChatMessages");
           box.innerHTML = msgs.map(m => `
-            <div class="p-2.5 rounded-xl" style="background: var(--m-bg); border: 1px solid var(--m-border);">
+            <div ${m.id ? `data-msg-id="${esc(m.id)}"` : ""} class="p-2.5 rounded-xl" style="background: var(--m-bg); border: 1px solid var(--m-border);">
               <div class="flex justify-between text-[10px]" style="color: var(--m-muted);">
                 <strong class="text-emerald-400">${esc(m.sender)}</strong><span>${esc(m.time || "")}</span>
               </div>
@@ -3433,78 +3520,161 @@
         connectPeerChannel(meta.code, null);
       }
 
-      // CHUYỂN KÊNH PEERJS MƯỢT (GIỮ NGUYÊN MIC/CAM KHI VÀO BREAKOUT SUB-ROOM)
+      // CHUYỂN KÊNH HIỆN DIỆN + PEERJS MƯỢT (KHÔNG CHỜ PEERJS, ĐỒNG BỘ KÉP RTDB + FIRESTORE + BROADCASTCHANNEL)
+      function buildMemberPayload() {
+        return {
+          memberKey: myMemberKey,
+          peerId: myPeerId || "",
+          uid: currentUser?.uid || "",
+          name: currentUser?.name || "Thành viên",
+          role: currentUser?.role || "Thành viên / SV",
+          isHost: Boolean(currentUser?.isHost),
+          micEnabled,
+          camEnabled,
+          handRaised,
+          joinedAt: Date.now()
+        };
+      }
+
+      function syncMembersMerged(rtdbObj = null) {
+        if (rtdbObj && typeof rtdbObj === "object") {
+          // Đồng bộ các thành viên còn online từ RTDB
+          const merged = { ...rtdbObj };
+          Object.keys(channelMembers).forEach(k => {
+            if (channelMembers[k]?._viaBc && !merged[k]) merged[k] = channelMembers[k];
+          });
+          channelMembers = merged;
+        }
+        if (myMemberKey) {
+          channelMembers[myMemberKey] = { ...(channelMembers[myMemberKey] || {}), ...buildMemberPayload() };
+        }
+        const list = Object.values(channelMembers).filter(m => m && (m.memberKey || m.peerId));
+        renderParticipants(list);
+
+        const meRemote = channelMembers[myMemberKey] || (myPeerId && channelMembers[myPeerId]);
+        if (meRemote?.mutedByHostAt && meRemote.mutedByHostAt > lastHostMuteAt) {
+          lastHostMuteAt = meRemote.mutedByHostAt;
+          if (micEnabled) toggleMic();
+          showToast("Host đã tắt Micro của bạn.", "info");
+        }
+
+        const activeKeys = new Set(list.map(m => m.memberKey || m.peerId));
+        document.querySelectorAll('#meetVideoGrid > .meet-video-tile').forEach(el => {
+          if (el.id !== "mtile_local") {
+            const k = el.id.replace(/^mtile_/, "");
+            if (!activeKeys.has(k)) el.remove();
+          }
+        });
+        syncGridColumns();
+
+        Object.keys(connectedCalls).forEach(k => {
+          if (!activeKeys.has(k)) {
+            connectedCalls[k]?.close?.();
+            delete connectedCalls[k];
+          }
+        });
+
+        list.forEach(m => {
+          const rKey = m.memberKey || m.peerId;
+          if (!rKey || rKey === myMemberKey || rKey === myPeerId) return;
+          syncRemoteTileMeta(m);
+          const canCall = peer && myPeerId && m.peerId && m.peerId !== myPeerId && (localStream || screenStream);
+          const alreadyConnected = Boolean(connectedCalls[rKey] || connectedCalls[m.peerId]);
+          if (canCall && !alreadyConnected && (myMemberKey > rKey || true)) {
+            try {
+              const call = peer.call(m.peerId, screenStream || localStream, { metadata: { memberKey: myMemberKey, name: currentUser?.name || "Thành viên" } });
+              if (call) {
+                call.on("stream", rs => attachRemoteTile(rKey, rs, m.name, m));
+                connectedCalls[rKey] = call;
+              }
+            } catch {}
+          }
+        });
+      }
+
       function connectPeerChannel(channelRoomId, subRoomId) {
         activeChannelCode = channelRoomId;
         activeSubRoomId = subRoomId;
         document.getElementById("meetChannelIndicator").textContent = subRoomId ? `Nhóm ${subRoomId.toUpperCase()}` : "Phòng chính";
 
-        if (peerChannelRef && myPeerId) {
-          peerChannelRef.child(`members/${myPeerId}`).remove().catch(() => {});
+        if (peerChannelRef && myMemberKey) {
+          peerChannelRef.child(`members/${myMemberKey}`).remove().catch(() => {});
           peerChannelRef.child("members").off();
         }
+        if (fsPartUnsub) { try { fsPartUnsub(); } catch {} fsPartUnsub = null; }
+        if (myMemberKey && activeChannelCode) {
+          meetChannel?.postMessage({ type: "MEET_MEMBER_LEAVE", channelRoomId: activeChannelCode, memberKey: myMemberKey });
+        }
         if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
-        Object.keys(connectedCalls).forEach(pid => { removeRemoteTile(pid); delete connectedCalls[pid]; });
+        Object.keys(connectedCalls).forEach(k => { delete connectedCalls[k]; });
+        document.querySelectorAll('#meetVideoGrid > .meet-video-tile').forEach(el => {
+          if (el.id !== "mtile_local") el.remove();
+        });
+        syncGridColumns();
 
-        if (typeof Peer === "undefined") {
-          renderParticipants([{ peerId: "local", uid: currentUser.uid, name: currentUser.name, role: currentUser.role, isHost: currentUser.isHost, micEnabled, camEnabled, handRaised }]);
-          return;
+        myMemberKey = `${currentUser.uid}__${TAB_ID}`;
+        channelMembers = {};
+        peerChannelRef = rtdb.ref(`edumeet_rooms/${channelRoomId}`);
+
+        const initialPayload = buildMemberPayload();
+        channelMembers[myMemberKey] = { ...initialPayload, _viaBc: true };
+        syncMembersMerged();
+
+        const mRef = peerChannelRef.child(`members/${myMemberKey}`);
+        mRef.set(initialPayload).catch(() => {});
+        // CHỈ xóa bản ghi member khi rớt mạng — KHÔNG xóa phòng
+        mRef.onDisconnect().remove();
+
+        peerChannelRef.child("members").on("value", snap => {
+          syncMembersMerged(snap.val() || {});
+        });
+
+        if (!subRoomId && currentRoomCode) {
+          fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).set(initialPayload, { merge: true }).catch(() => {});
+          try {
+            fsPartUnsub = fsDb.collection("rooms").doc(currentRoomCode).collection("participants").onSnapshot(qs => {
+              const fsObj = {};
+              qs.forEach(d => { const data = d.data(); if (data && data.memberKey) fsObj[data.memberKey] = data; });
+              if (Object.keys(fsObj).length) syncMembersMerged({ ...channelMembers, ...fsObj });
+            }, () => {});
+          } catch {}
         }
 
+        meetChannel?.postMessage({ type: "MEET_MEMBER_UPSERT", channelRoomId, member: initialPayload });
+        meetChannel?.postMessage({ type: "MEET_MEMBER_PING", channelRoomId, requesterKey: myMemberKey });
+
+        if (typeof Peer === "undefined") return;
+
         peer = new Peer({ config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
+        peer.on("error", () => {});
         peer.on("open", id => {
           myPeerId = id;
-          peerChannelRef = rtdb.ref(`edumeet_rooms/${channelRoomId}`);
-          const mRef = peerChannelRef.child(`members/${myPeerId}`);
-          const memberPayload = {
-            peerId: myPeerId, uid: currentUser.uid, name: currentUser.name,
-            role: currentUser.role, isHost: currentUser.isHost,
-            micEnabled, camEnabled, handRaised, joinedAt: Date.now()
-          };
-          mRef.set(memberPayload).catch(() => {});
-          // CHỈ xóa bản ghi member khi rớt mạng — KHÔNG xóa phòng
-          mRef.onDisconnect().remove();
-
-          peer.on("call", call => {
-            call.answer(screenStream || localStream || undefined);
-            call.on("stream", rs => attachRemoteTile(call.peer, rs));
-            connectedCalls[call.peer] = call;
-          });
-
-          peerChannelRef.child("members").on("value", snap => {
-            const obj = snap.val() || {};
-            const list = Object.values(obj);
-            renderParticipants(list);
-
-            const meRemote = obj[myPeerId];
-            if (meRemote?.mutedByHostAt && meRemote.mutedByHostAt > lastHostMuteAt) {
-              lastHostMuteAt = meRemote.mutedByHostAt;
-              if (micEnabled) toggleMic();
-              showToast("Host đã tắt Micro của bạn.", "info");
-            }
-
-            Object.keys(connectedCalls).forEach(pid => {
-              if (!obj[pid]) { removeRemoteTile(pid); delete connectedCalls[pid]; }
-            });
-            list.forEach(m => {
-              if (m.peerId && m.peerId !== myPeerId) {
-                syncRemoteTileMeta(m);
-                if (!connectedCalls[m.peerId] && (localStream || screenStream)) {
-                  const call = peer.call(m.peerId, screenStream || localStream);
-                  if (call) {
-                    call.on("stream", rs => attachRemoteTile(m.peerId, rs, m.name, m));
-                    connectedCalls[m.peerId] = call;
-                  }
-                }
-              }
-            });
-          });
+          const up = buildMemberPayload();
+          peerChannelRef?.child(`members/${myMemberKey}`).update({ peerId: id }).catch(() => {});
+          if (!subRoomId && currentRoomCode) {
+            fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).set({ peerId: id }, { merge: true }).catch(() => {});
+          }
+          meetChannel?.postMessage({ type: "MEET_MEMBER_UPSERT", channelRoomId, member: up });
+          syncMembersMerged();
+        });
+        peer.on("call", call => {
+          call.answer(screenStream || localStream || undefined);
+          const rKey = call.metadata?.memberKey || Object.values(channelMembers).find(m => m.peerId === call.peer)?.memberKey || call.peer;
+          call.on("stream", rs => attachRemoteTile(rKey, rs, call.metadata?.name || channelMembers[rKey]?.name || "Thành viên", channelMembers[rKey]));
+          connectedCalls[rKey] = call;
         });
       }
 
       function syncMyMemberFlags() {
-        if (peerChannelRef && myPeerId) {
-          peerChannelRef.child(`members/${myPeerId}`).update({ micEnabled, camEnabled, handRaised }).catch(() => {});
+        const patch = { micEnabled, camEnabled, handRaised };
+        if (peerChannelRef && myMemberKey) {
+          peerChannelRef.child(`members/${myMemberKey}`).update(patch).catch(() => {});
+        }
+        if (currentRoomCode && myMemberKey && !activeSubRoomId) {
+          fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).set(patch, { merge: true }).catch(() => {});
+        }
+        if (activeChannelCode && myMemberKey) {
+          meetChannel?.postMessage({ type: "MEET_MEMBER_UPSERT", channelRoomId: activeChannelCode, member: buildMemberPayload() });
         }
       }
 
@@ -3525,52 +3695,62 @@
           : `<i class="fa-solid fa-video-slash text-rose-400"></i> <span>Tắt cam</span>`;
       }
 
-      // ĐIỂM DANH SESSIONS[] + XUẤT CSV UTF-8 BOM
+      // ĐIỂM DANH SESSIONS[] + XUẤT CSV UTF-8 BOM (KHÔNG ĐÈ PHIÊN TAB KHÁC TRÊN CÙNG TRÌNH DUYỆT)
       function openOwnAttendanceSession() {
         if (!currentRoomCode || !currentUser) return;
         const now = Date.now();
         let savedLocal = {};
         try { savedLocal = JSON.parse(localStorage.getItem(ATT_STORE_PREFIX + currentRoomCode) || "{}"); } catch {}
         attendanceMap = { ...savedLocal, ...attendanceMap };
-        const basePrev = attendanceMap[currentUser.uid];
+
+        let tabStoredKey = "";
+        try { tabStoredKey = sessionStorage.getItem(`edusuite_att_key_${currentRoomCode}`) || ""; } catch {}
+        const baseExistsActive = attendanceMap[currentUser.uid]?.sessions?.some(s => s.leftAt == null);
+        myAttKey = tabStoredKey || (baseExistsActive ? `${currentUser.uid}__${TAB_ID}` : currentUser.uid);
+        try { sessionStorage.setItem(`edusuite_att_key_${currentRoomCode}`, myAttKey); } catch {}
+
+        const basePrev = attendanceMap[myAttKey];
         const baseSessions = Array.isArray(basePrev?.sessions) ? [...basePrev.sessions] : [];
         if (baseSessions.length && baseSessions[baseSessions.length - 1].leftAt == null) {
           baseSessions[baseSessions.length - 1].leftAt = now;
         }
         baseSessions.push({ joinedAt: now, leftAt: null });
-        attendanceMap[currentUser.uid] = {
-          userId: currentUser.uid, userName: currentUser.name, isHost: Boolean(currentUser.isHost),
+        const attName = myAttKey === currentUser.uid ? currentUser.name : `${currentUser.name} (${TAB_ID})`;
+        attendanceMap[myAttKey] = {
+          userId: myAttKey, authUid: currentUser.uid, userName: attName, isHost: Boolean(currentUser.isHost),
           sessions: baseSessions, updatedAt: now
         };
         try { localStorage.setItem(ATT_STORE_PREFIX + currentRoomCode, JSON.stringify(attendanceMap)); } catch {}
+        meetChannel?.postMessage({ type: "MEET_ATT_SYNC", roomCode: currentRoomCode, key: myAttKey, rec: attendanceMap[myAttKey] });
         renderAttendancePanel();
 
-        rootRoomRef?.child(`attendance/${currentUser.uid}`).once("value").then(snap => {
+        rootRoomRef?.child(`attendance/${myAttKey}`).once("value").then(snap => {
           const prev = snap.val();
           if (prev && Array.isArray(prev.sessions)) {
             const merged = [...prev.sessions.map(s => (s.leftAt == null ? { ...s, leftAt: now } : s)), { joinedAt: now, leftAt: null }];
-            const rec = { userId: currentUser.uid, userName: currentUser.name, isHost: Boolean(currentUser.isHost), sessions: merged, updatedAt: now };
-            attendanceMap[currentUser.uid] = rec;
-            rootRoomRef.child(`attendance/${currentUser.uid}`).set(rec).catch(() => {});
-            fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(currentUser.uid).set(rec, { merge: true }).catch(() => {});
+            const rec = { userId: myAttKey, authUid: currentUser.uid, userName: attName, isHost: Boolean(currentUser.isHost), sessions: merged, updatedAt: now };
+            attendanceMap[myAttKey] = rec;
+            rootRoomRef.child(`attendance/${myAttKey}`).set(rec).catch(() => {});
+            fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(myAttKey).set(rec, { merge: true }).catch(() => {});
           } else {
-            rootRoomRef.child(`attendance/${currentUser.uid}`).set(attendanceMap[currentUser.uid]).catch(() => {});
-            fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(currentUser.uid).set(attendanceMap[currentUser.uid], { merge: true }).catch(() => {});
+            rootRoomRef.child(`attendance/${myAttKey}`).set(attendanceMap[myAttKey]).catch(() => {});
+            fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(myAttKey).set(attendanceMap[myAttKey], { merge: true }).catch(() => {});
           }
           renderAttendancePanel();
         }).catch(() => {});
       }
 
       function closeOwnAttendanceSession() {
-        if (!currentRoomCode || !currentUser) return;
+        if (!currentRoomCode || !currentUser || !myAttKey) return;
         const now = Date.now();
-        const cur = attendanceMap[currentUser.uid];
+        const cur = attendanceMap[myAttKey];
         if (cur && Array.isArray(cur.sessions) && cur.sessions.length) {
           const next = cur.sessions.map((s, idx) => idx === cur.sessions.length - 1 && s.leftAt == null ? { ...s, leftAt: now } : s);
-          rootRoomRef?.child(`attendance/${currentUser.uid}`).update({ sessions: next, updatedAt: now }).catch(() => {});
-          fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(currentUser.uid).set({ ...cur, sessions: next, updatedAt: now }, { merge: true }).catch(() => {});
-          attendanceMap[currentUser.uid] = { ...cur, sessions: next, updatedAt: now };
+          rootRoomRef?.child(`attendance/${myAttKey}`).update({ sessions: next, updatedAt: now }).catch(() => {});
+          fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(myAttKey).set({ ...cur, sessions: next, updatedAt: now }, { merge: true }).catch(() => {});
+          attendanceMap[myAttKey] = { ...cur, sessions: next, updatedAt: now };
           try { localStorage.setItem(ATT_STORE_PREFIX + currentRoomCode, JSON.stringify(attendanceMap)); } catch {}
+          meetChannel?.postMessage({ type: "MEET_ATT_SYNC", roomCode: currentRoomCode, key: myAttKey, rec: attendanceMap[myAttKey] });
         }
       }
 
@@ -3992,29 +4172,31 @@
       }
 
       function syncRemoteTileMeta(member) {
-        if (!member?.peerId) return;
-        const tile = ensureRemoteTile(member.peerId, member.name || "Thành viên");
+        const key = member?.memberKey || member?.peerId;
+        if (!key) return;
+        const tile = ensureRemoteTile(key, member.name || "Thành viên");
         tile.classList.toggle("speaking", Boolean(member.micEnabled));
         const vid = tile.querySelector("video");
         const hasLiveVideo = Boolean(member.camEnabled !== false && vid?.srcObject && vid.srcObject.getVideoTracks().some(t => t.readyState === "live" && t.enabled));
         vid?.classList.toggle("hidden", !hasLiveVideo);
-        const fb = document.getElementById(`mtile_fb_${member.peerId}`);
+        const fb = document.getElementById(`mtile_fb_${key}`);
         if (fb) {
           fb.classList.toggle("hidden", hasLiveVideo);
           fb.classList.toggle("flex", !hasLiveVideo);
         }
-        document.getElementById(`mtile_sb_${member.peerId}`)?.classList.toggle("hidden", !member.micEnabled);
-        document.getElementById(`mtile_hand_${member.peerId}`)?.classList.toggle("hidden", !member.handRaised);
-        const lbl = document.getElementById(`mtile_lbl_${member.peerId}`);
+        document.getElementById(`mtile_sb_${key}`)?.classList.toggle("hidden", !member.micEnabled);
+        document.getElementById(`mtile_hand_${key}`)?.classList.toggle("hidden", !member.handRaised);
+        const lbl = document.getElementById(`mtile_lbl_${key}`);
         if (lbl && member.name) lbl.textContent = member.name;
       }
 
-      function attachRemoteTile(peerId, stream, name = "Thành viên", memberMeta = null) {
-        const tile = ensureRemoteTile(peerId, memberMeta?.name || name);
+      function attachRemoteTile(tileKey, stream, name = "Thành viên", memberMeta = null) {
+        const key = memberMeta?.memberKey || tileKey;
+        const tile = ensureRemoteTile(key, memberMeta?.name || name);
         const vid = tile.querySelector("video");
         if (vid.srcObject !== stream) vid.srcObject = stream;
         applyAudioOutput(vid);
-        syncRemoteTileMeta({ peerId, name: memberMeta?.name || name, micEnabled: memberMeta?.micEnabled, camEnabled: memberMeta?.camEnabled ?? true, handRaised: memberMeta?.handRaised });
+        syncRemoteTileMeta({ memberKey: key, peerId: memberMeta?.peerId || tileKey, name: memberMeta?.name || name, micEnabled: memberMeta?.micEnabled, camEnabled: memberMeta?.camEnabled ?? true, handRaised: memberMeta?.handRaised });
       }
 
       function removeRemoteTile(peerId) {
@@ -4077,25 +4259,31 @@
         setTimeout(() => el.remove(), 2500);
       }
 
-      function hostMuteParticipant(peerId) {
+      function hostMuteParticipant(memberKey) {
         if (!currentUser?.isHost || !peerChannelRef) return;
-        peerChannelRef.child(`members/${peerId}/mutedByHostAt`).set(Date.now()).catch(() => {});
+        const ts = Date.now();
+        peerChannelRef.child(`members/${memberKey}/mutedByHostAt`).set(ts).catch(() => {});
+        meetChannel?.postMessage({ type: "MEET_MUTE_MEMBER", channelRoomId: activeChannelCode, memberKey, at: ts });
       }
 
       function renderParticipants(list) {
         document.getElementById("meetParticipantCount").textContent = String(list.length);
-        document.getElementById("meetParticipantsList").innerHTML = list.map(m => `
+        document.getElementById("meetParticipantsList").innerHTML = list.map(m => {
+          const mk = m.memberKey || m.peerId;
+          const isMe = (m.memberKey && m.memberKey === myMemberKey) || (m.peerId && m.peerId === myPeerId) || mk === "local";
+          return `
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl" style="background: var(--m-bg); border: 1px solid var(--m-border);">
             <div class="min-w-0">
-              <div class="font-bold truncate">${esc(m.name)} ${(m.peerId === myPeerId || m.peerId === "local") ? "(Bạn)" : ""}</div>
+              <div class="font-bold truncate">${esc(m.name)} ${isMe ? "(Bạn)" : ""}</div>
               <div class="text-[10px]" style="color: var(--m-muted);">${m.isHost ? "Host" : "Participant"}${m.handRaised ? " • Đang giơ tay" : ""}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${currentUser?.isHost && m.peerId !== myPeerId && m.peerId !== "local" && m.micEnabled ? `<button type="button" onclick="EduMeetApp.hostMuteParticipant('${esc(m.peerId)}')" class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">Tắt mic</button>` : ""}
+              ${currentUser?.isHost && !isMe && m.micEnabled ? `<button type="button" onclick="EduMeetApp.hostMuteParticipant('${esc(mk)}')" class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">Tắt mic</button>` : ""}
               <span class="text-[10px] font-bold ${m.micEnabled === false ? "text-rose-400" : "text-emerald-400"}">${m.micEnabled === false ? "Mic tắt" : "Mic bật"}</span>
             </div>
           </div>
-        `).join("");
+        `;
+        }).join("");
       }
 
       function switchSidebar(tab) {
@@ -4214,14 +4402,43 @@
         }
       }
 
+      function appendBroadcastChatMsg(m) {
+        if (!m || !m.text) return;
+        const box = document.getElementById("meetChatMessages");
+        if (!box) return;
+        if (m.id && box.querySelector(`[data-msg-id="${CSS.escape(m.id)}"]`)) return;
+        const div = document.createElement("div");
+        div.className = "p-2.5 rounded-xl";
+        div.style.cssText = "background: var(--m-bg); border: 1px solid var(--m-border);";
+        if (m.id) div.setAttribute("data-msg-id", m.id);
+        div.innerHTML = `<div class="flex justify-between text-[10px]" style="color: var(--m-muted);"><strong class="text-emerald-400">${esc(m.sender)}</strong><span>${esc(m.time || "")}</span></div><p class="break-words mt-0.5">${esc(m.text)}</p>`;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        if (activeSidebar !== "chat" && m.senderKey !== myMemberKey) {
+          unreadChatCount++;
+          document.getElementById("meetChatUnreadDot").classList.remove("hidden");
+        }
+      }
+
       function sendChatMessage(e) {
         e.preventDefault();
         const inp = document.getElementById("meetChatInput");
         const text = inp.value.trim();
         if (!text || !currentUser || !rootRoomRef) return;
-        const msg = { sender: currentUser.name, senderUid: currentUser.uid, senderName: currentUser.name, text, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }), createdAt: Date.now() };
+        const msg = {
+          id: `msg_${Date.now()}_${TAB_ID}_${Math.random().toString(36).slice(2, 5)}`,
+          sender: currentUser.name,
+          senderUid: currentUser.uid,
+          senderKey: myMemberKey,
+          senderName: currentUser.name,
+          text,
+          time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+          createdAt: Date.now()
+        };
+        appendBroadcastChatMsg(msg);
         rootRoomRef.child("messages").push(msg).catch(() => {});
         fsDb.collection("rooms").doc(currentRoomCode).collection("messages").add(msg).catch(() => {});
+        meetChannel?.postMessage({ type: "MEET_CHAT_MSG", roomCode: currentRoomCode, msg });
         inp.value = "";
       }
 
@@ -4268,10 +4485,15 @@
         clearInterval(breakoutTimerId);
         stopScreenShare();
         if (recorder && recorder.state !== "inactive") recorder.stop();
-        if (peerChannelRef && myPeerId) {
-          peerChannelRef.child(`members/${myPeerId}`).remove().catch(() => {});
+        if (peerChannelRef && myMemberKey) {
+          peerChannelRef.child(`members/${myMemberKey}`).remove().catch(() => {});
           peerChannelRef.child("members").off();
         }
+        if (currentRoomCode && myMemberKey) {
+          fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).delete().catch(() => {});
+          meetChannel?.postMessage({ type: "MEET_MEMBER_LEAVE", channelRoomId: activeChannelCode, memberKey: myMemberKey });
+        }
+        if (fsPartUnsub) { try { fsPartUnsub(); } catch {} fsPartUnsub = null; }
         if (rootRoomRef) {
           rootRoomRef.child("attendance").off();
           rootRoomRef.child("activeCheckIn").off();
@@ -4282,6 +4504,9 @@
           rootRoomRef.child("meta/isRecording").off();
         }
         if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
+        channelMembers = {};
+        myMemberKey = "";
+        myAttKey = "";
         Object.keys(connectedCalls).forEach(k => { removeRemoteTile(k); delete connectedCalls[k]; });
         if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
         currentRoomCode = "";
@@ -4293,8 +4518,41 @@
         updateAuthUI();
       }
 
+      window.addEventListener("beforeunload", () => {
+        if (activeChannelCode && myMemberKey) {
+          meetChannel?.postMessage({ type: "MEET_MEMBER_LEAVE", channelRoomId: activeChannelCode, memberKey: myMemberKey });
+        }
+      });
+
       if (meetChannel) {
-        meetChannel.onmessage = e => { if (e.data?.type === "MEET_CREATED" && e.data.meta) saveLocalMeetMeta(e.data.meta); };
+        meetChannel.onmessage = e => {
+          const d = e.data || {};
+          if (d.type === "MEET_CREATED" && d.meta) saveLocalMeetMeta(d.meta);
+          if (d.type === "MEET_MEMBER_PING" && d.channelRoomId && d.channelRoomId === activeChannelCode && myMemberKey) {
+            meetChannel.postMessage({ type: "MEET_MEMBER_UPSERT", channelRoomId: activeChannelCode, member: buildMemberPayload() });
+            if (currentRoomCode && myAttKey && attendanceMap[myAttKey]) {
+              meetChannel.postMessage({ type: "MEET_ATT_SYNC", roomCode: currentRoomCode, key: myAttKey, rec: attendanceMap[myAttKey] });
+            }
+          } else if (d.type === "MEET_MEMBER_UPSERT" && d.channelRoomId === activeChannelCode && d.member?.memberKey && d.member.memberKey !== myMemberKey) {
+            channelMembers[d.member.memberKey] = { ...d.member, _viaBc: true };
+            syncMembersMerged();
+          } else if (d.type === "MEET_MEMBER_LEAVE" && d.channelRoomId === activeChannelCode && d.memberKey) {
+            delete channelMembers[d.memberKey];
+            syncMembersMerged();
+          } else if (d.type === "MEET_MUTE_MEMBER" && d.channelRoomId === activeChannelCode && d.memberKey === myMemberKey) {
+            if (d.at > lastHostMuteAt) {
+              lastHostMuteAt = d.at;
+              if (micEnabled) toggleMic();
+              showToast("Host đã tắt Micro của bạn.", "info");
+            }
+          } else if (d.type === "MEET_ATT_SYNC" && d.roomCode === currentRoomCode && d.key && d.rec) {
+            attendanceMap[d.key] = d.rec;
+            renderAttendancePanel();
+            if (breakoutAssignMode === "manual") renderManualBreakoutDraft();
+          } else if (d.type === "MEET_CHAT_MSG" && d.roomCode === currentRoomCode && d.msg) {
+            appendBroadcastChatMsg(d.msg);
+          }
+        };
       }
 
       return {
@@ -4487,9 +4745,32 @@
         renderPosts();
       }
 
-      function createRoom() {
+      async function createRoom() {
         if (!me || me.role !== "host") { showToast("Chỉ Chủ phòng / GV được tạo phòng mới!", "danger"); return; }
-        const code = normalizeCode(document.getElementById("efNewRoomCode").value) || normalizeCode(`RM-${Math.random().toString(36).substring(2, 6)}`);
+        const explicitCode = normalizeCode(document.getElementById("efNewRoomCode").value);
+        if (explicitCode) {
+          let existing = DEF_CH[explicitCode] || channels[explicitCode] || null;
+          if (!existing) {
+            try {
+              const s = await Promise.race([rtdb.ref(`forum_channels/${explicitCode}/meta`).once("value"), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2200))]);
+              if (s.exists()) existing = s.val();
+            } catch {}
+          }
+          if (!existing) {
+            try {
+              const d = await Promise.race([fsDb.collection("forum_channels").doc(explicitCode).get(), new Promise((_, r) => setTimeout(() => r(new Error("TO")), 2200))]);
+              if (d.exists) existing = d.data();
+            } catch {}
+          }
+          if (existing && existing.isActive !== false && existing.status !== "closed" && (!existing.endsAt || Date.now() <= existing.endsAt)) {
+            channels[existing.roomCode] = existing;
+            renderChannels();
+            showToast(`Phòng "${existing.roomCode}" đang mở — đang đưa bạn vào đúng phòng hiện tại!`, "info");
+            enterChannel(existing);
+            return;
+          }
+        }
+        const code = explicitCode || normalizeCode(`RM-${Math.random().toString(36).substring(2, 6)}`);
         const title = document.getElementById("efNewRoomTitle").value.trim() || `Phòng Thảo Luận ${code}`;
         const meta = { roomCode: code, title, hostUid: me.uid, hostName: me.name, isActive: true, status: "open", createdAt: Date.now(), endsAt: Date.now() + 86400000 };
         channels[code] = meta;

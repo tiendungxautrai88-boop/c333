@@ -475,7 +475,8 @@ async function handleEnterExam(isRejoinAction = false) {
   }
 
   const nowMs = Date.now();
-  const durationMs = Math.max(1, Number(room.durationMinutes || 45)) * 60 * 1000;
+  const safeDurationMins = Math.min(120, Math.max(1, Number(room.durationMinutes || 45)));
+  const durationMs = safeDurationMins * 60 * 1000;
 
   if (existingSession && !existingSession.submitted && existingSession.sessionEndsAt > nowMs) {
     // Khôi phục trọn vẹn phiên làm bài cũ (khi F5, mất mạng tạm thời, hoặc ấn Khôi phục phiên)
@@ -531,6 +532,29 @@ async function handleEnterExam(isRejoinAction = false) {
   }, 600);
 }
 
+function isExamAnswerPresent(ans) {
+  if (ans === undefined || ans === null) return false;
+  if (Array.isArray(ans)) return ans.some(v => v === true || v === false);
+  return String(ans).trim() !== "";
+}
+
+function compareExamShortAnswer(userVal, q) {
+  const prep = v => String(v ?? "").trim().toLowerCase().replace(/,/g, ".").replace(/\s+/g, " ");
+  const uNorm = prep(userVal);
+  if (!uNorm) return false;
+  const list = Array.isArray(q?.acceptedAnswers) && q.acceptedAnswers.length
+    ? q.acceptedAnswers
+    : String(q?.correct ?? q?.correctAnswer ?? "").split(/[;|]+/).map(x => x.trim()).filter(Boolean);
+  for (const cand of list) {
+    const kNorm = prep(cand);
+    if (!kNorm) continue;
+    if (uNorm === kNorm) return true;
+    const nu = Number(uNorm), nk = Number(kNorm);
+    if (!Number.isNaN(nu) && !Number.isNaN(nk) && Math.abs(nu - nk) <= 0.02) return true;
+  }
+  return false;
+}
+
 function renderQuestion() {
   const qs = state.room?.questions || [];
   if (!qs.length) return;
@@ -538,28 +562,93 @@ function renderQuestion() {
   const isLocked = Boolean(state.lockedQuestions[state.currentQIdx]);
 
   dom.questionMeta.textContent = `Câu ${state.currentQIdx + 1} / ${qs.length} • ${q.subject || "Tổng hợp"}${isLocked ? " • ĐÃ KHÓA (0 ĐIỂM DO VI PHẠM)" : ""}`;
-  dom.questionText.textContent = q.text;
+  dom.questionText.textContent = q.text || q.question || "";
   dom.progressBar.style.width = `${Math.round(((state.currentQIdx + 1) / qs.length) * 100)}%`;
 
   dom.optionsContainer.innerHTML = "";
-  const letters = ["A", "B", "C", "D"];
-  (q.options || []).forEach((optText, idx) => {
-    const label = document.createElement("label");
-    label.className = "option-item";
-    const checked = state.answers[state.currentQIdx] === idx;
-    label.innerHTML = `
-      <input type="radio" name="exam_q_opt" value="${idx}" ${checked ? "checked" : ""} ${isLocked ? "disabled" : ""} />
-      <span><strong>${letters[idx] || idx + 1}.</strong> ${String(optText).replace(/^[A-D]\.\s*/i, "")}</span>
-    `;
-    label.querySelector("input").addEventListener("change", () => {
+  if (q.type === "short" || q.type === "short_answer") {
+    const val = state.answers[state.currentQIdx] ?? "";
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.value = String(val);
+    inp.disabled = isLocked;
+    inp.placeholder = "Nhập đáp án trả lời ngắn...";
+    inp.className = "option-item";
+    inp.style.width = "100%";
+    inp.addEventListener("input", e => {
       if (state.lockedQuestions[state.currentQIdx]) return;
-      state.answers[state.currentQIdx] = idx;
+      if (e.target.value.trim() === "") delete state.answers[state.currentQIdx];
+      else state.answers[state.currentQIdx] = e.target.value;
       renderQuestionNav();
-      // Auto-save ngay mỗi khi thí sinh chọn đáp án
       persistCandidateSession({ submitted: false });
     });
-    dom.optionsContainer.appendChild(label);
-  });
+    dom.optionsContainer.appendChild(inp);
+  } else if (q.type === "tf_group" || (q.type === "true_false" && Array.isArray(q.subItems) && q.subItems.length > 1)) {
+    const stmts = q.statements || (q.subItems || []).map(s => s.text);
+    const labels = ["a", "b", "c", "d"];
+    const curArr = Array.isArray(state.answers[state.currentQIdx]) ? [...state.answers[state.currentQIdx]] : new Array(stmts.length).fill(null);
+    stmts.forEach((sTxt, sIdx) => {
+      const picked = curArr[sIdx];
+      const row = document.createElement("div");
+      row.className = "option-item";
+      row.style.justifyContent = "space-between";
+      row.innerHTML = `
+        <span><strong>${labels[sIdx] || sIdx + 1})</strong> ${String(sTxt)}</span>
+        <span style="display:flex;gap:8px;">
+          <button type="button" data-tf="true" ${isLocked ? "disabled" : ""} style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;font-weight:700;cursor:pointer;background:${picked === true ? "#059669" : "#fff"};color:${picked === true ? "#fff" : "#0f172a"}">Đúng</button>
+          <button type="button" data-tf="false" ${isLocked ? "disabled" : ""} style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;font-weight:700;cursor:pointer;background:${picked === false ? "#dc2626" : "#fff"};color:${picked === false ? "#fff" : "#0f172a"}">Sai</button>
+        </span>
+      `;
+      row.querySelector('[data-tf="true"]').addEventListener("click", () => {
+        if (state.lockedQuestions[state.currentQIdx]) return;
+        curArr[sIdx] = true;
+        state.answers[state.currentQIdx] = [...curArr];
+        renderQuestion(); renderQuestionNav(); persistCandidateSession({ submitted: false });
+      });
+      row.querySelector('[data-tf="false"]').addEventListener("click", () => {
+        if (state.lockedQuestions[state.currentQIdx]) return;
+        curArr[sIdx] = false;
+        state.answers[state.currentQIdx] = [...curArr];
+        renderQuestion(); renderQuestionNav(); persistCandidateSession({ submitted: false });
+      });
+      dom.optionsContainer.appendChild(row);
+    });
+  } else if (q.type === "tf") {
+    ["Đúng", "Sai"].forEach((labelTxt, idx) => {
+      const label = document.createElement("label");
+      label.className = "option-item";
+      const checked = state.answers[state.currentQIdx] === idx;
+      label.innerHTML = `
+        <input type="radio" name="exam_q_opt" value="${idx}" ${checked ? "checked" : ""} ${isLocked ? "disabled" : ""} />
+        <span><strong>${idx === 0 ? "Đ" : "S"}.</strong> ${labelTxt}</span>
+      `;
+      label.querySelector("input").addEventListener("change", () => {
+        if (state.lockedQuestions[state.currentQIdx]) return;
+        state.answers[state.currentQIdx] = idx;
+        renderQuestionNav();
+        persistCandidateSession({ submitted: false });
+      });
+      dom.optionsContainer.appendChild(label);
+    });
+  } else {
+    const letters = ["A", "B", "C", "D"];
+    (q.options || []).forEach((optText, idx) => {
+      const label = document.createElement("label");
+      label.className = "option-item";
+      const checked = state.answers[state.currentQIdx] === idx;
+      label.innerHTML = `
+        <input type="radio" name="exam_q_opt" value="${idx}" ${checked ? "checked" : ""} ${isLocked ? "disabled" : ""} />
+        <span><strong>${letters[idx] || idx + 1}.</strong> ${String(optText).replace(/^[A-D]\.\s*/i, "")}</span>
+      `;
+      label.querySelector("input").addEventListener("change", () => {
+        if (state.lockedQuestions[state.currentQIdx]) return;
+        state.answers[state.currentQIdx] = idx;
+        renderQuestionNav();
+        persistCandidateSession({ submitted: false });
+      });
+      dom.optionsContainer.appendChild(label);
+    });
+  }
 
   dom.prevBtn.disabled = state.currentQIdx === 0;
   dom.nextBtn.textContent = state.currentQIdx === qs.length - 1 ? "Nộp bài" : "Câu tiếp theo";
@@ -575,7 +664,7 @@ function renderQuestionNav() {
     const cls = ["q-chip"];
     if (idx === state.currentQIdx) cls.push("active");
     else if (state.lockedQuestions[idx]) cls.push("locked");
-    else if (state.answers[idx] !== undefined) cls.push("answered");
+    else if (isExamAnswerPresent(state.answers[idx])) cls.push("answered");
     btn.className = cls.join(" ");
     btn.addEventListener("click", () => {
       state.currentQIdx = idx;
@@ -591,9 +680,10 @@ function startCountdown() {
   clearInterval(state.countdownTimerId);
   const tick = () => {
     const remSec = Math.max(0, Math.floor((state.sessionEndsAt - Date.now()) / 1000));
-    const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+    const hrs = Math.floor(remSec / 3600);
+    const mm = String(Math.floor((remSec % 3600) / 60)).padStart(2, "0");
     const ss = String(remSec % 60).padStart(2, "0");
-    dom.timerText.textContent = `${mm}:${ss}`;
+    dom.timerText.textContent = hrs > 0 ? `${String(hrs).padStart(2, "0")}:${mm}:${ss}` : `${mm}:${ss}`;
     if (remSec <= 0) {
       clearInterval(state.countdownTimerId);
       submitExam("Hết thời gian làm bài quy định.");
@@ -932,8 +1022,25 @@ async function submitExam(note = "Thí sinh chủ động nộp bài.") {
   let correctCount = 0;
   qs.forEach((q, idx) => {
     if (state.lockedQuestions[idx]) return; // Câu bị khóa tính 0 điểm
-    if (state.answers[idx] === q.correct) correctCount += 1;
+    const ans = state.answers[idx];
+    if (q.type === "short" || q.type === "short_answer") {
+      if (compareExamShortAnswer(ans, q)) correctCount += 1;
+    } else if (q.type === "tf_group" || (q.type === "true_false" && Array.isArray(q.subItems) && q.subItems.length > 1)) {
+      const stmts = q.statements || (q.subItems || []).map(s => s.text);
+      const total = Math.max(1, stmts.length);
+      const arr = Array.isArray(ans) ? ans : [];
+      let matched = 0;
+      for (let i = 0; i < total; i++) {
+        const expected = Array.isArray(q.subItems) ? Boolean(q.subItems[i]?.isCorrect) : Boolean(q.correct?.[i]);
+        if (typeof arr[i] === "boolean" && arr[i] === expected) matched += 1;
+      }
+      correctCount += total === 4 ? ([0, 0.1, 0.25, 0.5, 1.0][matched] || 0) : matched / total;
+    } else {
+      const expIdx = q.correct ?? q.correctIndex ?? 0;
+      if (ans === expIdx) correctCount += 1;
+    }
   });
+  correctCount = Number(correctCount.toFixed(2));
 
   const score10 = Number(((correctCount / Math.max(1, qs.length)) * 10).toFixed(2));
   const resultObj = {

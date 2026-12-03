@@ -604,8 +604,8 @@
                 <input id="autoGenCount" type="number" min="1" max="500" value="30" class="w-full px-3 py-2 rounded-xl border border-indigo-300 text-sm font-extrabold text-indigo-700 bg-indigo-50/40" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Thời gian (phút)</label>
-                <input id="autoGenDuration" type="number" min="1" max="300" value="45" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50" />
+                <label class="block text-xs font-bold text-slate-700 mb-1">Thời gian (1–120 phút)</label>
+                <input id="autoGenDuration" type="number" min="1" max="120" value="45" oninput="this.value=Math.min(120,Math.max(1,parseInt(this.value,10)||45))" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Mã phòng tự đặt</label>
@@ -613,12 +613,29 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="document.getElementById('autoGenCount').value=15" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">15 câu</button>
-              <button type="button" onclick="document.getElementById('autoGenCount').value=30" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">30 câu</button>
-              <button type="button" onclick="document.getElementById('autoGenCount').value=50" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">50 câu</button>
-              <button type="button" onclick="document.getElementById('autoGenCount').value=100" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">100 câu</button>
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold text-slate-500 mr-1">Số câu:</span>
+                <button type="button" onclick="document.getElementById('autoGenCount').value=15" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">15 câu</button>
+                <button type="button" onclick="document.getElementById('autoGenCount').value=30" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">30 câu</button>
+                <button type="button" onclick="document.getElementById('autoGenCount').value=50" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">50 câu</button>
+                <button type="button" onclick="document.getElementById('autoGenCount').value=100" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-bold">100 câu</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold text-slate-500 mr-1">Mốc giờ:</span>
+                <button type="button" onclick="document.getElementById('autoGenDuration').value=15" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold">15p</button>
+                <button type="button" onclick="document.getElementById('autoGenDuration').value=30" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold">30p</button>
+                <button type="button" onclick="document.getElementById('autoGenDuration').value=45" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold">45p</button>
+                <button type="button" onclick="document.getElementById('autoGenDuration').value=60" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold">60p</button>
+                <button type="button" onclick="document.getElementById('autoGenDuration').value=90" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold">90p</button>
+                <button type="button" onclick="document.getElementById('autoGenDuration').value=120" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold">120p</button>
+              </div>
             </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="autoGenShuffleCb" type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+              <span>Trộn ngẫu nhiên thứ tự đáp án &amp; câu hỏi (Fisher-Yates)</span>
+            </label>
 
             <input id="autoGenTitle" type="text" placeholder="Tên phòng thi / bộ đề (tùy chọn)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs" />
 
@@ -630,27 +647,164 @@
 
           <div class="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
             <h2 class="font-extrabold text-base text-slate-900 border-b border-slate-100 pb-3">
-              2. Dán Đề Hàng Loạt (Word / Text) &amp; Mở Phòng Thi
+              2. Dán Đề Hàng Loạt (Word / Text) &amp; Nhập Nhanh Đa Dạng
             </h2>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Môn học</label>
                 <select id="bulkPasteSubject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50"></select>
               </div>
               <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Thời gian (1–120 phút)</label>
+                <input id="bulkPasteDuration" type="number" min="1" max="120" value="45" onchange="this.value=Math.min(120,Math.max(1,parseInt(this.value,10)||45))" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50" />
+              </div>
+              <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Tên bộ đề</label>
-                <input id="bulkPasteTitle" type="text" placeholder="VD: Đề kiểm tra 45 câu..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                <input id="bulkPasteTitle" type="text" placeholder="VD: Đề kiểm tra 3 dạng..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
               </div>
             </div>
 
-            <textarea id="bulkPasteTextarea" rows="7" placeholder="Câu 1: 1 + 1 bằng mấy?&#10;A. 1&#10;*B. 2&#10;C. 3&#10;D. 4&#10;Giải thích: Tổng 1 + 1 = 2."
-              class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500 mr-1">Chọn nhanh:</span>
+              <button type="button" onclick="document.getElementById('bulkPasteDuration').value=15" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-[11px] font-bold">15p</button>
+              <button type="button" onclick="document.getElementById('bulkPasteDuration').value=30" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-[11px] font-bold">30p</button>
+              <button type="button" onclick="document.getElementById('bulkPasteDuration').value=45" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-[11px] font-bold">45p</button>
+              <button type="button" onclick="document.getElementById('bulkPasteDuration').value=60" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-[11px] font-bold">60p</button>
+              <button type="button" onclick="document.getElementById('bulkPasteDuration').value=90" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-[11px] font-bold">90p</button>
+              <button type="button" onclick="document.getElementById('bulkPasteDuration').value=120" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-[11px] font-bold">120p</button>
+            </div>
 
-            <button type="button" onclick="ExamManager.parseBulkAndOpenRoom()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow flex items-center justify-center gap-2">
-              <i class="fa-solid fa-bolt"></i>
-              <span>Phân Tích Toàn Bộ, Lưu Firebase &amp; Mở Phòng Thi</span>
-            </button>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-bold text-slate-800">Phần I: Hỗn hợp hoặc Trắc nghiệm (A-D) / Đúng-Sai / TLN</label>
+                <button type="button" onclick="ExamManager.fillBulkSample(); ExamManager.updateBulkPreview();" class="text-[11px] font-bold text-indigo-700 hover:underline">Chèn mẫu 6 câu đủ 3 dạng</button>
+              </div>
+              <textarea id="bulkPasteTextarea" rows="5" oninput="ExamManager.updateBulkPreview()" placeholder="Hỗ trợ Câu 1:, 1., [Câu 1], Bài 1:, bảng đáp án cuối đề (1.A 2.C...)&#10;Câu 1: 1 + 1 bằng mấy?&#10;A. 1   *B. 2   C. 3   D. 4&#10;Câu 2: Trái Đất quay quanh Mặt Trời?&#10;*Đúng / Sai&#10;Câu 3: Tính 25 × 4 = ?&#10;Đáp án: 100"
+                class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label class="block text-xs font-bold text-sky-900">Phần II: Đúng / Sai (1 ý hoặc 4 ý a, b, c, d)</label>
+                <textarea id="bulkTfPasteTextarea" rows="4" oninput="ExamManager.updateBulkPreview()" placeholder="Câu 1: Xét tính đúng sai các mệnh đề:&#10;*a) Số 2 là số nguyên tố chẵn duy nhất.&#10;b) Tổng 3 góc tam giác bằng 90 độ.&#10;Đáp án: Đ-S"
+                  class="w-full p-2.5 rounded-xl border border-sky-200 bg-sky-50/40 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+              </div>
+              <div class="space-y-1">
+                <label class="block text-xs font-bold text-indigo-900">Phần III: Trả lời ngắn (Cách nhau bằng ; nếu nhiều đáp án)</label>
+                <textarea id="bulkShortPasteTextarea" rows="4" oninput="ExamManager.updateBulkPreview()" placeholder="Câu 1: Nghiệm phương trình 2x - 6 = 0 là?&#10;Đáp án: 3; 3.0&#10;Câu 2: Hiệu điện thế định mức mạch?&#10;Đáp án: 24V | 24 | 24 V"
+                  class="w-full p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+            </div>
+
+            <div id="bulkParsePreviewStatus" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+              Đã nhận diện được <strong>0 câu hỏi hợp lệ</strong> (0 Trắc nghiệm, 0 Đúng/Sai, 0 Trả lời ngắn). Dán đề ở trên để kiểm tra trước khi Mở Phòng Thi.
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="bulkShuffleOptionsCb" type="checkbox" checked class="w-4 h-4 accent-emerald-600" />
+                <span>Trộn đáp án A-D &amp; ý Đúng/Sai</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="bulkShuffleQuestionsCb" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+                <span>Trộn thứ tự câu hỏi</span>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="ExamManager.parseBulkAndOpenRoom(false)" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow flex items-center justify-center gap-2">
+                <i class="fa-solid fa-bolt"></i>
+                <span>Tạo Phòng Thi Đầy Đủ Câu Hỏi</span>
+              </button>
+              <button type="button" onclick="ExamManager.parseBulkAndOpenRoom(true)" class="py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm shadow flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Mở Học 2 Cột</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. TRÌNH SOẠN CÂU HỎI THỦ CÔNG (TRẮC NGHIỆM • ĐÚNG/SAI • TRẢ LỜI NGẮN) -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="font-extrabold text-base text-slate-900">3. Soạn &amp; Thêm Câu Hỏi Thủ Công (Trắc Nghiệm • Đúng/Sai • Trả Lời Ngắn)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tạo câu hỏi chi tiết từng dạng, thêm vào bộ đề nháp và mở phòng thi hoặc đồng bộ Học 2 Cột</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Chọn dạng câu hỏi">
+              <button id="manTypeBtn-multiple_choice" type="button" onclick="ExamManager.setManualType('multiple_choice')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Trắc nghiệm</button>
+              <button id="manTypeBtn-true_false" type="button" onclick="ExamManager.setManualType('true_false')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Đúng / Sai</button>
+              <button id="manTypeBtn-short_answer" type="button" onclick="ExamManager.setManualType('short_answer')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Trả lời ngắn</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <select id="manSubjectSelect" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50"></select>
+                <input id="manExamTitle" type="text" placeholder="Tên đề soạn thủ công..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                <input id="manDurationInput" type="number" min="1" max="120" value="45" onchange="this.value=Math.min(120,Math.max(1,parseInt(this.value,10)||45))" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50" title="Thời gian làm bài (1-120 phút)" />
+              </div>
+
+              <textarea id="manQuestionStem" rows="2" placeholder="Nhập nội dung câu hỏi..." class="w-full p-3 rounded-xl border border-slate-200 text-xs font-semibold"></textarea>
+
+              <div id="manPane-multiple_choice" class="space-y-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="flex items-center gap-2"><input type="radio" name="manMcqCorrect" value="0" checked class="accent-indigo-600" /><input id="manMcqOpt0" type="text" placeholder="Phương án A" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
+                  <div class="flex items-center gap-2"><input type="radio" name="manMcqCorrect" value="1" class="accent-indigo-600" /><input id="manMcqOpt1" type="text" placeholder="Phương án B" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
+                  <div class="flex items-center gap-2"><input type="radio" name="manMcqCorrect" value="2" class="accent-indigo-600" /><input id="manMcqOpt2" type="text" placeholder="Phương án C" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
+                  <div class="flex items-center gap-2"><input type="radio" name="manMcqCorrect" value="3" class="accent-indigo-600" /><input id="manMcqOpt3" type="text" placeholder="Phương án D" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs" /></div>
+                </div>
+              </div>
+
+              <div id="manPane-true_false" class="hidden space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-sky-900">Các ý nhận định (chọn 1 ý đơn hoặc nhiều ý a, b, c, d):</span>
+                  <div class="flex gap-2">
+                    <button type="button" onclick="ExamManager.addManualTfSubItem()" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-bold">+ Thêm ý</button>
+                  </div>
+                </div>
+                <div id="manTfSubItemsList" class="space-y-2"></div>
+              </div>
+
+              <div id="manPane-short_answer" class="hidden space-y-2">
+                <label class="block text-xs font-bold text-indigo-900">Đáp án chuẩn &amp; các biến thể được chấp nhận (cách nhau bằng dấu <code>;</code> hoặc <code>|</code>):</label>
+                <input id="manShortAccepted" type="text" placeholder="Ví dụ: 24V; 24; 24 V" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/30 text-xs font-bold" />
+                <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                  <input id="manShortCaseSensitive" type="checkbox" class="w-3.5 h-3.5 accent-indigo-600" />
+                  <span>Phân biệt chữ HOA / thường (mặc định không phân biệt)</span>
+                </label>
+              </div>
+
+              <input id="manExplanationInput" type="text" placeholder="Lời giải chi tiết (tùy chọn)..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+
+              <button type="button" onclick="ExamManager.addManualQuestionToDraft()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                + Thêm Câu Này Vào Danh Sách Nháp
+              </button>
+            </div>
+
+            <div class="lg:col-span-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-900">Danh sách câu đã soạn (<span id="manualDraftCount">0</span>)</span>
+                  <button type="button" onclick="ExamManager.clearManualDraft()" class="text-[11px] font-bold text-rose-600 hover:underline">Xóa nháp</button>
+                </div>
+                <div id="manualDraftList" class="space-y-1.5 max-h-56 overflow-y-auto text-xs">
+                  <p class="text-slate-500 py-4 text-center">Chưa có câu hỏi nháp nào.</p>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="manShuffleCb" type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+                  <span>Trộn đáp án khi tạo phòng</span>
+                </label>
+                <div class="flex gap-2">
+                  <button type="button" onclick="ExamManager.publishManualDraft(false)" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Mở Phòng Thi</button>
+                  <button type="button" onclick="ExamManager.publishManualDraft(true)" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Học 2 Cột</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -720,14 +874,49 @@
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-lg font-extrabold text-slate-900">Không Gian Học Bài 2 Cột &amp; Chấm Giải Từng Bước</h1>
-          <p class="text-xs text-slate-500">Đồng bộ trực tiếp với Kho đề 11+ môn không giới hạn câu từ EduGuard AI</p>
+          <p class="text-xs text-slate-500">Hỗ trợ đầy đủ Trắc nghiệm A-D, Đúng/Sai (đơn &amp; 4 ý a-d) và Trả lời ngắn</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="learnExamSelector" onchange="LearningWorkspace.loadExam(this.value)" class="px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-950 text-xs font-bold max-w-xs"></select>
+          <button type="button" onclick="LearningWorkspace.toggleQuickPanel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+            + Nhập Đề Nhanh
+          </button>
           <button type="button" onclick="switchSuiteApp('eduguard'); switchEgTab('manage');" class="btn-rainbow px-3.5 py-2 text-xs">
-            + Tạo bộ đề mới
+            Kho Đề &amp; Tạo Tự Động
           </button>
         </div>
+      </div>
+
+      <div id="learnQuickImportBox" class="hidden bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <h2 class="text-sm font-extrabold text-slate-900">Nhập Nhanh Đề Học 2 Cột (Trắc nghiệm • Đúng/Sai • Trả lời ngắn)</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="LearningWorkspace.fillQuickSample()" class="text-xs font-bold text-indigo-700 hover:underline">Chèn mẫu 6 câu (3 dạng)</button>
+            <button type="button" onclick="LearningWorkspace.toggleQuickPanel(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">Đóng</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="learnQuickTitle" type="text" placeholder="Tên bộ đề nhập nhanh..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+          <select id="learnQuickSubject" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50"></select>
+          <div class="flex items-center gap-2">
+            <input id="learnQuickDuration" type="number" min="1" max="120" value="45" onchange="this.value=Math.min(120,Math.max(1,parseInt(this.value,10)||45))" class="w-24 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50" title="Thời gian (1-120 phút)" />
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="learnQuickShuffleCb" type="checkbox" checked class="w-4 h-4 accent-emerald-600" />
+              <span>Trộn đáp án</span>
+            </label>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <textarea id="learnQuickMixed" rows="4" oninput="ExamManager.updateLearnBulkPreview()" placeholder="Phần I: Trắc nghiệm A-D hoặc hỗn hợp&#10;Câu 1: ... A. ... *B. ... C. ... D. ..." class="w-full p-2.5 rounded-xl border border-slate-200 font-mono text-xs"></textarea>
+          <textarea id="learnQuickTf" rows="4" oninput="ExamManager.updateLearnBulkPreview()" placeholder="Phần II: Đúng / Sai&#10;Câu 2: ...&#10;*a) ...&#10;b) ...&#10;Đáp án: Đ-S" class="w-full p-2.5 rounded-xl border border-sky-200 bg-sky-50/30 font-mono text-xs"></textarea>
+          <textarea id="learnQuickShort" rows="4" oninput="ExamManager.updateLearnBulkPreview()" placeholder="Phần III: Trả lời ngắn&#10;Câu 3: Tính 2x=10 => x=?&#10;Đáp án: 5; 5.0" class="w-full p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/30 font-mono text-xs"></textarea>
+        </div>
+        <div id="learnBulkParsePreviewStatus" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+          Đã nhận diện được <strong>0 câu hỏi hợp lệ</strong> (0 Trắc nghiệm, 0 Đúng/Sai, 0 Trả lời ngắn).
+        </div>
+        <button type="button" onclick="LearningWorkspace.submitQuickPanel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">
+          Tách Toàn Bộ Câu Hỏi &amp; Mở Làm Bài 2 Cột Ngay
+        </button>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1764,12 +1953,21 @@
     let currentViewExamId = "";
 
     const ExamManager = (() => {
+      let manualDraft = [];
+      let manualType = "multiple_choice";
+      let manualTfSubs = [{ text: "", isCorrect: true }];
+
       function initSubjectsDropdowns() {
         const autoSel = document.getElementById("autoGenSubjectSelect");
         const bulkSel = document.getElementById("bulkPasteSubject");
+        const learnSel = document.getElementById("learnQuickSubject");
+        const manSel = document.getElementById("manSubjectSelect");
         const opts = Object.entries(SUBJECTS).map(([k, v]) => `<option value="${k}">${v} (Không giới hạn câu)</option>`).join("");
-        autoSel.innerHTML = opts;
-        bulkSel.innerHTML = opts;
+        if (autoSel) autoSel.innerHTML = opts;
+        if (bulkSel) bulkSel.innerHTML = opts;
+        if (learnSel) learnSel.innerHTML = opts;
+        if (manSel) manSel.innerHTML = opts;
+        renderManualTfSubItems();
       }
 
       function seedDefaultRooms() {
@@ -1852,11 +2050,13 @@
 
       async function pushRoomToFirebase(roomObj) {
         const code = normalizeCode(roomObj.roomCode);
-        roomsMap[code] = { ...roomObj, roomCode: code };
+        roomsMap[code] = { ...roomObj, roomCode: code, examId: code };
         saveLocalRooms();
         examChannel?.postMessage({ type: "EG_ROOM_SYNC", room: roomsMap[code] });
         try { await rtdb.ref(`eduguard_rooms/${code}`).set(roomsMap[code]); } catch {}
+        try { await rtdb.ref(`exams/${code}`).set(roomsMap[code]); } catch {}
         try { await fsDb.collection("eduguard_rooms").doc(code).set(roomsMap[code], { merge: true }); } catch {}
+        try { await fsDb.collection("exams").doc(code).set(roomsMap[code], { merge: true }); } catch {}
       }
 
       if (examChannel) {
@@ -1895,6 +2095,16 @@
 
         if (!found) {
           try {
+            const eSnap = await Promise.race([
+              fsDb.collection("exams").doc(code).get(),
+              new Promise((_, rej) => setTimeout(() => rej(new Error("TIMEOUT")), 2200))
+            ]);
+            if (eSnap.exists) found = eSnap.data();
+          } catch {}
+        }
+
+        if (!found) {
+          try {
             const localRaw = localStorage.getItem(ROOMS_REGISTRY_KEY);
             const map = localRaw ? JSON.parse(localRaw) : roomsMap;
             found = map[code] || Object.values(map).find(r => compactCode(r?.roomCode) === cmp) || null;
@@ -1927,11 +2137,66 @@
         }
       }
 
+      function clampDurationMinutes(rawMin) {
+        return Math.min(120, Math.max(1, parseInt(rawMin, 10) || 45));
+      }
+
+      function fisherYatesShuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function shuffleQuestionForRoom(q, shuffleOptions = true) {
+        if (!q || !shuffleOptions) return q;
+        if (q.type === "mcq" && Array.isArray(q.options) && q.options.length >= 2) {
+          const tagged = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
+          let mixed = fisherYatesShuffle(tagged);
+          if (tagged.length >= 2 && mixed.findIndex(x => x.isCorrect) === q.correct) {
+            const altIdx = (q.correct + 1) % mixed.length;
+            [mixed[q.correct], mixed[altIdx]] = [mixed[altIdx], mixed[q.correct]];
+          }
+          const nextCorrectIdx = Math.max(0, mixed.findIndex(x => x.isCorrect));
+          const nextOpts = mixed.map(x => x.text);
+          return {
+            ...q,
+            options: nextOpts,
+            correct: nextCorrectIdx,
+            correctIndex: nextCorrectIdx,
+            correctAnswer: nextOpts[nextCorrectIdx]
+          };
+        }
+        if (q.type === "tf_group" && Array.isArray(q.statements) && q.statements.length >= 2) {
+          const pairs = q.statements.map((text, idx) => ({
+            text,
+            isCorrect: Array.isArray(q.correct) ? Boolean(q.correct[idx]) : false
+          }));
+          const mixed = fisherYatesShuffle(pairs);
+          const labels = ["a", "b", "c", "d"];
+          return {
+            ...q,
+            statements: mixed.map(x => x.text),
+            correct: mixed.map(x => x.isCorrect),
+            subItems: mixed.map((x, idx) => ({ id: `${q.id}_sub_${idx + 1}`, label: labels[idx] || String(idx + 1), text: x.text, isCorrect: x.isCorrect }))
+          };
+        }
+        return q;
+      }
+
+      function applyExamShuffles(qs, shuffleOptions = true, shuffleQuestions = false) {
+        const mapped = (qs || []).map(q => shuffleQuestionForRoom(q, shuffleOptions));
+        return shuffleQuestions ? fisherYatesShuffle(mapped) : mapped;
+      }
+
       async function generateUnlimitedAutoExam() {
         const subId = document.getElementById("autoGenSubjectSelect").value;
         const fmt = document.getElementById("autoGenFormat").value;
         const count = Math.max(1, Math.min(500, parseInt(document.getElementById("autoGenCount").value, 10) || 30));
-        const dur = Math.max(1, parseInt(document.getElementById("autoGenDuration").value, 10) || 45);
+        const dur = clampDurationMinutes(document.getElementById("autoGenDuration").value);
+        const doShuffle = Boolean(document.getElementById("autoGenShuffleCb")?.checked);
         const rawRoom = document.getElementById("autoGenRoomCode").value;
         const customTitle = document.getElementById("autoGenTitle").value.trim();
         const explicitCode = normalizeCode(rawRoom);
@@ -1951,7 +2216,7 @@
 
         const pool = CURATED_BANK.filter(q => subId === "dgnl" || q.subject === subId)
           .filter(q => fmt === "all_formats" || fmt === "mcq_only" || q.type === fmt);
-        const qs = [];
+        let qs = [];
         for (let i = 0; i < pool.length && qs.length < count; i++) {
           qs.push({ ...pool[i], subject: SUBJECTS[pool[i].subject] || SUBJECTS[subId], id: `q_${Date.now()}_${i + 1}` });
         }
@@ -1959,10 +2224,12 @@
         while (qs.length < count) {
           qs.push(buildSubjectQuestion(subId, seq++, fmt));
         }
+        qs = applyExamShuffles(qs, doShuffle, false);
 
         const now = Date.now();
         const roomObj = {
           roomCode: code,
+          examId: code,
           title: customTitle || `Đề ${SUBJECTS[subId]} (${qs.length} câu)`,
           subjectId: subId,
           durationMinutes: dur,
@@ -1974,83 +2241,634 @@
         };
 
         markCreatedRoom(code);
+        currentViewExamId = code;
         await pushRoomToFirebase(roomObj);
         document.getElementById("roomCodeInput").value = code;
+        const qp = document.getElementById("quickRoomPicker");
+        if (qp) qp.value = code;
+        const lSel = document.getElementById("learnExamSelector");
+        if (lSel) lSel.value = code;
         ExamProctor.refreshRejoin();
         switchEgTab("exam");
         showToast(`Đã tạo phòng "${code}" (${qs.length} câu) & đẩy lên Firebase! Hãy tích cam kết để vào thi.`, "success");
       }
 
-      async function parseBulkAndOpenRoom() {
-        const subId = document.getElementById("bulkPasteSubject").value;
-        const title = document.getElementById("bulkPasteTitle").value.trim();
-        const rawText = document.getElementById("bulkPasteTextarea").value.trim();
-        if (!rawText) { showToast("Hãy dán nội dung câu hỏi!", "warning"); return; }
+      function splitInlineOptionsTokens(line) {
+        const hasUpper = /(?:^|\s)\*?[A-D]\s*[\.\):]\s*\S/i.test(line);
+        const upperMatches = hasUpper ? [...line.matchAll(/(?:^|\s)(\*?[A-D]\s*[\.\):]\s*)/g)] : [];
+        if (upperMatches.length >= 2) {
+          const out = [];
+          const firstStart = upperMatches[0].index + (/^\s/.test(upperMatches[0][0]) ? 1 : 0);
+          if (firstStart > 0) {
+            const stem = line.slice(0, firstStart).trim();
+            if (stem) out.push({ kind: "stem", text: stem });
+          }
+          for (let i = 0; i < upperMatches.length; i++) {
+            const st = upperMatches[i].index + (/^\s/.test(upperMatches[i][0]) ? 1 : 0);
+            const en = i + 1 < upperMatches.length ? upperMatches[i + 1].index : line.length;
+            const seg = line.slice(st, en).trim();
+            if (seg) out.push({ kind: "upper", text: seg });
+          }
+          return out;
+        }
+        const lowerMatches = [...line.matchAll(/(?:^|\s)(\*?[a-d]\s*[\)\.]\s*)/g)];
+        if (lowerMatches.length >= 2) {
+          const out = [];
+          const firstStart = lowerMatches[0].index + (/^\s/.test(lowerMatches[0][0]) ? 1 : 0);
+          if (firstStart > 0) {
+            const stem = line.slice(0, firstStart).trim();
+            if (stem) out.push({ kind: "stem", text: stem });
+          }
+          for (let i = 0; i < lowerMatches.length; i++) {
+            const st = lowerMatches[i].index + (/^\s/.test(lowerMatches[i][0]) ? 1 : 0);
+            const en = i + 1 < lowerMatches.length ? lowerMatches[i + 1].index : line.length;
+            const seg = line.slice(st, en).trim();
+            if (seg) out.push({ kind: "lower", text: seg });
+          }
+          return out;
+        }
+        return null;
+      }
 
-        const lines = rawText.split(/\r?\n/);
+      function parseTfAnswerVector(ansStr, count) {
+        const res = new Array(count).fill(null);
+        const raw = String(ansStr || "").trim();
+        if (!raw) return res;
+        const pairMatches = [...raw.matchAll(/([a-d1-4])\s*[:\.\-\)\s]*([ĐD]úng|Sai|True|False|[ĐDSTF])\b/gi)];
+        if (pairMatches.length >= 1) {
+          pairMatches.forEach(m => {
+            const k = m[1].toLowerCase();
+            const idx = ["a", "b", "c", "d"].includes(k) ? ["a", "b", "c", "d"].indexOf(k) : (parseInt(k, 10) - 1);
+            if (idx >= 0 && idx < count) res[idx] = /^[đdt]/i.test(m[2]);
+          });
+          return res;
+        }
+        const tokens = raw.split(/[\s,\-;|\/]+/).map(x => x.trim()).filter(Boolean);
+        if (tokens.length >= 2) {
+          tokens.slice(0, count).forEach((t, i) => {
+            if (/^([đdt]|đúng|dung|true)$/i.test(t)) res[i] = true;
+            else if (/^([sf]|sai|false)$/i.test(t)) res[i] = false;
+          });
+          return res;
+        }
+        if (/^[đdstf]{2,4}$/i.test(raw)) {
+          [...raw].slice(0, count).forEach((ch, i) => { res[i] = /^[đdt]/i.test(ch); });
+        }
+        return res;
+      }
+
+      function normalizeWordText(raw) {
+        return String(raw || "")
+          .replace(/\r\n?/g, "\n")
+          .replace(/\u00a0/g, " ")
+          .replace(/\t+/g, " ")
+          .trim();
+      }
+
+      function extractTrailingAnswerKeyMap(cleanRaw) {
+        const lines = cleanRaw.split("\n");
+        const keyMap = {};
+        let cutIdx = lines.length;
+        const headerRe = /^(?:BẢNG\s*ĐÁP\s*ÁN|ĐÁP\s*ÁN\s*(?:CHI\s*TIẾT|THAM\s*KHẢO|ĐỀ|CHUẨN)?|KEY|ANSWER\s*KEY)\s*[:\-]?\s*$/i;
+        const pairRe = /\b(\d{1,3})\s*[\.\-:\)]\s*(?:([A-D])\b|([ĐDSTFđdstf]{2,4})\b|(Đúng|Sai|True|False)\b)/g;
+
+        for (let i = Math.max(0, lines.length - 12); i < lines.length; i++) {
+          const ln = lines[i].trim();
+          if (headerRe.test(ln)) {
+            const tail = lines.slice(i + 1).join(" ");
+            const hits = [...tail.matchAll(pairRe)];
+            if (hits.length >= 2) {
+              hits.forEach(m => { keyMap[Number(m[1])] = (m[2] || m[3] || m[4] || "").trim(); });
+              cutIdx = i;
+              break;
+            }
+          }
+          const inlineHits = [...ln.matchAll(pairRe)];
+          if (inlineHits.length >= 2 && ln.replace(pairRe, "").replace(/[\s,;|\/\-:ĐápánKEY]+/gi, "").length <= 10) {
+            for (let j = i; j < lines.length; j++) {
+              [...lines[j].matchAll(pairRe)].forEach(m => {
+                keyMap[Number(m[1])] = (m[2] || m[3] || m[4] || "").trim();
+              });
+            }
+            cutIdx = i;
+            break;
+          }
+        }
+        return { bodyText: lines.slice(0, cutIdx).join("\n").trim(), keyMap };
+      }
+
+      function parseBulkQuestionsCore(rawText, subId, mode = "auto", warningsOut = null) {
+        const cleanNorm = normalizeWordText(rawText);
+        if (!cleanNorm) return [];
+        const { bodyText, keyMap } = extractTrailingAnswerKeyMap(cleanNorm);
+        const lines = bodyText.split("\n");
         const qs = [];
         let cur = null;
-        const qRe = /^(?:Câu|Question|Bài)\s*\d+\s*[:\.\-]?\s*(.+)$/i;
-        const optRe = /^\*?\s*([A-D])\s*[\.\):]\s*(.+)$/i;
-        const ansRe = /^(?:Đáp án|Dap an|DA|ĐA|Answer|Key)\s*[:=\-]?\s*([A-D])/i;
-        const expRe = /^(?:Giải thích|Giai thich|GT|Hướng dẫn)\s*[:=\-]?\s*(.+)$/i;
+        const runStamp = Date.now();
+
+        const subName = SUBJECTS[subId] || "Tổng hợp";
+        const qRe = /^(?:\[\s*(?:Câu|Bài|Question)\s*(\d*)\s*\]|(?:Câu|Question|Bài)\s*(\d*)\s*(?::|\.(?!\d)|\)|\-)?)\s*(.*)$/i;
+        const numStartRe = /^(\d{1,3})\s*[\.\):]\s*(.+)$/;
+        const sectionSkipRe = /^(?:PHẦN|Phần)\s+(?:I{1,3}|IV|V|[1-4])\b.*$/i;
+        const upperOptRe = /^\*?\s*([A-D])\s*[\.\):]\s*(.+)$/;
+        const lowerStmtRe = /^\*?\s*([a-d])\s*[\)\.]\s*(.+)$/;
+        const tfInlinePairRe = /^\*?\s*(?:Đúng|True)\s*[\/|\-,]\s*\*?(?:Sai|False)\s*$/i;
+        const tfSingleOptRe = /^\*?\s*(?:[A-B]\s*[\.\):]\s*)?(Đúng|Sai|True|False)\s*(?:[\.\-]?\s*)?$/i;
+        const ansRe = /^(?:Đáp án|Dap an|DA|ĐA|Answer|Key|KQ|Kết quả|Trả lời|Tra loi)\s*[:=\-]?\s*(.+)$/i;
+        const expRe = /^(?:Giải thích|Giai thich|GT|Hướng dẫn|Explanation)\s*[:=\-]?\s*(.+)$/i;
 
         const commit = () => {
-          if (!cur || !cur.text || cur.options.length < 2) { cur = null; return; }
-          while (cur.options.length < 4) cur.options.push("Phương án bổ sung");
-          qs.push({
-            id: `blk_${Date.now()}_${qs.length + 1}`,
-            subject: SUBJECTS[subId] || "Tổng hợp",
-            type: "mcq",
-            text: cur.text,
-            options: cur.options.slice(0, 4),
-            correct: cur.correct,
-            explanation: cur.exp || `Đáp án đúng là ${["A", "B", "C", "D"][cur.correct]}.`
-          });
+          if (!cur) return;
+          const stem = cur.textLines.join("\n").trim();
+          if (!stem && !cur.options.length && !cur.tfStatements.length) { cur = null; return; }
+          const qNum = cur.numHint || (qs.length + 1);
+          const trailingAns = keyMap[qNum] || "";
+          const effAns = (cur.ans || trailingAns || "").trim();
+          const idBase = `q-${runStamp}-${qs.length + 1}-${Math.random().toString(36).slice(2, 5)}`;
+
+          // 1. Kiểm tra câu Đúng / Sai 4 ý (hoặc >=2 ý a, b, c, d)
+          const singleMcqAns = /^[A-D]$/i.test(effAns);
+          const hasTfKeyword = /đúng\s*(?:hay|\/|hoặc|,)?\s*sai|mệnh đề|nhận định/i.test(stem);
+          const treatLowerAsTfGroup = cur.tfStatements.length >= 2 && (
+            mode === "tf" ||
+            !singleMcqAns ||
+            hasTfKeyword ||
+            cur.tfStatements.some(s => /\((?:Đúng|Sai|Đ|S)\)\s*$/i.test(s.raw)) ||
+            cur.tfStatements.filter(s => s.starred).length !== 1
+          );
+
+          if (cur.tfStatements.length >= 2 && treatLowerAsTfGroup) {
+            const stmts = cur.tfStatements.slice(0, 4);
+            const ansVec = parseTfAnswerVector(effAns, stmts.length);
+            const hasAnyExplicit = ansVec.some(v => v !== null) || stmts.some(s => s.starred || /\((?:Đúng|Sai|Đ|S)\)\s*$/i.test(s.raw));
+            const corrArr = stmts.map((s, idx) => {
+              if (ansVec[idx] !== null) return ansVec[idx];
+              if (/\((?:Đúng|Đ)\)\s*$/i.test(s.raw)) return true;
+              if (/\((?:Sai|S)\)\s*$/i.test(s.raw)) return false;
+              return Boolean(s.starred);
+            });
+            const cleanStmts = stmts.map(s => s.text.replace(/\s*\((?:Đúng|Sai|Đ|S)\)\s*$/i, "").trim());
+            const labels = ["a", "b", "c", "d"];
+            if (!hasAnyExplicit && Array.isArray(warningsOut)) warningsOut.push(`Câu ${qNum} (Đúng/Sai ${cleanStmts.length} ý) chưa đánh dấu đáp án chuẩn`);
+            qs.push({
+              id: idBase,
+              subject: subName,
+              type: "tf_group",
+              text: stem || "Xác định tính Đúng / Sai của các mệnh đề sau:",
+              statements: cleanStmts,
+              subItems: cleanStmts.map((st, idx) => ({ id: `${idBase}_s${idx + 1}`, label: labels[idx] || String(idx + 1), text: st, isCorrect: corrArr[idx] })),
+              options: ["Đúng", "Sai"],
+              correct: corrArr,
+              explanation: cur.exp || cleanStmts.map((st, idx) => `${labels[idx]}) ${corrArr[idx] ? "Đúng" : "Sai"}`).join(" • ")
+            });
+            cur = null;
+            return;
+          }
+
+          // Nếu người dùng viết a) b) c) d) cho MCQ chuẩn (có Đáp án: A..D)
+          const effOptions = cur.options.length >= 2
+            ? cur.options
+            : (cur.tfStatements.length >= 2 ? cur.tfStatements.map(s => ({ text: s.text, starred: s.starred })) : []);
+
+          // 2. Kiểm tra Đúng / Sai đơn (2 lựa chọn Đúng / Sai)
+          const looksLikeTfPair = effOptions.length === 2 && effOptions.every(o => /^(?:Đúng|Sai|True|False)$/i.test(o.text.trim()));
+          const ansOnlyTf = /^(?:Đúng|Dung|True|Đ|Sai|False|S)$/i.test(effAns);
+          if (looksLikeTfPair || (effOptions.length === 0 && mode === "tf" && (stem || effAns)) || (effOptions.length === 0 && mode !== "short" && ansOnlyTf && hasTfKeyword)) {
+            let corrIdx = 0;
+            let hasExplicit = Boolean(effAns);
+            effOptions.forEach(o => {
+              if (o.starred) { hasExplicit = true; corrIdx = /^sai|false/i.test(o.text) ? 1 : 0; }
+            });
+            if (effAns) {
+              corrIdx = /^(?:s|sai|false|b)$/i.test(effAns) ? 1 : 0;
+            }
+            if (!hasExplicit && Array.isArray(warningsOut)) warningsOut.push(`Câu ${qNum} (Đúng/Sai đơn) thiếu * hoặc Đáp án`);
+            qs.push({
+              id: idBase,
+              subject: subName,
+              type: "tf",
+              text: stem || "Xác định nhận định sau là Đúng hay Sai:",
+              options: ["Đúng", "Sai"],
+              subItems: [{ id: `${idBase}_s1`, label: "", text: stem || "Nhận định", isCorrect: corrIdx === 0 }],
+              correct: corrIdx,
+              explanation: cur.exp || `Đáp án đúng là: ${corrIdx === 0 ? "Đúng" : "Sai"}.`
+            });
+            cur = null;
+            return;
+          }
+
+          // 3. Trắc nghiệm MCQ (2..4 lựa chọn)
+          if (effOptions.length >= 2 && mode !== "short") {
+            let corrIdx = 0;
+            let hasExplicit = false;
+            const opts = effOptions.slice(0, 4).map((o, i) => {
+              if (o.starred) { corrIdx = i; hasExplicit = true; }
+              return o.text;
+            });
+            while (opts.length < 4) opts.push("Phương án bổ sung");
+            if (effAns) {
+              const m = effAns.match(/\b([A-D])\b/i) || effAns.match(/^([A-D])/i);
+              if (m) {
+                const idx = ["A", "B", "C", "D"].indexOf(m[1].toUpperCase());
+                if (idx >= 0) { corrIdx = idx; hasExplicit = true; }
+              }
+            }
+            if (!hasExplicit && Array.isArray(warningsOut)) warningsOut.push(`Câu ${qNum} (Trắc nghiệm) chưa có dấu * hoặc Đáp án A-D`);
+            qs.push({
+              id: idBase,
+              subject: subName,
+              type: "mcq",
+              text: stem,
+              options: opts,
+              correct: corrIdx,
+              correctIndex: corrIdx,
+              correctAnswer: opts[corrIdx],
+              explanation: cur.exp || `Đáp án đúng là ${["A", "B", "C", "D"][corrIdx]}.`
+            });
+            cur = null;
+            return;
+          }
+
+          // 4. Trả lời ngắn (Short Answer - hỗ trợ nhiều đáp án cách nhau bởi ; hoặc |)
+          if (stem && (effAns || mode === "short")) {
+            const rawShort = effAns || "";
+            const acceptedAnswers = rawShort.split(/[;|]+/).map(x => x.trim()).filter(Boolean);
+            const cleanAns = acceptedAnswers[0] || "";
+            if (!cleanAns && Array.isArray(warningsOut)) warningsOut.push(`Câu ${qNum} (Trả lời ngắn) thiếu dòng Đáp án: ...`);
+            qs.push({
+              id: idBase,
+              subject: subName,
+              type: "short",
+              text: stem,
+              options: [],
+              correct: cleanAns || "Đáp án chuẩn",
+              acceptedAnswers: acceptedAnswers.length ? acceptedAnswers : ["Đáp án chuẩn"],
+              caseSensitive: false,
+              trimWhitespace: true,
+              explanation: cur.exp || `Đáp án chuẩn: ${acceptedAnswers.join(" hoặc ") || "Chưa cập nhật"}.`
+            });
+          } else if (stem && Array.isArray(warningsOut)) {
+            warningsOut.push(`Câu ${qNum} chưa có phương án A-D hoặc dòng Đáp án`);
+          }
           cur = null;
+        };
+
+        const freshCur = (firstText = "", numHint = 0) => ({
+          numHint,
+          textLines: firstText ? [firstText] : [],
+          options: [],
+          tfStatements: [],
+          ans: "",
+          exp: ""
+        });
+
+        const consumeBodySegment = (line) => {
+          if (!cur) cur = freshCur();
+          if (ansRe.test(line)) {
+            cur.ans = line.replace(ansRe, "$1").trim();
+            return;
+          }
+          if (expRe.test(line)) {
+            cur.exp = line.replace(expRe, "$1").trim();
+            return;
+          }
+          if (tfInlinePairRe.test(line)) {
+            const firstStar = line.trim().startsWith("*");
+            cur.options.push({ text: "Đúng", starred: firstStar });
+            cur.options.push({ text: "Sai", starred: !firstStar && /\*\s*(?:Sai|False)/i.test(line) });
+            return;
+          }
+          const mTfSingle = line.match(tfSingleOptRe);
+          if (mTfSingle && (mode === "tf" || cur.options.length <= 1) && cur.textLines.length > 0) {
+            const label = /^sai|false/i.test(mTfSingle[1]) ? "Sai" : "Đúng";
+            cur.options.push({ text: label, starred: line.trim().startsWith("*") });
+            return;
+          }
+          const splitParts = splitInlineOptionsTokens(line);
+          if (splitParts) {
+            splitParts.forEach(p => {
+              if (p.kind === "stem") {
+                cur.textLines.push(p.text);
+              } else if (p.kind === "upper") {
+                const um = p.text.match(upperOptRe);
+                if (um) cur.options.push({ text: um[2].trim(), starred: p.text.startsWith("*") });
+              } else if (p.kind === "lower") {
+                const lm = p.text.match(lowerStmtRe);
+                if (lm) cur.tfStatements.push({ key: lm[1].toLowerCase(), text: lm[2].trim(), raw: p.text, starred: p.text.startsWith("*") });
+              }
+            });
+            return;
+          }
+          const mUp = line.match(upperOptRe);
+          if (mUp) {
+            cur.options.push({ text: mUp[2].trim(), starred: line.trim().startsWith("*") });
+            return;
+          }
+          const mLo = line.match(lowerStmtRe);
+          if (mLo) {
+            cur.tfStatements.push({ key: mLo[1].toLowerCase(), text: mLo[2].trim(), raw: line, starred: line.trim().startsWith("*") });
+            return;
+          }
+          if (cur.ans && cur.options.length === 0 && cur.tfStatements.length === 0) {
+            commit();
+            cur = freshCur(line);
+            return;
+          }
+          cur.textLines.push(line);
         };
 
         for (const rawLine of lines) {
           const line = rawLine.trim();
-          if (!line) continue;
-          const mQ = line.match(qRe);
-          if (mQ && !optRe.test(line)) { commit(); cur = { text: mQ[1].trim(), options: [], correct: 0, exp: "" }; continue; }
-          if (!cur) { cur = { text: line, options: [], correct: 0, exp: "" }; continue; }
-          const mAns = line.match(ansRe);
-          if (mAns) { const i = ["A", "B", "C", "D"].indexOf(mAns[1].toUpperCase()); if (i >= 0) cur.correct = i; continue; }
-          const mExp = line.match(expRe);
-          if (mExp) { cur.exp = mExp[1].trim(); continue; }
-          const mOpt = line.match(optRe);
-          if (mOpt) {
-            if (line.startsWith("*")) cur.correct = cur.options.length;
-            cur.options.push(mOpt[2].trim());
+          if (!line) {
+            if (cur && (cur.options.length >= 2 || cur.tfStatements.length >= 2 || cur.ans)) commit();
             continue;
           }
-          cur.text += " " + line;
+          if (sectionSkipRe.test(line) && !qRe.test(line)) {
+            if (cur && (cur.options.length >= 2 || cur.tfStatements.length >= 2 || cur.ans)) commit();
+            continue;
+          }
+          const mQ = line.match(qRe);
+          if (mQ && !upperOptRe.test(line)) {
+            commit();
+            const qNum = parseInt(mQ[1] || mQ[2] || "0", 10) || 0;
+            cur = freshCur("", qNum);
+            const body = (mQ[3] || "").trim();
+            if (body) consumeBodySegment(body);
+            continue;
+          }
+          const mNum = line.match(numStartRe);
+          if (mNum && (!cur || cur.options.length >= 2 || cur.tfStatements.length >= 2 || cur.ans)) {
+            commit();
+            cur = freshCur("", parseInt(mNum[1], 10) || 0);
+            consumeBodySegment(mNum[2].trim());
+            continue;
+          }
+          consumeBodySegment(line);
         }
         commit();
+        return qs;
+      }
 
-        if (!qs.length) { showToast("Không tách được câu hỏi hợp lệ!", "warning"); return; }
+      function computeParsedSummary(rawMixed, rawTf, rawShort, subId) {
+        const warnings = [];
+        const qs = [
+          ...parseBulkQuestionsCore(rawMixed, subId, "auto", warnings),
+          ...parseBulkQuestionsCore(rawTf, subId, "tf", warnings),
+          ...parseBulkQuestionsCore(rawShort, subId, "short", warnings)
+        ];
+        const mcqCount = qs.filter(q => q.type === "mcq").length;
+        const tfCount = qs.filter(q => q.type === "tf" || q.type === "tf_group").length;
+        const shortCount = qs.filter(q => q.type === "short").length;
+        return { qs, mcqCount, tfCount, shortCount, warnings };
+      }
 
+      function renderPreviewBar(statusElId, rawMixed, rawTf, rawShort, subId) {
+        const el = document.getElementById(statusElId);
+        if (!el) return;
+        const { qs, mcqCount, tfCount, shortCount, warnings } = computeParsedSummary(rawMixed, rawTf, rawShort, subId);
+        const warnHtml = warnings.length
+          ? `<div class="mt-1.5 text-[11px] font-bold text-amber-700">Lưu ý: ${warnings.slice(0, 4).join(" • ")}${warnings.length > 4 ? ` (+${warnings.length - 4} cảnh báo)` : ""}</div>`
+          : "";
+        el.innerHTML = `Đã nhận diện được <strong class="text-emerald-700">${qs.length} câu hỏi hợp lệ</strong> (${mcqCount} Trắc nghiệm, ${tfCount} Đúng/Sai, ${shortCount} Trả lời ngắn).${warnHtml}`;
+      }
+
+      function updateBulkPreview() {
+        renderPreviewBar(
+          "bulkParsePreviewStatus",
+          document.getElementById("bulkPasteTextarea")?.value || "",
+          document.getElementById("bulkTfPasteTextarea")?.value || "",
+          document.getElementById("bulkShortPasteTextarea")?.value || "",
+          document.getElementById("bulkPasteSubject")?.value || "dgnl"
+        );
+      }
+
+      function updateLearnBulkPreview() {
+        renderPreviewBar(
+          "learnBulkParsePreviewStatus",
+          document.getElementById("learnQuickMixed")?.value || "",
+          document.getElementById("learnQuickTf")?.value || "",
+          document.getElementById("learnQuickShort")?.value || "",
+          document.getElementById("learnQuickSubject")?.value || "dgnl"
+        );
+      }
+
+      async function publishQuestionListAsRoom({ subId, title, durMinutes, questions, shuffleOptions = false, shuffleQuestions = false, openInLearning = false }) {
+        if (!Array.isArray(questions) || !questions.length) {
+          showToast("Không tách được câu hỏi hợp lệ! Hãy kiểm tra định dạng Trắc nghiệm / Đúng-Sai / Đáp án TLN.", "warning");
+          return null;
+        }
+        const finalQs = applyExamShuffles(questions, shuffleOptions, shuffleQuestions).map((q, idx) => ({
+          ...q,
+          id: q.id && !String(q.id).startsWith("blk_") ? q.id : `q-${Date.now()}-${idx + 1}`
+        }));
+        const dur = clampDurationMinutes(durMinutes || Math.max(15, Math.ceil(finalQs.length * 1.5)));
         const code = "BK" + Math.random().toString(36).substring(2, 6).toUpperCase();
         const now = Date.now();
         const roomObj = {
           roomCode: code,
-          title: title || `Đề Nhập Nhanh (${qs.length} câu)`,
-          subjectId: subId,
-          durationMinutes: Math.max(15, Math.ceil(qs.length * 1.5)),
+          examId: code,
+          title: (title || "").trim() || `Đề Nhập Nhanh (${finalQs.length} câu)`,
+          subjectId: subId || "dgnl",
+          durationMinutes: dur,
           isActive: true,
           status: "open",
           createdAt: now,
           endsAt: now + 12 * 60 * 60 * 1000,
-          questions: qs
+          questions: finalQs
         };
         markCreatedRoom(code);
+        currentViewExamId = code;
         await pushRoomToFirebase(roomObj);
         document.getElementById("roomCodeInput").value = code;
+        const qp = document.getElementById("quickRoomPicker");
+        if (qp) qp.value = code;
+        const lSel = document.getElementById("learnExamSelector");
+        if (lSel) lSel.value = code;
         ExamProctor.refreshRejoin();
-        switchEgTab("exam");
-        showToast(`Đã tạo phòng ${code} với ${qs.length} câu!`, "success");
+
+        if (openInLearning) {
+          switchSuiteApp("learning");
+          LearningWorkspace.loadExam(code);
+        } else {
+          switchEgTab("exam");
+        }
+        showToast(`Đã tách đầy đủ ${finalQs.length} câu hỏi & lưu phòng ${code} (${dur} phút)!`, "success");
+        return roomObj;
+      }
+
+      async function createBulkExamFromInputs({ subId, title, durMinutes, rawMixed, rawTf, rawShort, shuffleOptions = true, shuffleQuestions = false, openInLearning = false }) {
+        const { qs } = computeParsedSummary(rawMixed, rawTf, rawShort, subId);
+        return await publishQuestionListAsRoom({ subId, title, durMinutes, questions: qs, shuffleOptions, shuffleQuestions, openInLearning });
+      }
+
+      function fillBulkSample(targetPrefix = "bulk") {
+        const mixedEl = document.getElementById(targetPrefix === "learn" ? "learnQuickMixed" : "bulkPasteTextarea");
+        const tfEl = document.getElementById(targetPrefix === "learn" ? "learnQuickTf" : "bulkTfPasteTextarea");
+        const shortEl = document.getElementById(targetPrefix === "learn" ? "learnQuickShort" : "bulkShortPasteTextarea");
+        if (mixedEl) {
+          mixedEl.value = `Câu 1: Giá trị lớn nhất của hàm số y = -x² + 4x + 1 là bao nhiêu?\nA. 3   *B. 5   C. 4   D. 6\nGiải thích: Đỉnh parabol x = 2 => y(2) = 5.\n\n[Câu 2] Dung dịch nào làm quỳ tím hóa xanh?\n*A. NaOH\nB. HCl\nC. NaCl\nD. H2SO4`;
+        }
+        if (tfEl) {
+          tfEl.value = `Câu 3: Trong chân không, tốc độ ánh sáng xấp xỉ 300.000 km/s là Đúng hay Sai?\n*Đúng\nSai\n\nCâu 4: Xét tính đúng sai của các nhận định về số học sau:\na) Số 2 là số nguyên tố chẵn duy nhất.\nb) Tổng 3 góc của tam giác bằng 90 độ.\nc) Căn bậc hai số học của 16 bằng 4.\nd) Mọi số lẻ đều chia hết cho 3.\nĐáp án: a-Đ, b-S, c-Đ, d-S`;
+        }
+        if (shortEl) {
+          shortEl.value = `Câu 5: Cho R1 = 6 ôm và R2 = 12 ôm mắc song song. Điện trở tương đương (ôm) bằng bao nhiêu?\nĐáp án: 4; 4.0\nCâu 6: Sự kiện Cách mạng Tháng Tám thành công diễn ra vào năm nào?\nĐáp án: 1945`;
+        }
+        if (targetPrefix === "learn") updateLearnBulkPreview();
+        else updateBulkPreview();
+      }
+
+      async function parseBulkAndOpenRoom(openInLearning = false) {
+        const subId = document.getElementById("bulkPasteSubject").value;
+        const title = document.getElementById("bulkPasteTitle").value.trim();
+        const dur = document.getElementById("bulkPasteDuration")?.value || 45;
+        const shuffleOptions = Boolean(document.getElementById("bulkShuffleOptionsCb")?.checked);
+        const shuffleQuestions = Boolean(document.getElementById("bulkShuffleQuestionsCb")?.checked);
+        const rawMixed = document.getElementById("bulkPasteTextarea").value;
+        const rawTf = document.getElementById("bulkTfPasteTextarea")?.value || "";
+        const rawShort = document.getElementById("bulkShortPasteTextarea")?.value || "";
+        await createBulkExamFromInputs({ subId, title, durMinutes: dur, rawMixed, rawTf, rawShort, shuffleOptions, shuffleQuestions, openInLearning });
+      }
+
+      // 3B. TRÌNH SOẠN CÂU HỎI THỦ CÔNG (3 DẠNG: TRẮC NGHIỆM • ĐÚNG/SAI • TRẢ LỜI NGẮN)
+      function setManualType(nextType) {
+        manualType = nextType;
+        ["multiple_choice", "true_false", "short_answer"].forEach(t => {
+          document.getElementById(`manPane-${t}`)?.classList.toggle("hidden", t !== nextType);
+          const btn = document.getElementById(`manTypeBtn-${t}`);
+          if (btn) {
+            btn.className = t === nextType
+              ? "px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold"
+              : "px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold";
+          }
+        });
+      }
+
+      function renderManualTfSubItems() {
+        const box = document.getElementById("manTfSubItemsList");
+        if (!box) return;
+        const labels = ["a", "b", "c", "d"];
+        box.innerHTML = manualTfSubs.map((item, idx) => `
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs font-extrabold w-5 text-sky-800">${manualTfSubs.length > 1 ? labels[idx] + ")" : "•"}</span>
+            <input type="text" value="${String(item.text || "").replace(/"/g, "&quot;")}" oninput="ExamManager.updateManualTfText(${idx}, this.value)"
+              placeholder="Nội dung nhận định..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-sky-200 text-xs" />
+            <button type="button" onclick="ExamManager.toggleManualTfState(${idx})"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${item.isCorrect ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">
+              ${item.isCorrect ? "Đúng" : "Sai"}
+            </button>
+            ${manualTfSubs.length > 1 ? `<button type="button" onclick="ExamManager.removeManualTfSubItem(${idx})" class="px-2 py-1 rounded bg-slate-200 text-slate-700 text-[11px] font-bold">Xóa</button>` : ""}
+          </div>
+        `).join("");
+      }
+
+      function addManualTfSubItem() {
+        if (manualTfSubs.length >= 4) { showToast("Tối đa 4 ý (a, b, c, d) cho một câu Đúng/Sai.", "info"); return; }
+        manualTfSubs.push({ text: "", isCorrect: false });
+        renderManualTfSubItems();
+      }
+      function removeManualTfSubItem(idx) {
+        if (manualTfSubs.length <= 1) return;
+        manualTfSubs.splice(idx, 1);
+        renderManualTfSubItems();
+      }
+      function updateManualTfText(idx, val) {
+        if (manualTfSubs[idx]) manualTfSubs[idx].text = val;
+      }
+      function toggleManualTfState(idx) {
+        if (manualTfSubs[idx]) { manualTfSubs[idx].isCorrect = !manualTfSubs[idx].isCorrect; renderManualTfSubItems(); }
+      }
+
+      function renderManualDraft() {
+        const listEl = document.getElementById("manualDraftList");
+        const cntEl = document.getElementById("manualDraftCount");
+        if (cntEl) cntEl.textContent = String(manualDraft.length);
+        if (!listEl) return;
+        if (!manualDraft.length) {
+          listEl.innerHTML = `<p class="text-slate-500 py-4 text-center">Chưa có câu hỏi nháp nào.</p>`;
+          return;
+        }
+        const typeNames = { mcq: "Trắc nghiệm", tf: "Đúng/Sai (1 ý)", tf_group: "Đúng/Sai (a-d)", short: "Trả lời ngắn" };
+        listEl.innerHTML = manualDraft.map((q, idx) => `
+          <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">Câu ${idx + 1}: ${q.text}</div>
+              <div class="text-[11px] text-indigo-700 font-semibold">${typeNames[q.type] || q.type} • Đáp án: ${formatCorrectAnswerText(q)}</div>
+            </div>
+            <button type="button" onclick="ExamManager.removeManualDraftItem(${idx})" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold shrink-0">Xóa</button>
+          </div>
+        `).join("");
+      }
+
+      function addManualQuestionToDraft() {
+        const subId = document.getElementById("manSubjectSelect")?.value || "dgnl";
+        const subName = SUBJECTS[subId] || "Tổng hợp";
+        const stem = (document.getElementById("manQuestionStem")?.value || "").trim();
+        const exp = (document.getElementById("manExplanationInput")?.value || "").trim();
+        if (!stem) { showToast("Hãy nhập nội dung câu hỏi!", "warning"); return; }
+        const qId = `q-${Date.now()}-${manualDraft.length + 1}`;
+
+        if (manualType === "multiple_choice") {
+          const opts = [0, 1, 2, 3].map(i => (document.getElementById(`manMcqOpt${i}`)?.value || "").trim() || `Phương án ${["A", "B", "C", "D"][i]}`);
+          const selRadio = document.querySelector('input[name="manMcqCorrect"]:checked');
+          const corrIdx = parseInt(selRadio?.value || "0", 10) || 0;
+          manualDraft.push({
+            id: qId, subject: subName, type: "mcq", text: stem, options: opts,
+            correct: corrIdx, correctIndex: corrIdx, correctAnswer: opts[corrIdx],
+            explanation: exp || `Đáp án đúng là ${["A", "B", "C", "D"][corrIdx]}.`
+          });
+          [0, 1, 2, 3].forEach(i => { const el = document.getElementById(`manMcqOpt${i}`); if (el) el.value = ""; });
+        } else if (manualType === "true_false") {
+          if (manualTfSubs.length === 1) {
+            const sub = manualTfSubs[0];
+            const isTrue = Boolean(sub.isCorrect);
+            const fullStem = sub.text.trim() ? `${stem} — ${sub.text.trim()}` : stem;
+            manualDraft.push({
+              id: qId, subject: subName, type: "tf", text: fullStem,
+              options: ["Đúng", "Sai"], correct: isTrue ? 0 : 1,
+              subItems: [{ id: `${qId}_s1`, label: "", text: fullStem, isCorrect: isTrue }],
+              explanation: exp || `Đáp án chuẩn: ${isTrue ? "Đúng" : "Sai"}.`
+            });
+          } else {
+            const labels = ["a", "b", "c", "d"];
+            const stmts = manualTfSubs.map((s, i) => s.text.trim() || `Nhận định ${labels[i]}`);
+            const corrArr = manualTfSubs.map(s => Boolean(s.isCorrect));
+            manualDraft.push({
+              id: qId, subject: subName, type: "tf_group", text: stem,
+              statements: stmts, options: ["Đúng", "Sai"], correct: corrArr,
+              subItems: stmts.map((t, i) => ({ id: `${qId}_s${i + 1}`, label: labels[i], text: t, isCorrect: corrArr[i] })),
+              explanation: exp || stmts.map((_, i) => `${labels[i]}) ${corrArr[i] ? "Đúng" : "Sai"}`).join(" • ")
+            });
+          }
+          manualTfSubs = [{ text: "", isCorrect: true }];
+          renderManualTfSubItems();
+        } else {
+          const rawAcc = (document.getElementById("manShortAccepted")?.value || "").trim();
+          const accepted = rawAcc.split(/[;|]+/).map(x => x.trim()).filter(Boolean);
+          if (!accepted.length) { showToast("Hãy nhập ít nhất 1 đáp án chuẩn cho câu Trả lời ngắn!", "warning"); return; }
+          const caseSensitive = Boolean(document.getElementById("manShortCaseSensitive")?.checked);
+          manualDraft.push({
+            id: qId, subject: subName, type: "short", text: stem, options: [],
+            correct: accepted[0], acceptedAnswers: accepted, caseSensitive, trimWhitespace: true,
+            explanation: exp || `Đáp án chuẩn: ${accepted.join(" hoặc ")}.`
+          });
+          document.getElementById("manShortAccepted").value = "";
+        }
+        document.getElementById("manQuestionStem").value = "";
+        document.getElementById("manExplanationInput").value = "";
+        renderManualDraft();
+        showToast(`Đã thêm Câu ${manualDraft.length} vào danh sách nháp!`, "success");
+      }
+
+      function removeManualDraftItem(idx) { manualDraft.splice(idx, 1); renderManualDraft(); }
+      function clearManualDraft() { manualDraft = []; renderManualDraft(); }
+      async function publishManualDraft(openInLearning = false) {
+        if (!manualDraft.length) { showToast("Hãy thêm ít nhất 1 câu hỏi vào danh sách nháp!", "warning"); return; }
+        const subId = document.getElementById("manSubjectSelect")?.value || "dgnl";
+        const title = document.getElementById("manExamTitle")?.value.trim() || `Đề Tự Soạn (${manualDraft.length} câu)`;
+        const dur = document.getElementById("manDurationInput")?.value || 45;
+        const doShuffle = Boolean(document.getElementById("manShuffleCb")?.checked);
+        await publishQuestionListAsRoom({ subId, title, durMinutes: dur, questions: manualDraft, shuffleOptions: doShuffle, shuffleQuestions: false, openInLearning });
       }
 
       async function toggleRoomState(code) {
@@ -2090,10 +2908,88 @@
         }).join("");
       }
 
-      return { initSubjectsDropdowns, seedDefaultRooms, refreshQuickPickers, pushRoomToFirebase, resolveRoom, syncRoomsFromCloud, generateUnlimitedAutoExam, parseBulkAndOpenRoom, toggleRoomState, renderGrid, isCreatedRoom };
+      return {
+        initSubjectsDropdowns, seedDefaultRooms, refreshQuickPickers, pushRoomToFirebase, resolveRoom, syncRoomsFromCloud,
+        generateUnlimitedAutoExam, parseBulkAndOpenRoom, createBulkExamFromInputs, fillBulkSample,
+        updateBulkPreview, updateLearnBulkPreview,
+        setManualType, addManualTfSubItem, removeManualTfSubItem, updateManualTfText, toggleManualTfState,
+        addManualQuestionToDraft, removeManualDraftItem, clearManualDraft, publishManualDraft,
+        toggleRoomState, renderGrid, isCreatedRoom
+      };
     })();
 
     // 4. EXAM PROCTOR CONTROLLER (CHỐNG VƯỢT RÀO CAM KẾT, TỰ KHÔI PHỤC PHIÊN, BẮT CHỤP MH, MEDIAPIPE 650MS + AUTO-SKIP)
+    function compareShortAnswer(userVal, qOrKey) {
+      const cfg = (qOrKey && typeof qOrKey === "object") ? qOrKey : { correct: qOrKey, acceptedAnswers: [qOrKey], caseSensitive: false, trimWhitespace: true };
+      const caseSens = Boolean(cfg.caseSensitive);
+      const doTrim = cfg.trimWhitespace !== false;
+      const prep = (v) => {
+        let s = String(v ?? "").replace(/\u00a0/g, " ");
+        if (doTrim) s = s.trim().replace(/\s+/g, " ");
+        if (!caseSens) s = s.toLowerCase();
+        return s.replace(/,/g, ".");
+      };
+      const uNorm = prep(userVal);
+      if (!uNorm) return false;
+      const candidates = Array.isArray(cfg.acceptedAnswers) && cfg.acceptedAnswers.length
+        ? cfg.acceptedAnswers
+        : String(cfg.correct ?? "").split(/[;|]+/).map(x => x.trim()).filter(Boolean);
+      for (const rawKey of candidates) {
+        const kNorm = prep(rawKey);
+        if (!kNorm) continue;
+        if (uNorm === kNorm) return true;
+        const nU = Number(uNorm), nK = Number(kNorm);
+        if (!Number.isNaN(nU) && !Number.isNaN(nK) && Math.abs(nU - nK) <= 0.02) return true;
+      }
+      return false;
+    }
+
+    function formatCorrectAnswerText(q) {
+      if (!q) return "";
+      if (q.type === "short" || q.type === "short_answer") {
+        if (Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.length > 1) return q.acceptedAnswers.join(" | ");
+        return String(q.correct ?? q.correctAnswer ?? "");
+      }
+      if (q.type === "tf") return q.correct === 1 ? "Sai" : "Đúng";
+      if (q.type === "tf_group" || q.type === "true_false") {
+        const keys = ["a", "b", "c", "d"];
+        const stmts = q.statements || (Array.isArray(q.subItems) ? q.subItems.map(s => s.text) : []);
+        return stmts.map((_, i) => {
+          const val = Array.isArray(q.subItems) ? q.subItems[i]?.isCorrect : q.correct?.[i];
+          return `${stmts.length > 1 ? (keys[i] || i + 1) + ") " : ""}${val ? "Đúng" : "Sai"}`;
+        }).join(" • ");
+      }
+      const letters = ["A", "B", "C", "D"];
+      const cIdx = q.correct ?? q.correctIndex ?? 0;
+      return `${letters[cIdx] || "A"}. ${(q.options || [])[cIdx] || ""}`;
+    }
+
+    function gradeQuestionUnified(q, ans, tfScoringMode = "gdpt2018") {
+      if (!q || ans === undefined || ans === null) return { credit: 0, isCorrect: false, matchedSub: 0, totalSub: 1 };
+      if (q.type === "short" || q.type === "short_answer") {
+        const ok = compareShortAnswer(ans, q);
+        return { credit: ok ? 1 : 0, isCorrect: ok, matchedSub: ok ? 1 : 0, totalSub: 1 };
+      }
+      if (q.type === "tf_group" || q.type === "true_false") {
+        const stmts = q.statements || (Array.isArray(q.subItems) ? q.subItems.map(s => s.text) : []);
+        const total = Math.max(1, stmts.length);
+        const arr = Array.isArray(ans) ? ans : [];
+        let matched = 0;
+        for (let i = 0; i < total; i++) {
+          const expected = Array.isArray(q.subItems) ? Boolean(q.subItems[i]?.isCorrect) : Boolean(q.correct?.[i]);
+          if (typeof arr[i] === "boolean" && arr[i] === expected) matched++;
+        }
+        let credit = matched / total;
+        if (tfScoringMode === "gdpt2018" && total === 4) {
+          credit = [0, 0.1, 0.25, 0.5, 1.0][matched] || 0;
+        }
+        return { credit, isCorrect: matched === total, matchedSub: matched, totalSub: total };
+      }
+      const expectedIdx = q.correct ?? q.correctIndex ?? 0;
+      const ok = ans === expectedIdx;
+      return { credit: ok ? 1 : 0, isCorrect: ok, matchedSub: ok ? 1 : 0, totalSub: 1 };
+    }
+
     const ExamProctor = (() => {
       const MAX_VIOLATIONS = 3;
       const SCAN_MS = 650; // Tối ưu hiệu năng 500-800ms cho điện thoại & laptop
@@ -2114,6 +3010,7 @@
         currentQIdx: 0,
         violations: 0,
         violationLogs: [],
+        examStartedAt: 0,
         sessionEndsAt: 0,
         pledgeAcceptedAt: 0,
         cameraStream: null,
@@ -2265,7 +3162,8 @@
         }
 
         const nowMs = Date.now();
-        const durMs = Math.max(1, Number(room.durationMinutes || 45)) * 60 * 1000;
+        const safeDurMin = Math.min(120, Math.max(1, Number(room.durationMinutes || 45)));
+        const durMs = safeDurMin * 60 * 1000;
         if (prevSess && !prevSess.submitted && prevSess.sessionEndsAt > nowMs) {
           st.answers = prevSess.answers || {};
           st.lockedQuestions = prevSess.lockedQuestions || {};
@@ -2274,6 +3172,7 @@
           st.violations = Number(prevSess.violations || 0);
           st.violationLogs = Array.isArray(prevSess.violationLogs) ? prevSess.violationLogs : [];
           st.sessionEndsAt = prevSess.sessionEndsAt;
+          st.examStartedAt = prevSess.examStartedAt || prevSess.pledgeAcceptedAt || nowMs;
           st.pledgeAcceptedAt = prevSess.pledgeAcceptedAt || nowMs;
           showToast(`Đã khôi phục phiên đang làm (${Object.keys(st.answers).length} câu đã lưu)!`, "success");
         } else {
@@ -2283,6 +3182,7 @@
           st.currentQIdx = 0;
           st.violations = 0;
           st.violationLogs = [];
+          st.examStartedAt = nowMs;
           st.sessionEndsAt = nowMs + durMs;
           st.pledgeAcceptedAt = nowMs;
         }
@@ -2320,6 +3220,12 @@
         }, 650);
       }
 
+      function isAnswerPresent(ans) {
+        if (ans === undefined || ans === null) return false;
+        if (Array.isArray(ans)) return ans.some(v => v === true || v === false);
+        return String(ans).trim() !== "";
+      }
+
       function renderQuestion() {
         const qs = st.room?.questions || [];
         if (!qs.length) return;
@@ -2327,19 +3233,24 @@
         const locked = Boolean(st.lockedQuestions[st.currentQIdx]);
 
         document.getElementById("qNumberBadge").textContent = `Câu ${st.currentQIdx + 1} / ${qs.length}`;
-        document.getElementById("qSubjectBadge").textContent = q.subject || "Tổng hợp";
+        const typeLabelMap = { short: "Trả lời ngắn", short_answer: "Trả lời ngắn", tf: "Đúng / Sai", tf_group: "Đúng / Sai (4 ý)", true_false: "Đúng / Sai" };
+        const tLabel = typeLabelMap[q.type] ? ` • ${typeLabelMap[q.type]}` : "";
+        document.getElementById("qSubjectBadge").textContent = `${q.subject || "Tổng hợp"}${tLabel}`;
         document.getElementById("qLockedStatusPill").classList.toggle("hidden", !locked);
         document.getElementById("qPromptText").textContent = q.text;
         document.getElementById("examProgressFill").style.width = `${Math.round(((st.currentQIdx + 1) / qs.length) * 100)}%`;
 
         const container = document.getElementById("qOptionsList");
         container.innerHTML = "";
-        if (q.type === "short") {
+        if (q.type === "short" || q.type === "short_answer") {
           const val = st.answers[st.currentQIdx] ?? "";
           container.innerHTML = `
-            <input id="shortInputField" type="text" value="${String(val).replace(/"/g, "&quot;")}" ${locked ? "disabled" : ""}
-              placeholder="Nhập đáp án số hoặc từ khóa..."
-              class="w-full px-4 py-3 rounded-xl border border-indigo-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-indigo-700">Nhập câu trả lời ngắn (hỗ trợ cả số thập phân, đơn vị hoặc từ khóa):</div>
+              <input id="shortInputField" type="text" value="${String(val).replace(/"/g, "&quot;")}" ${locked ? "disabled" : ""}
+                placeholder="Nhập đáp án của bạn..."
+                class="w-full px-4 py-3 rounded-xl border border-indigo-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+            </div>
           `;
           container.querySelector("#shortInputField")?.addEventListener("input", e => {
             if (locked) return;
@@ -2347,6 +3258,61 @@
             else st.answers[st.currentQIdx] = e.target.value;
             renderPalette();
             autoSaveSession({ submitted: false });
+          });
+        } else if (q.type === "tf_group" || (q.type === "true_false" && Array.isArray(q.subItems) && q.subItems.length > 1)) {
+          const stmts = q.statements || (q.subItems || []).map(s => s.text);
+          const labels = ["a", "b", "c", "d"];
+          const curArr = Array.isArray(st.answers[st.currentQIdx]) ? [...st.answers[st.currentQIdx]] : new Array(stmts.length).fill(null);
+          stmts.forEach((stmtText, sIdx) => {
+            const picked = curArr[sIdx];
+            const row = document.createElement("div");
+            row.className = "p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3";
+            row.innerHTML = `
+              <div class="flex-1 min-w-[200px] text-xs sm:text-sm font-semibold text-slate-900">
+                <span class="font-mono font-extrabold text-sky-700 mr-1.5">${labels[sIdx] || sIdx + 1})</span>
+                <span>${String(stmtText)}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-tf-btn="true" ${locked ? "disabled" : ""} class="px-3.5 py-1.5 rounded-lg border text-xs font-extrabold transition ${picked === true ? "bg-emerald-600 border-emerald-600 text-white" : "bg-slate-50 border-slate-300 text-slate-700 hover:bg-emerald-50"}">Đúng</button>
+                <button type="button" data-tf-btn="false" ${locked ? "disabled" : ""} class="px-3.5 py-1.5 rounded-lg border text-xs font-extrabold transition ${picked === false ? "bg-rose-600 border-rose-600 text-white" : "bg-slate-50 border-slate-300 text-slate-700 hover:bg-rose-50"}">Sai</button>
+              </div>
+            `;
+            row.querySelector('[data-tf-btn="true"]').addEventListener("click", () => {
+              if (st.lockedQuestions[st.currentQIdx]) return;
+              curArr[sIdx] = true;
+              st.answers[st.currentQIdx] = [...curArr];
+              renderQuestion(); renderPalette(); autoSaveSession({ submitted: false });
+            });
+            row.querySelector('[data-tf-btn="false"]').addEventListener("click", () => {
+              if (st.lockedQuestions[st.currentQIdx]) return;
+              curArr[sIdx] = false;
+              st.answers[st.currentQIdx] = [...curArr];
+              renderQuestion(); renderPalette(); autoSaveSession({ submitted: false });
+            });
+            container.appendChild(row);
+          });
+        } else if (q.type === "tf") {
+          ["Đúng", "Sai"].forEach((labelTxt, idx) => {
+            const isSel = st.answers[st.currentQIdx] === idx;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.disabled = locked;
+            const badgeChar = idx === 0 ? "Đ" : "S";
+            const selStyle = idx === 0 ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-rose-600 bg-rose-50 text-rose-950";
+            const pillStyle = idx === 0 ? "bg-emerald-600 text-white" : "bg-rose-600 text-white";
+            btn.className = `w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm font-bold transition flex items-center gap-3 ${
+              isSel ? selStyle : "border-slate-200 bg-white hover:bg-slate-50 text-slate-800"
+            }`;
+            btn.innerHTML = `
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${isSel ? pillStyle : "bg-slate-100 text-slate-600"}">${badgeChar}</span>
+              <span>${labelTxt}</span>
+            `;
+            btn.addEventListener("click", () => {
+              if (st.lockedQuestions[st.currentQIdx]) return;
+              st.answers[st.currentQIdx] = idx;
+              renderQuestion(); renderPalette(); autoSaveSession({ submitted: false });
+            });
+            container.appendChild(btn);
           });
         } else {
           const letters = ["A", "B", "C", "D"];
@@ -2383,7 +3349,8 @@
 
       function renderPalette() {
         const qs = st.room?.questions || [];
-        document.getElementById("paletteCounterLabel").textContent = `${Object.keys(st.answers).length} / ${qs.length} câu`;
+        const answeredTotal = qs.reduce((acc, _, idx) => acc + (isAnswerPresent(st.answers[idx]) ? 1 : 0), 0);
+        document.getElementById("paletteCounterLabel").textContent = `${answeredTotal} / ${qs.length} câu`;
         const grid = document.getElementById("questionPaletteGrid");
         grid.innerHTML = "";
         qs.forEach((_, idx) => {
@@ -2394,7 +3361,7 @@
           if (idx === st.currentQIdx) cls.push("active");
           else if (st.lockedQuestions[idx]) cls.push("locked");
           else if (st.flaggedQuestions[idx]) cls.push("flagged");
-          else if (st.answers[idx] !== undefined) cls.push("answered");
+          else if (isAnswerPresent(st.answers[idx])) cls.push("answered");
           b.className = cls.join(" ");
           b.addEventListener("click", () => {
             st.currentQIdx = idx;
@@ -2409,7 +3376,7 @@
       function move(delta) {
         const qs = st.room?.questions || [];
         if (st.currentQIdx === qs.length - 1 && delta > 0) {
-          submitExam("Hoàn thành và nộp bài.");
+          submitExam("Hoàn thành và nộp bài.", false);
           return;
         }
         const n = st.currentQIdx + delta;
@@ -2427,16 +3394,27 @@
         autoSaveSession({ submitted: false });
       }
 
+      function formatClockSecs(totalSecs) {
+        const rem = Math.max(0, Math.floor(totalSecs));
+        const h = Math.floor(rem / 3600);
+        const m = Math.floor((rem % 3600) / 60);
+        const s = rem % 60;
+        const mm = String(m).padStart(2, "0");
+        const ss = String(s).padStart(2, "0");
+        return h > 0 ? `${String(h).padStart(2, "0")}:${mm}:${ss}` : `${mm}:${ss}`;
+      }
+
       function startCountdown() {
         clearInterval(st.countdownTimerId);
         const tick = () => {
           const rem = Math.max(0, Math.floor((st.sessionEndsAt - Date.now()) / 1000));
-          const mm = String(Math.floor(rem / 60)).padStart(2, "0");
-          const ss = String(rem % 60).padStart(2, "0");
-          document.getElementById("examTimerText").textContent = `${mm}:${ss}`;
+          const timerEl = document.getElementById("examTimerText");
+          timerEl.textContent = formatClockSecs(rem);
+          timerEl.classList.toggle("text-rose-400", rem <= 60);
+          timerEl.classList.toggle("text-white", rem > 60);
           if (rem <= 0) {
             clearInterval(st.countdownTimerId);
-            submitExam("Hết thời gian làm bài quy định.");
+            submitExam("Hết thời gian làm bài quy định (tự động nộp bài).", true);
           }
         };
         tick();
@@ -2734,7 +3712,7 @@
         submitExam("Giảng viên / Giám thị đã kết thúc phòng thi.");
       }
 
-      async function submitExam(note = "Thí sinh nộp bài.") {
+      async function submitExam(note = "Thí sinh nộp bài.", autoSubmitted = false) {
         if (st.submitting || !st.room) return;
         st.submitting = true;
         const roomSnap = st.room;
@@ -2742,41 +3720,56 @@
         const lockedSnap = { ...st.lockedQuestions };
         const logsSnap = [...st.violationLogs];
         const vioCount = st.violations;
+        const startedAtMs = st.examStartedAt || st.pledgeAcceptedAt || Date.now();
+        const submittedAtMs = Date.now();
+        const elapsedSec = Math.max(1, Math.round((submittedAtMs - startedAtMs) / 1000));
+        const configuredMinutes = Math.min(120, Math.max(1, Number(roomSnap.durationMinutes || 45)));
 
         stopAllMedia();
 
         const qs = roomSnap.questions || [];
-        let correctCount = 0;
+        let totalCredit = 0;
+        let fullCorrectCount = 0;
         const details = qs.map((q, idx) => {
           const isLocked = Boolean(lockedSnap[idx]);
           const ans = answersSnap[idx];
-          let ok = false;
-          if (!isLocked && ans !== undefined) {
-            if (q.type === "short") {
-              ok = String(ans).trim().toLowerCase().replace(",", ".") === String(q.correct).trim().toLowerCase().replace(",", ".");
-            } else {
-              ok = ans === q.correct;
-            }
-          }
-          if (ok) correctCount++;
-          return { index: idx + 1, question: q, userAnswer: ans, isCorrect: ok, isLocked, lockReason: lockedSnap[idx]?.reason || "" };
+          const res = isLocked
+            ? { credit: 0, isCorrect: false, matchedSub: 0, totalSub: 1 }
+            : gradeQuestionUnified(q, ans, "gdpt2018");
+          totalCredit += res.credit;
+          if (res.isCorrect) fullCorrectCount++;
+          return { index: idx + 1, question: q, userAnswer: ans, isCorrect: res.isCorrect, credit: res.credit, isLocked, lockReason: lockedSnap[idx]?.reason || "" };
         });
 
-        const score10 = Number(((correctCount / Math.max(1, qs.length)) * 10).toFixed(2));
+        const score10 = Number(((totalCredit / Math.max(1, qs.length)) * 10).toFixed(2));
+        const accuracyPercent = Number(((totalCredit / Math.max(1, qs.length)) * 100).toFixed(1));
+        const correctDisplay = Number(totalCredit.toFixed(2));
         const subRecord = {
+          examId: roomSnap.examId || roomSnap.roomCode,
           roomCode: roomSnap.roomCode,
           examTitle: roomSnap.title,
+          studentId: st.candidateCode,
           candidateCode: st.candidateCode,
+          studentName: st.candidateName,
           candidateName: st.candidateName,
-          correctCount,
+          correctCount: correctDisplay,
+          fullCorrectCount,
           totalQuestions: qs.length,
           lockedCount: Object.keys(lockedSnap).length,
           score10,
+          scoreOutOf10: score10,
+          accuracyPercent,
+          configuredDurationMinutes: configuredMinutes,
+          startedAt: startedAtMs,
+          submittedAt: submittedAtMs,
+          durationSeconds: elapsedSec,
+          durationFormatted: formatClockSecs(elapsedSec),
+          autoSubmitted: Boolean(autoSubmitted),
+          answers: answersSnap,
           violations: vioCount,
           violationLogs: logsSnap,
           note,
-          submittedAt: Date.now(),
-          submittedTimeStr: new Date().toLocaleString("vi-VN")
+          submittedTimeStr: new Date(submittedAtMs).toLocaleString("vi-VN")
         };
 
         await autoSaveSession({ submitted: true });
@@ -2787,7 +3780,16 @@
         } catch {}
 
         rtdb.ref("eduguard_submissions").push(subRecord).catch(() => {});
+        rtdb.ref(`exams/${roomSnap.roomCode}/submissions/${st.candidateCode}`).set(subRecord).catch(() => {});
         fsDb.collection("eduguard_submissions").add(subRecord).catch(() => {});
+        try {
+          const curUid = firebase.auth?.().currentUser?.uid || st.candidateCode;
+          fsDb.collection("exams").doc(roomSnap.roomCode).collection("submissions").doc(curUid).set({
+            ...subRecord,
+            studentId: curUid,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        } catch {}
 
         document.getElementById("activeExamWorkspace").classList.add("hidden");
         document.getElementById("examLobbyCard").classList.remove("hidden");
@@ -2852,22 +3854,39 @@
 
     // 5. BÁO CÁO KẾT QUẢ, LỜI GIẢI CHI TIẾT & BXH FIREBASE
     const ExamReport = (() => {
+      function formatUserAnswerText(q, userAns) {
+        if (userAns === undefined || userAns === null || userAns === "") return "(Chưa trả lời)";
+        if (q.type === "short" || q.type === "short_answer") return String(userAns);
+        if (q.type === "tf") return userAns === 1 ? "Sai" : (userAns === 0 ? "Đúng" : "(Chưa chọn)");
+        if (q.type === "tf_group" || q.type === "true_false") {
+          const keys = ["a", "b", "c", "d"];
+          const arr = Array.isArray(userAns) ? userAns : [];
+          return (q.statements || (q.subItems || []).map(s => s.text)).map((_, i) =>
+            `${keys[i] || i + 1}) ${arr[i] === true ? "Đúng" : (arr[i] === false ? "Sai" : "Chưa chọn")}`
+          ).join(" • ");
+        }
+        const letters = ["A", "B", "C", "D"];
+        return `${letters[userAns] || "?"}. ${(q.options || [])[userAns] || ""}`;
+      }
+
       function showLastResult(subRecord, details) {
         document.getElementById("reportHeadline").textContent = `Thí sinh: ${subRecord.candidateName} (${subRecord.candidateCode})`;
-        document.getElementById("reportSubline").textContent = `Phòng ${subRecord.roomCode} • ${subRecord.examTitle} • Đúng ${subRecord.correctCount}/${subRecord.totalQuestions} câu • ${subRecord.note}`;
+        document.getElementById("reportSubline").textContent = `Phòng ${subRecord.roomCode} • ${subRecord.examTitle} • Đạt ${subRecord.correctCount}/${subRecord.totalQuestions} câu (${subRecord.accuracyPercent ?? 0}% • ${subRecord.durationFormatted || ""}) • ${subRecord.note}`;
         document.getElementById("reportBigScore").textContent = `${subRecord.score10.toFixed(2)} / 10`;
 
         const wrap = document.getElementById("reportReviewSolutionsWrap");
         const list = document.getElementById("reportReviewList");
         wrap.classList.remove("hidden");
-        const letters = ["A", "B", "C", "D"];
         list.innerHTML = details.map(d => {
-          const corrStr = d.question.type === "short" ? d.question.correct : `${letters[d.question.correct] || "A"}. ${(d.question.options || [])[d.question.correct] || ""}`;
+          const corrStr = formatCorrectAnswerText(d.question);
+          const userStr = formatUserAnswerText(d.question, d.userAnswer);
           const badge = d.isLocked
             ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[11px]">Khóa 0đ (${d.lockReason})</span>`
             : (d.isCorrect
               ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[11px]">Chính xác</span>`
-              : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[11px]">Chưa đúng</span>`);
+              : (d.credit > 0
+                ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-700 font-bold text-[11px]">Đúng một phần (+${d.credit}đ câu)</span>`
+                : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[11px]">Chưa đúng</span>`));
           return `
             <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 text-xs">
               <div class="flex items-center justify-between gap-2">
@@ -2875,6 +3894,7 @@
                 ${badge}
               </div>
               <p class="font-semibold text-slate-900">${d.question.text}</p>
+              <p class="text-slate-700">Bài làm của bạn: <strong>${userStr}</strong></p>
               <p class="text-emerald-700 font-bold">Đáp án chuẩn: ${corrStr}</p>
               <p class="text-slate-600">Lời giải: ${d.question.explanation || ""}</p>
             </div>
@@ -2923,37 +3943,130 @@
 
     // 6. KHÔNG GIAN HỌC BÀI 2 CỘT & CHẤM GIẢI TỪNG BƯỚC
     const LearningWorkspace = (() => {
+      let tfDraft = {};
+
       function render() {
         ExamManager.refreshQuickPickers();
-        const code = currentViewExamId || document.getElementById("learnExamSelector").value || "AUT102-A1";
+        const selEl = document.getElementById("learnExamSelector");
+        const code = (currentViewExamId && roomsMap[currentViewExamId])
+          ? currentViewExamId
+          : (selEl?.value || "AUT102-A1");
         loadExam(code);
+      }
+
+      function toggleQuickPanel(forceState) {
+        const box = document.getElementById("learnQuickImportBox");
+        if (!box) return;
+        const willOpen = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
+        box.classList.toggle("hidden", !willOpen);
+        if (willOpen) ExamManager.updateLearnBulkPreview();
+      }
+
+      function fillQuickSample() {
+        ExamManager.fillBulkSample("learn");
+      }
+
+      async function submitQuickPanel() {
+        const subId = document.getElementById("learnQuickSubject")?.value || "dgnl";
+        const title = document.getElementById("learnQuickTitle")?.value.trim() || "";
+        const dur = document.getElementById("learnQuickDuration")?.value || 45;
+        const shuffleOptions = Boolean(document.getElementById("learnQuickShuffleCb")?.checked);
+        const rawMixed = document.getElementById("learnQuickMixed")?.value || "";
+        const rawTf = document.getElementById("learnQuickTf")?.value || "";
+        const rawShort = document.getElementById("learnQuickShort")?.value || "";
+        const created = await ExamManager.createBulkExamFromInputs({
+          subId, title, durMinutes: dur, rawMixed, rawTf, rawShort, shuffleOptions, openInLearning: true
+        });
+        if (created) toggleQuickPanel(false);
+      }
+
+      function selectTfSub(qIdx, sIdx, val) {
+        const room = roomsMap[currentViewExamId] || Object.values(roomsMap)[0];
+        const q = room?.questions?.[qIdx];
+        if (!q) return;
+        const stmts = q.statements || (q.subItems || []).map(s => s.text);
+        if (!Array.isArray(tfDraft[qIdx])) tfDraft[qIdx] = new Array(stmts.length).fill(null);
+        tfDraft[qIdx][sIdx] = val;
+        const rowT = document.getElementById(`lrn_tf_t_${qIdx}_${sIdx}`);
+        const rowF = document.getElementById(`lrn_tf_f_${qIdx}_${sIdx}`);
+        if (rowT) rowT.className = val === true ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 text-white" : "px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700";
+        if (rowF) rowF.className = val === false ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white" : "px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700";
+      }
+
+      function inspectTfGroup(qIdx) {
+        const room = roomsMap[currentViewExamId] || Object.values(roomsMap)[0];
+        const q = room?.questions?.[qIdx];
+        if (!q) return;
+        const picked = tfDraft[qIdx] || [];
+        const res = gradeQuestionUnified(q, picked, "gdpt2018");
+        document.getElementById("learningStepGuideBox").innerHTML = `
+          <div class="p-3 rounded-xl border font-bold text-xs ${res.isCorrect ? "bg-emerald-50 border-emerald-200 text-emerald-800" : (res.credit > 0 ? "bg-sky-50 border-sky-200 text-sky-900" : "bg-rose-50 border-rose-200 text-rose-800")}">
+            ${res.isCorrect ? "Chính xác cả " + res.totalSub + " ý!" : `Đúng ${res.matchedSub}/${res.totalSub} ý (${res.credit} điểm câu). Đáp án chuẩn: ${formatCorrectAnswerText(q)}`}
+          </div>
+          <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-800">
+            <strong>Lời giải từng bước:</strong> ${q.explanation || ""}
+          </div>
+        `;
       }
 
       function loadExam(code) {
         currentViewExamId = code;
+        const selEl = document.getElementById("learnExamSelector");
+        if (selEl && roomsMap[code]) selEl.value = code;
         const room = roomsMap[code] || Object.values(roomsMap)[0];
         if (!room) return;
+        tfDraft = {};
         const leftCol = document.getElementById("learningLeftCol");
         leftCol.innerHTML = "";
         const letters = ["A", "B", "C", "D"];
+        const labels = ["a", "b", "c", "d"];
 
         (room.questions || []).forEach((q, idx) => {
           const card = document.createElement("div");
           card.className = "bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3";
-          const optsHtml = q.type === "short"
-            ? `<div class="flex gap-2">
-                <input id="lrn_short_${idx}" type="text" placeholder="Nhập đáp án thử sức..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
-                <button type="button" onclick="LearningWorkspace.inspectShort(${idx})" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Chấm ngay</button>
-              </div>`
-            : (q.options || []).map((o, oIdx) => `
-                <button type="button" onclick="LearningWorkspace.inspect(${idx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50 text-xs font-semibold text-slate-800 transition">
-                  <strong>${letters[oIdx] || oIdx + 1}.</strong> ${String(o).replace(/^[A-D]\.\s*/i, "")}
-                </button>
-              `).join("");
+          const badgeType = q.type === "short" || q.type === "short_answer"
+            ? "Trả lời ngắn"
+            : ((q.type === "tf_group" || (q.type === "true_false" && (q.subItems || []).length > 1))
+              ? "Đúng / Sai (4 ý)"
+              : (q.type === "tf" ? "Đúng / Sai" : "Trắc nghiệm"));
+
+          let optsHtml = "";
+          if (q.type === "short" || q.type === "short_answer") {
+            optsHtml = `<div class="flex gap-2">
+              <input id="lrn_short_${idx}" type="text" placeholder="Nhập đáp án thử sức..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+              <button type="button" onclick="LearningWorkspace.inspectShort(${idx})" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Chấm ngay</button>
+            </div>`;
+          } else if (q.type === "tf_group" || (q.type === "true_false" && Array.isArray(q.subItems) && q.subItems.length > 1)) {
+            const stmts = q.statements || (q.subItems || []).map(s => s.text);
+            optsHtml = stmts.map((st, sIdx) => `
+              <div class="p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex-1 min-w-[180px] font-semibold text-slate-800"><strong class="font-mono text-sky-700 mr-1">${labels[sIdx] || sIdx + 1})</strong> ${st}</div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button id="lrn_tf_t_${idx}_${sIdx}" type="button" onclick="LearningWorkspace.selectTfSub(${idx}, ${sIdx}, true)" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Đúng</button>
+                  <button id="lrn_tf_f_${idx}_${sIdx}" type="button" onclick="LearningWorkspace.selectTfSub(${idx}, ${sIdx}, false)" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Sai</button>
+                </div>
+              </div>
+            `).join("") + `<button type="button" onclick="LearningWorkspace.inspectTfGroup(${idx})" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Chấm Đúng / Sai Câu ${idx + 1}</button>`;
+          } else if (q.type === "tf") {
+            optsHtml = ["Đúng", "Sai"].map((labelTxt, oIdx) => `
+              <button type="button" onclick="LearningWorkspace.inspect(${idx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50 text-xs font-bold text-slate-800 transition">
+                <strong>${oIdx === 0 ? "Đ" : "S"}.</strong> ${labelTxt}
+              </button>
+            `).join("");
+          } else {
+            optsHtml = (q.options || []).map((o, oIdx) => `
+              <button type="button" onclick="LearningWorkspace.inspect(${idx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50 text-xs font-semibold text-slate-800 transition">
+                <strong>${letters[oIdx] || oIdx + 1}.</strong> ${String(o).replace(/^[A-D]\.\s*/i, "")}
+              </button>
+            `).join("");
+          }
 
           card.innerHTML = `
-            <div class="flex items-center justify-between">
-              <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold tabular-nums">Câu ${idx + 1}</span>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold tabular-nums">Câu ${idx + 1} / ${room.questions.length}</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 text-[11px] font-bold">${badgeType}</span>
+              </div>
               <button type="button" onclick="LearningWorkspace.inspect(${idx}, -1)" class="text-xs font-bold text-sky-700 hover:underline">Xem giải chi tiết &rarr;</button>
             </div>
             <p class="text-sm font-semibold text-slate-900 leading-relaxed">${q.text}</p>
@@ -2967,11 +4080,11 @@
         const room = roomsMap[currentViewExamId] || Object.values(roomsMap)[0];
         const q = room?.questions?.[qIdx];
         if (!q) return;
-        const letters = ["A", "B", "C", "D"];
-        const corrStr = q.type === "short" ? q.correct : `${letters[q.correct] || "A"}. ${(q.options || [])[q.correct] || ""}`;
+        const corrStr = formatCorrectAnswerText(q);
         let banner = "";
-        if (chosenIdx >= 0 && q.type !== "short") {
-          banner = chosenIdx === q.correct
+        if (chosenIdx >= 0 && q.type !== "short" && q.type !== "short_answer" && q.type !== "tf_group") {
+          const isOk = chosenIdx === (q.correct ?? q.correctIndex ?? 0);
+          banner = isOk
             ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">Chính xác! Bạn đã chọn đúng đáp án.</div>`
             : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold text-xs">Chưa đúng! Hãy xem hướng dẫn từng bước bên dưới.</div>`;
         }
@@ -2993,15 +4106,10 @@
         const q = room?.questions?.[qIdx];
         if (!q) return;
         const val = document.getElementById(`lrn_short_${qIdx}`)?.value.trim() || "";
-        const normUser = val.toLowerCase().replace(",", ".");
-        const normKey = String(q.correct).trim().toLowerCase().replace(",", ".");
-        let ok = normUser === normKey;
-        if (!ok && normUser !== "" && !Number.isNaN(Number(normUser)) && !Number.isNaN(Number(normKey))) {
-          ok = Math.abs(Number(normUser) - Number(normKey)) <= 0.02;
-        }
+        const ok = compareShortAnswer(val, q);
         document.getElementById("learningStepGuideBox").innerHTML = `
           <div class="p-3 rounded-xl border font-bold text-xs ${ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-rose-50 border-rose-200 text-rose-800"}">
-            ${ok ? "Chính xác!" : `Chưa khớp (bạn nhập: "${val || "trống"}"). Đáp án chuẩn: ${q.correct}`}
+            ${ok ? "Chính xác!" : `Chưa khớp (bạn nhập: "${val || "trống"}"). Đáp án chuẩn: ${formatCorrectAnswerText(q)}`}
           </div>
           <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-800">
             <strong>Lời giải từng bước:</strong> ${q.explanation || ""}
@@ -3009,7 +4117,7 @@
         `;
       }
 
-      return { render, loadExam, inspect, inspectShort };
+      return { render, loadExam, inspect, inspectShort, selectTfSub, inspectTfGroup, toggleQuickPanel, fillQuickSample, submitQuickPanel };
     })();
 
     // 6B. HELPER CHIA SẺ MÀN HÌNH ĐA NỀN TẢNG (DESKTOP + ANDROID + BẢNG VẼ/ẢNH IPHONE + CAMERA SAU)

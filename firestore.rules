@@ -144,6 +144,22 @@ service cloud.firestore {
       allow update, delete: if isProctorOrAdmin();
     }
 
+    // Bộ đề thi & bài nộp theo schema exams/{examId}/submissions/{studentId}
+    match /exams/{examId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isProctorOrAdmin();
+
+      match /submissions/{studentId} {
+        allow read: if isProctorOrAdmin() || isOwner(studentId);
+        allow create: if isSignedIn()
+          && request.auth.uid == studentId
+          && request.resource.data.studentId == request.auth.uid
+          && request.resource.data.configuredDurationMinutes >= 1
+          && request.resource.data.configuredDurationMinutes <= 120;
+        allow update, delete: if isProctorOrAdmin();
+      }
+    }
+
     // =========================================================================
     // 4. DIỄN ĐÀN THẢO LUẬN, NHẮN TIN, GỌI VIDEO & CHIA SẺ MÀN HÌNH
     //    - Tách biệt quyền tạo phòng (chỉ Chủ phòng / GV / Admin) vs Tham gia

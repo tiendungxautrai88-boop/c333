@@ -502,7 +502,7 @@
                   <i class="fa-regular fa-clock text-amber-400"></i>
                   <span id="examTimerText">45:00</span>
                 </div>
-                <button type="button" onclick="ExamProctor.hostCloseCurrentRoom()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold text-slate-600" title="Chỉ giảng viên/giám thị bấm khi kết thúc phòng thi">
+                <button id="egHostCloseRoomBtn" type="button" onclick="ExamProctor.hostCloseCurrentRoom()" class="hidden px-3 py-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold text-slate-600" title="Chỉ giảng viên/giám thị bấm khi kết thúc phòng thi">
                   Đóng phòng (GV)
                 </button>
                 <button type="button" onclick="ExamProctor.submitExam('Thí sinh chủ động nộp bài.')" class="btn-rainbow px-4 py-2 text-xs">
@@ -789,43 +789,43 @@
       </div>
     </div>
 
-    <!-- SCREEN 3.1: ĐĂNG NHẬP VAI TRÒ -->
+    <!-- SCREEN 3.1: ĐĂNG NHẬP TÊN (KHÔNG CHO CHỌN QUYỀN CHỦ PHÒNG KHI VÀO BẰNG MÃ/LINK) -->
     <div id="meetAuthScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
       <div class="meet-card-panel max-w-md w-full space-y-4 shadow-2xl">
         <div class="rainbow-bar rounded-full"></div>
         <h2 class="text-xl font-extrabold text-center pt-1" style="color: var(--m-text);">Đăng Nhập EduMeet Pro</h2>
+        <div id="meetAuthRoleHint" class="meet-sub-panel text-xs font-semibold" style="color: var(--m-muted);">
+          Tạo cuộc họp mới sẽ tự động làm <strong style="color:var(--m-text)">Chủ phòng</strong>; tham gia bằng mã hoặc link luôn là <strong class="text-emerald-400">Học sinh</strong>.
+        </div>
         <form onsubmit="EduMeetApp.handleLogin(event)" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold mb-1" style="color: var(--m-muted);">Tên hiển thị *</label>
             <input id="meetLoginName" type="text" required value="Nguyễn Minh Khoa" style="background: var(--m-bg); border: 1px solid var(--m-border); color: var(--m-text);" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold" />
           </div>
           <div>
-            <label class="block text-xs font-bold mb-1" style="color: var(--m-muted);">Email hoặc Mã sinh viên / GV *</label>
+            <label class="block text-xs font-bold mb-1" style="color: var(--m-muted);">Email hoặc Mã học sinh / GV *</label>
             <input id="meetLoginEmail" type="text" required value="khoanm@edu.vn" style="background: var(--m-bg); border: 1px solid var(--m-border); color: var(--m-text);" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold" />
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <label class="flex items-center gap-2 p-3 rounded-xl cursor-pointer text-xs font-bold bg-slate-900/50 border border-slate-700/60">
-              <input type="radio" name="meetRole" value="Chủ phòng / GV" checked class="accent-sky-500" />
-              <span>Host (Chủ tọa)</span>
-            </label>
-            <label class="flex items-center gap-2 p-3 rounded-xl cursor-pointer text-xs font-bold bg-slate-900/50 border border-slate-700/60">
-              <input type="radio" name="meetRole" value="Thành viên / SV" class="accent-sky-500" />
-              <span>Participant (Học viên)</span>
-            </label>
-          </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm">
-            Tiếp tục vào Sảnh Meet
+            Tiếp tục
           </button>
         </form>
       </div>
     </div>
 
-    <!-- SCREEN 3.2: TẠO MÃ XXX-YYYY-ZZZ HOẶC DÁN LINK / NHẬP MÃ -->
+    <!-- SCREEN 3.2: TẠO PHÒNG MỚI (CHỦ PHÒNG) HOẶC THAM GIA BẰNG MÃ/LINK (LUÔN LÀ HỌC SINH) -->
     <div id="meetLobbyScreen" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6">
       <div class="max-w-4xl w-full space-y-5">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div id="meetInviteOnlyBanner" class="hidden meet-card-panel text-xs font-bold text-emerald-300 flex items-center justify-between gap-2">
+          <span>Bạn đang vào bằng <strong class="text-white">Link mời / Mã phòng</strong> — Vai trò mặc định: <strong class="text-emerald-400">Học sinh</strong> (chỉ xem &amp; tham gia).</span>
+          <button type="button" onclick="EduMeetApp.clearInviteMode()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-bold">Mở tùy chọn tạo phòng</button>
+        </div>
+        <div id="meetLobbyGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div id="meetCreateRoomCard" class="meet-card-panel space-y-4">
-            <h3 class="text-lg font-extrabold">Cuộc họp mới</h3>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-lg font-extrabold">Cuộc họp mới</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-extrabold">Làm Chủ phòng</span>
+            </div>
             <div id="meetCreateFormFields" class="space-y-4">
               <div>
                 <label class="block text-xs font-bold mb-1" style="color: var(--m-muted);">Tên cuộc họp / lớp học</label>
@@ -836,25 +836,25 @@
                 <input id="meetCustomRoomCode" type="text" maxlength="24" placeholder="VD: abc-defg-hij hoặc LOP12A1" style="background: var(--m-bg); border: 1px solid var(--m-border);" class="w-full px-3.5 py-2 rounded-xl text-sky-400 font-mono uppercase text-xs font-bold" />
               </div>
               <button type="button" onclick="EduMeetApp.createRoom()" class="btn-rainbow w-full py-3 text-sm">
-                + Cuộc họp mới &amp; Vào Phòng Chờ
+                + Tạo Phòng Mới (Làm Chủ Phòng)
               </button>
-            </div>
-            <div id="meetCreateLockedNote" class="hidden p-4 rounded-xl text-xs leading-relaxed bg-slate-900/60 text-slate-300">
-              Tài khoản đang ở vai trò <strong>Participant</strong>. Chỉ <strong>Host (Chủ tọa)</strong> được phép khởi tạo phòng mới; vui lòng nhập mã phòng hoặc dán đường mời bên cạnh để vào Phòng chờ.
             </div>
           </div>
 
-          <div class="meet-card-panel space-y-4 flex flex-col justify-between">
+          <div id="meetJoinRoomCard" class="meet-card-panel space-y-4 flex flex-col justify-between">
             <div class="space-y-3">
-              <h3 class="text-lg font-extrabold">Tham gia bằng mã hoặc link</h3>
-              <p class="text-xs" style="color: var(--m-muted);">Chỉ đọc kiểm tra mã phòng chuẩn hóa trên Firebase (tuyệt đối không tự tạo phòng mới khi nhập sai mã).</p>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-lg font-extrabold">Tham gia bằng mã hoặc link</h3>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold">Vai trò Học sinh</span>
+              </div>
+              <p class="text-xs" style="color: var(--m-muted);">Chỉ đọc kiểm tra mã phòng chuẩn hóa trên Firebase — người tham gia qua mã/link luôn ở quyền <strong style="color:var(--m-text)">Học sinh</strong>.</p>
               <div>
                 <label class="block text-xs font-bold mb-1" style="color: var(--m-muted);">Mã phòng (xxx-yyyy-zzz) hoặc đường link *</label>
                 <input id="meetJoinCodeInput" type="text" maxlength="120" placeholder="VD: ABC-DEFG-HIJ hoặc dán link..." style="background: var(--m-bg); border: 2px solid var(--m-accent); color: var(--m-text);" class="w-full px-4 py-3 rounded-xl font-mono uppercase tracking-wider text-sm font-extrabold" />
               </div>
             </div>
             <button type="button" onclick="EduMeetApp.joinRoomByCode()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm">
-              Vào Phòng Chờ Kiểm Tra Thiết Bị
+              Tham Gia Phòng (Học Sinh)
             </button>
           </div>
         </div>
@@ -1144,29 +1144,22 @@
       </div>
     </div>
 
-    <!-- Màn hình 4.1: Xác nhận danh tính Diễn đàn -->
+    <!-- Màn hình 4.1: Xác nhận danh tính Diễn đàn (KHÔNG CHO CHỌN QUYỀN CHỦ PHÒNG KHI VÀO BẰNG MÃ/LINK) -->
     <div id="efAuthBox" class="flex-1 flex items-center justify-center p-4 sm:p-6">
       <div class="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
         <div class="rainbow-bar"></div>
         <form onsubmit="ForumApp.handleLogin(event)" class="p-6 space-y-4">
           <h2 class="text-lg font-extrabold text-slate-900">Đăng Nhập Diễn Đàn &amp; Kênh Thảo Luận</h2>
+          <div id="efAuthRoleNote" class="p-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
+            Tạo phòng mới sẽ làm <strong>Chủ phòng</strong>; vào phòng bằng mã hoặc link luôn là <strong class="text-emerald-700">Học sinh</strong>.
+          </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Tên hiển thị *</label>
             <input id="efLoginName" type="text" required value="Nguyễn Minh Khoa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Mã SV / GV hoặc Email *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mã học sinh / GV hoặc Email *</label>
             <input id="efLoginCode" type="text" required value="SV2026-01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono uppercase text-sm font-bold" />
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 cursor-pointer text-xs font-bold">
-              <input type="radio" name="efRole" value="host" checked class="accent-blue-600" />
-              <span>Chủ phòng / GV</span>
-            </label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 cursor-pointer text-xs font-bold">
-              <input type="radio" name="efRole" value="member" class="accent-blue-600" />
-              <span>Thành viên / SV</span>
-            </label>
           </div>
           <button type="submit" class="btn-rainbow w-full py-3 text-sm">Vào Diễn Đàn &amp; Phòng Chat Firebase</button>
         </form>
@@ -1177,24 +1170,30 @@
     <div id="efWorkspace" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <aside class="lg:col-span-4 space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <h3 class="font-extrabold text-sm text-slate-900">Vào Kênh / Phòng Thảo Luận Bằng Mã</h3>
-          <p class="text-[11px] text-slate-500">Chỉ đọc kiểm tra mã phòng đang mở trên Firebase — không tự tạo phòng mới nếu nhập sai mã.</p>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-sm text-slate-900">Vào Kênh / Phòng Bằng Mã</h3>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Quyền Học sinh</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Chỉ đọc kiểm tra mã phòng đang mở trên Firebase — vào bằng mã luôn có vai trò Học sinh.</p>
           <div class="flex gap-2">
-            <input id="efJoinCodeInput" type="text" maxlength="24" placeholder="VD: CHUNG-LOPHOC" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase text-xs font-extrabold" />
+            <input id="efJoinCodeInput" type="text" maxlength="120" placeholder="VD: CHUNG-LOPHOC hoặc dán link" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase text-xs font-extrabold" />
             <button type="button" onclick="ForumApp.joinByCode()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">Vào phòng</button>
           </div>
           <div id="efJoinAlert" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold"></div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <h3 class="font-extrabold text-sm text-slate-900">Tạo Phòng Thảo Luận Mới (Chỉ GV)</h3>
+        <div id="efHostCreateCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-sm text-slate-900">Tạo Phòng Thảo Luận Mới</h3>
+            <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-extrabold">Làm Chủ phòng</span>
+          </div>
           <div id="efHostCreateBox" class="space-y-2.5">
             <input id="efNewRoomTitle" type="text" placeholder="Tên phòng thảo luận mới..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold" />
             <input id="efNewRoomCode" type="text" maxlength="24" placeholder="Mã phòng (để trống tự sinh)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono uppercase text-xs font-bold" />
-            <button type="button" onclick="ForumApp.createRoom()" class="btn-rainbow w-full py-2.5 text-xs">+ Tạo Phòng &amp; Mở Kênh</button>
+            <button type="button" onclick="ForumApp.createRoom()" class="btn-rainbow w-full py-2.5 text-xs">+ Tạo Phòng Mới (Làm Chủ Phòng)</button>
           </div>
           <div id="efMemberLockedBox" class="hidden p-3 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
-            Vai trò <strong>Thành viên / SV</strong> không được tạo phòng mới; hãy nhập đúng mã ở khung trên để vào phòng của Chủ phòng.
+            Đang vào từ link mời — hãy dùng ô phía trên để tham gia với vai trò <strong>Học sinh</strong>.
           </div>
         </div>
 
@@ -1243,13 +1242,15 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
               <div>
                 <h3 id="efLiveTitle" class="font-extrabold text-sm text-white">#CHUNG-LOPHOC</h3>
-                <p class="text-[11px] text-slate-400">Mã: <strong id="efLiveCode" class="text-emerald-400 font-mono">CHUNG-LOPHOC</strong> • Thời lượng gọi: <strong id="efCallTimer" class="font-mono text-amber-300 tabular-nums">00:00</strong></p>
+                <p class="text-[11px] text-slate-400">Mã: <strong id="efLiveCode" class="text-emerald-400 font-mono">CHUNG-LOPHOC</strong> • Đang tham gia: <strong id="efOnlineCount" class="text-white tabular-nums">1</strong> • Thời lượng gọi: <strong id="efCallTimer" class="font-mono text-amber-300 tabular-nums">00:00</strong></p>
               </div>
-              <div class="flex gap-2">
-                <button type="button" onclick="ForumApp.copyActiveCode()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Copy mã</button>
-                <button id="efCloseRoomBtn" type="button" onclick="ForumApp.closeRoomByHost()" class="hidden px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold">Đóng phòng (GV)</button>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="ForumApp.copyActiveCode()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Copy link/mã</button>
+                <button type="button" onclick="ForumApp.leaveChannel()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">Rời phòng</button>
+                <button id="efCloseRoomBtn" type="button" onclick="ForumApp.closeRoomByHost()" class="hidden px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold">Đóng phòng (Chủ phòng)</button>
               </div>
             </div>
+            <div id="efOnlineMembersChips" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
 
             <div id="efStageWrap" class="meet-stage-wrap mode-grid">
               <div id="efSpotlightPane" class="hidden flex-col bg-black border-2 border-blue-500 rounded-2xl overflow-hidden min-h-[240px]">
@@ -1745,6 +1746,21 @@
       }
 
       const examChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("eduguard_rooms_sync_v1") : null;
+      const CREATED_EXAM_STORE = "eduguard_created_rooms_v1";
+      function markCreatedRoom(code) {
+        try {
+          const list = JSON.parse(sessionStorage.getItem(CREATED_EXAM_STORE) || "[]");
+          const c = normalizeCode(code);
+          if (c && !list.includes(c)) list.push(c);
+          sessionStorage.setItem(CREATED_EXAM_STORE, JSON.stringify(list));
+        } catch {}
+      }
+      function isCreatedRoom(code) {
+        try {
+          const list = JSON.parse(sessionStorage.getItem(CREATED_EXAM_STORE) || "[]");
+          return list.includes(normalizeCode(code));
+        } catch { return false; }
+      }
 
       async function pushRoomToFirebase(roomObj) {
         const code = normalizeCode(roomObj.roomCode);
@@ -1869,6 +1885,7 @@
           questions: qs
         };
 
+        markCreatedRoom(code);
         await pushRoomToFirebase(roomObj);
         document.getElementById("roomCodeInput").value = code;
         ExamProctor.refreshRejoin();
@@ -1940,6 +1957,7 @@
           endsAt: now + 12 * 60 * 60 * 1000,
           questions: qs
         };
+        markCreatedRoom(code);
         await pushRoomToFirebase(roomObj);
         document.getElementById("roomCodeInput").value = code;
         ExamProctor.refreshRejoin();
@@ -1984,7 +2002,7 @@
         }).join("");
       }
 
-      return { initSubjectsDropdowns, seedDefaultRooms, refreshQuickPickers, pushRoomToFirebase, resolveRoom, syncRoomsFromCloud, generateUnlimitedAutoExam, parseBulkAndOpenRoom, toggleRoomState, renderGrid };
+      return { initSubjectsDropdowns, seedDefaultRooms, refreshQuickPickers, pushRoomToFirebase, resolveRoom, syncRoomsFromCloud, generateUnlimitedAutoExam, parseBulkAndOpenRoom, toggleRoomState, renderGrid, isCreatedRoom };
     })();
 
     // 4. EXAM PROCTOR CONTROLLER (CHỐNG VƯỢT RÀO CAM KẾT, TỰ KHÔI PHỤC PHIÊN, BẮT CHỤP MH, MEDIAPIPE 650MS + AUTO-SKIP)
@@ -2202,6 +2220,7 @@
         document.getElementById("activeRoomBadge").textContent = `Phòng: ${room.roomCode}`;
         document.getElementById("activeCandidateBadge").textContent = `${cName} (${cCode})`;
         document.getElementById("activeExamTitleLabel").textContent = `• ${room.title}`;
+        document.getElementById("egHostCloseRoomBtn")?.classList.toggle("hidden", !ExamManager.isCreatedRoom(room.roomCode));
         updateViolationPill();
 
         renderQuestion();
@@ -2907,7 +2926,9 @@
 
     // 7. EDUMEET PRO ENGINE (MATERIAL YOU • PRE-JOIN • ĐIỂM DANH SESSIONS CSV BOM • CHECK-IN 60S • BREAKOUT • REC 1080P MIX AUDIO)
     const EduMeetApp = (() => {
+      const RTDB_REST_BASE = "https://hoctap-343b2-default-rtdb.firebaseio.com";
       const MEET_ROOMS_STORE = "edumeet_rooms_registry_v4";
+      const CREATED_MEET_STORE = "edusuite_created_meet_rooms_v1";
       const ATT_STORE_PREFIX = "edumeet_att_v5_";
       const TAB_ID = (() => {
         try {
@@ -2933,14 +2954,37 @@
       let currentRoomCode = "";
       let activeChannelCode = "";
       let activeSubRoomId = null;
+      let activeRoomIsHost = false;
+      let inviteRoomCode = "";
       let roomMeta = null;
       let peer = null;
       let myPeerId = "";
       let myMemberKey = "";
       let myAttKey = "";
       let channelMembers = {};
+      let rtdbMembers = {};
+      let fsMembers = {};
+      let bcMembers = {};
+      let leftMemberKeys = {};
       let fsPartUnsub = null;
+      let heartbeatTimerId = null;
+      let sweepTimerId = null;
       let localStream = null;
+
+      function markCreatedMeetRoom(code) {
+        try {
+          const list = JSON.parse(sessionStorage.getItem(CREATED_MEET_STORE) || "[]");
+          const c = normalizeCode(code);
+          if (c && !list.includes(c)) list.push(c);
+          sessionStorage.setItem(CREATED_MEET_STORE, JSON.stringify(list));
+        } catch {}
+      }
+      function isCreatedMeetRoom(code) {
+        try {
+          const list = JSON.parse(sessionStorage.getItem(CREATED_MEET_STORE) || "[]");
+          return list.includes(normalizeCode(code));
+        } catch { return false; }
+      }
       let screenStream = null;
       let micEnabled = true;
       let camEnabled = true;
@@ -3063,6 +3107,24 @@
         roomClockTimer = setInterval(tick, 1000);
       }
 
+      function setInviteModeCode(raw) {
+        inviteRoomCode = normalizeMeetInput(raw);
+        const inp = document.getElementById("meetJoinCodeInput");
+        if (inp && inviteRoomCode) inp.value = inviteRoomCode;
+        const hint = document.getElementById("meetAuthRoleHint");
+        if (hint) {
+          hint.innerHTML = inviteRoomCode
+            ? `Đang tham gia phòng <strong class="font-mono text-sky-400">${esc(inviteRoomCode)}</strong> bằng link mời — Vai trò cố định: <strong class="text-emerald-400">Học sinh</strong>.`
+            : `Tạo cuộc họp mới sẽ tự động làm <strong style="color:var(--m-text)">Chủ phòng</strong>; tham gia bằng mã hoặc link luôn là <strong class="text-emerald-400">Học sinh</strong>.`;
+        }
+        updateAuthUI();
+      }
+
+      function clearInviteMode() {
+        inviteRoomCode = "";
+        updateAuthUI();
+      }
+
       function initView() {
         startClock();
         try {
@@ -3070,6 +3132,9 @@
           if (u) currentUser = JSON.parse(u);
         } catch {}
         updateAuthUI();
+        if (inviteRoomCode && currentUser && !currentRoomCode && !pendingRoomMeta) {
+          joinRoomByCode(inviteRoomCode);
+        }
         if (!keyHookBound) {
           keyHookBound = true;
           window.addEventListener("keydown", e => {
@@ -3083,7 +3148,8 @@
               if (currentRoomCode) toggleCam(); else togglePreJoinCam();
             }
           });
-          window.addEventListener("beforeunload", () => { if (currentRoomCode) closeOwnAttendanceSession(); });
+          window.addEventListener("beforeunload", () => { if (currentRoomCode) leaveRoom(true); });
+          window.addEventListener("pagehide", () => { if (currentRoomCode) leaveRoom(true); });
         }
       }
 
@@ -3110,9 +3176,11 @@
           preScr.classList.remove("hidden");
         } else {
           lobbyScr.classList.remove("hidden");
-          const isHost = currentUser.isHost !== false && String(currentUser.role || "").includes("Chủ phòng");
-          document.getElementById("meetCreateFormFields")?.classList.toggle("hidden", !isHost);
-          document.getElementById("meetCreateLockedNote")?.classList.toggle("hidden", isHost);
+          const inviteOnly = Boolean(inviteRoomCode);
+          document.getElementById("meetInviteOnlyBanner")?.classList.toggle("hidden", !inviteOnly);
+          document.getElementById("meetCreateRoomCard")?.classList.toggle("hidden", inviteOnly);
+          const grid = document.getElementById("meetLobbyGrid");
+          if (grid) grid.className = inviteOnly ? "grid grid-cols-1 max-w-md mx-auto gap-5" : "grid grid-cols-1 md:grid-cols-2 gap-5";
         }
       }
 
@@ -3120,8 +3188,6 @@
         e.preventDefault();
         const name = document.getElementById("meetLoginName").value.trim();
         const email = document.getElementById("meetLoginEmail").value.trim();
-        const role = document.querySelector('input[name="meetRole"]:checked')?.value || "Thành viên / SV";
-        const isHost = role.includes("Chủ phòng");
         if (!name || !email) return;
         let authUid = fbAuth?.currentUser?.uid || "";
         if (!authUid && fbAuth) {
@@ -3131,10 +3197,13 @@
           } catch {}
         }
         const uid = authUid || ("u_" + normalizeCode(email || name) + "_" + Date.now().toString(36).slice(-4));
-        currentUser = { uid, name, email, role, isHost };
+        currentUser = { uid, name, email };
         try { localStorage.setItem("edumeet_user_session_v4", JSON.stringify(currentUser)); } catch {}
         updateAuthUI();
         showToast(`Đã đăng nhập EduMeet: ${name}`, "success");
+        if (inviteRoomCode) {
+          joinRoomByCode(inviteRoomCode);
+        }
       }
 
       function logout() {
@@ -3198,8 +3267,6 @@
 
       async function createRoom() {
         if (!currentUser) return updateAuthUI();
-        const isHost = currentUser.isHost !== false && String(currentUser.role || "").includes("Chủ phòng");
-        if (!isHost) { showToast("Chỉ Host mới có quyền tạo phòng mới!", "danger"); return; }
         const alertEl = document.getElementById("meetLobbyAlert");
         alertEl.classList.add("hidden");
         const rawCode = document.getElementById("meetCustomRoomCode").value;
@@ -3208,9 +3275,12 @@
         if (explicitCode) {
           const { meta: existing } = await lookupMeetRoom(explicitCode);
           if (existing && existing.isActive !== false && existing.status !== "closed" && (!existing.endsAt || Date.now() <= existing.endsAt)) {
+            const ownCreator = isCreatedMeetRoom(existing.code);
             saveLocalMeetMeta(existing);
-            showToast(`Phòng "${existing.code}" đang mở — đang đưa bạn vào đúng phòng hiện tại!`, "info");
-            openPreJoinLobby(existing);
+            showToast(ownCreator
+              ? `Phòng "${existing.code}" đang mở — đang đưa bạn vào đúng phòng hiện tại (Chủ phòng)!`
+              : `Phòng "${existing.code}" đang mở — đang đưa bạn vào đúng phòng hiện tại với vai trò Học sinh!`, "info");
+            openPreJoinLobby({ ...existing, _asHost: ownCreator });
             return;
           }
         }
@@ -3228,6 +3298,7 @@
           createdAt: Date.now(),
           endsAt: Date.now() + 12 * 60 * 60 * 1000
         };
+        markCreatedMeetRoom(code);
         saveLocalMeetMeta(meta);
         meetChannel?.postMessage({ type: "MEET_CREATED", meta });
 
@@ -3242,14 +3313,14 @@
           }
         });
 
-        openPreJoinLobby(meta);
+        openPreJoinLobby({ ...meta, _asHost: true });
       }
 
-      async function joinRoomByCode() {
+      async function joinRoomByCode(optRaw) {
         if (!currentUser) return updateAuthUI();
         const alertEl = document.getElementById("meetLobbyAlert");
         alertEl.classList.add("hidden");
-        const raw = document.getElementById("meetJoinCodeInput").value;
+        const raw = optRaw != null ? optRaw : document.getElementById("meetJoinCodeInput").value;
         const code = normalizeMeetInput(raw);
         if (!code) { showToast("Vui lòng nhập mã phòng hoặc dán đường link!", "warning"); return; }
 
@@ -3262,7 +3333,7 @@
 
         const { meta: foundMeta, netError } = await lookupMeetRoom(raw);
         if (!foundMeta) {
-          alertEl.textContent = netError ? "Lỗi kết nối mạng tạm thời." : `Không tìm thấy phòng với mã "${code}". Vui lòng kiểm tra lại mã do Chủ tọa chia sẻ.`;
+          alertEl.textContent = netError ? "Lỗi kết nối mạng tạm thời." : `Không tìm thấy phòng với mã "${code}". Vui lòng kiểm tra lại mã do Chủ phòng chia sẻ.`;
           alertEl.classList.remove("hidden");
           return;
         }
@@ -3272,17 +3343,19 @@
           return;
         }
         saveLocalMeetMeta(foundMeta);
-        openPreJoinLobby(foundMeta);
+        // Tham gia bằng mã hoặc link luôn ở vai trò Học sinh
+        openPreJoinLobby({ ...foundMeta, _asHost: false });
       }
 
       // PHÒNG CHỜ PRE-JOIN LOBBY + AUDIO VISUALIZER + DEVICE PICKER
       async function openPreJoinLobby(meta) {
+        activeRoomIsHost = Boolean(meta?._asHost === true);
         pendingRoomMeta = meta;
         micEnabled = true;
         camEnabled = true;
         updateAuthUI();
         document.getElementById("meetPreJoinRoomLabel").textContent = meta.code;
-        document.getElementById("meetPreJoinRoleLabel").textContent = currentUser.isHost ? "Host (Chủ tọa)" : "Participant";
+        document.getElementById("meetPreJoinRoleLabel").textContent = activeRoomIsHost ? "Chủ phòng" : "Học sinh";
         document.getElementById("meetPreJoinDisplayName").value = currentUser.name;
         document.getElementById("meetPreJoinNameTag").textContent = currentUser.name;
         const av = getPastel(currentUser.name);
@@ -3427,6 +3500,7 @@
       // VÀO PHÒNG HỌP CHÍNH + ĐỒNG BỘ ĐIỂM DANH / CHECK-IN 60S / BREAKOUT / CHAT
       function enterSharedRoom(meta) {
         roomMeta = meta;
+        activeRoomIsHost = Boolean(meta?._asHost === true);
         currentRoomCode = meta.code;
         activeChannelCode = meta.code;
         activeSubRoomId = null;
@@ -3439,13 +3513,13 @@
         updateAuthUI();
 
         document.getElementById("meetActiveRoomTitle").textContent = meta.title || `Phòng ${meta.code}`;
-        document.getElementById("meetHostNameLabel").textContent = meta.hostName || "Chủ tọa";
+        document.getElementById("meetHostNameLabel").textContent = meta.hostName || "Chủ phòng";
         document.getElementById("meetActiveRoomCodeDisplay").textContent = meta.code;
-        document.getElementById("meetLocalTileName").textContent = `${currentUser.name} (Bạn)`;
-        document.getElementById("meetHostCloseRoomBtn").classList.toggle("hidden", !currentUser.isHost);
-        document.getElementById("meetHostRecControls").classList.toggle("hidden", !currentUser.isHost);
-        document.getElementById("meetHostCheckInBox").classList.toggle("hidden", !currentUser.isHost);
-        document.getElementById("meetBreakoutHostControls").classList.toggle("hidden", !currentUser.isHost);
+        document.getElementById("meetLocalTileName").textContent = `${currentUser.name} (Bạn${activeRoomIsHost ? " • Chủ phòng" : " • Học sinh"})`;
+        document.getElementById("meetHostCloseRoomBtn").classList.toggle("hidden", !activeRoomIsHost);
+        document.getElementById("meetHostRecControls").classList.toggle("hidden", !activeRoomIsHost);
+        document.getElementById("meetHostCheckInBox").classList.toggle("hidden", !activeRoomIsHost);
+        document.getElementById("meetBreakoutHostControls").classList.toggle("hidden", !activeRoomIsHost);
 
         const av = getPastel(currentUser.name);
         const locAv = document.getElementById("meetLocalAvatarCircle");
@@ -3520,42 +3594,72 @@
         connectPeerChannel(meta.code, null);
       }
 
-      // CHUYỂN KÊNH HIỆN DIỆN + PEERJS MƯỢT (KHÔNG CHỜ PEERJS, ĐỒNG BỘ KÉP RTDB + FIRESTORE + BROADCASTCHANNEL)
+      // CHUYỂN KÊNH HIỆN DIỆN + PEERJS MƯỢT (HEARTBEAT + XÓA NGAY KHI OUT PHÒNG)
       function buildMemberPayload() {
         return {
           memberKey: myMemberKey,
           peerId: myPeerId || "",
           uid: currentUser?.uid || "",
           name: currentUser?.name || "Thành viên",
-          role: currentUser?.role || "Thành viên / SV",
-          isHost: Boolean(currentUser?.isHost),
+          role: activeRoomIsHost ? "Chủ phòng" : "Học sinh",
+          isHost: Boolean(activeRoomIsHost),
           micEnabled,
           camEnabled,
           handRaised,
+          status: "active",
+          lastSeenAt: Date.now(),
           joinedAt: Date.now()
         };
       }
 
-      function syncMembersMerged(rtdbObj = null) {
-        if (rtdbObj && typeof rtdbObj === "object") {
-          // Đồng bộ các thành viên còn online từ RTDB
-          const merged = { ...rtdbObj };
-          Object.keys(channelMembers).forEach(k => {
-            if (channelMembers[k]?._viaBc && !merged[k]) merged[k] = channelMembers[k];
+      function isMemberAlive(m, key) {
+        if (!m || !key) return false;
+        if (m.status === "left" || m.leftAt != null) return false;
+        const leftTs = leftMemberKeys[key] || 0;
+        if (leftTs && (m.joinedAt || 0) <= leftTs && (m.lastSeenAt || 0) <= leftTs) return false;
+        if (m.lastSeenAt && Date.now() - m.lastSeenAt > 18000) return false;
+        return true;
+      }
+
+      function markMemberLeftLocal(key, atMs) {
+        if (!key) return;
+        leftMemberKeys[key] = Math.max(leftMemberKeys[key] || 0, atMs || Date.now());
+        delete rtdbMembers[key];
+        delete fsMembers[key];
+        delete bcMembers[key];
+        delete channelMembers[key];
+        removeRemoteTile(key);
+        if (connectedCalls[key]) {
+          connectedCalls[key]?.close?.();
+          delete connectedCalls[key];
+        }
+      }
+
+      function recomputeMergedMembers() {
+        if (!currentRoomCode || !activeChannelCode) return;
+        const combined = {};
+        const sources = [fsMembers, bcMembers, rtdbMembers];
+        sources.forEach(src => {
+          Object.entries(src || {}).forEach(([k, m]) => {
+            if (!m) return;
+            const key = m.memberKey || m.peerId || k;
+            if (!isMemberAlive(m, key)) return;
+            combined[key] = { ...(combined[key] || {}), ...m, memberKey: key };
           });
-          channelMembers = merged;
-        }
+        });
         if (myMemberKey) {
-          channelMembers[myMemberKey] = { ...(channelMembers[myMemberKey] || {}), ...buildMemberPayload() };
+          combined[myMemberKey] = { ...(combined[myMemberKey] || {}), ...buildMemberPayload() };
         }
-        const list = Object.values(channelMembers).filter(m => m && (m.memberKey || m.peerId));
+        channelMembers = combined;
+
+        const list = Object.values(channelMembers);
         renderParticipants(list);
 
         const meRemote = channelMembers[myMemberKey] || (myPeerId && channelMembers[myPeerId]);
         if (meRemote?.mutedByHostAt && meRemote.mutedByHostAt > lastHostMuteAt) {
           lastHostMuteAt = meRemote.mutedByHostAt;
           if (micEnabled) toggleMic();
-          showToast("Host đã tắt Micro của bạn.", "info");
+          showToast("Chủ phòng đã tắt Micro của bạn.", "info");
         }
 
         const activeKeys = new Set(list.map(m => m.memberKey || m.peerId));
@@ -3580,7 +3684,7 @@
           syncRemoteTileMeta(m);
           const canCall = peer && myPeerId && m.peerId && m.peerId !== myPeerId && (localStream || screenStream);
           const alreadyConnected = Boolean(connectedCalls[rKey] || connectedCalls[m.peerId]);
-          if (canCall && !alreadyConnected && (myMemberKey > rKey || true)) {
+          if (canCall && !alreadyConnected) {
             try {
               const call = peer.call(m.peerId, screenStream || localStream, { metadata: { memberKey: myMemberKey, name: currentUser?.name || "Thành viên" } });
               if (call) {
@@ -3592,19 +3696,36 @@
         });
       }
 
+      function removePresenceImmediately(chCode, rCode, mKey, isUnload = false) {
+        if (!chCode || !mKey) return;
+        const now = Date.now();
+        meetChannel?.postMessage({ type: "MEET_MEMBER_LEAVE", channelRoomId: chCode, memberKey: mKey, at: now });
+        rtdb.ref(`edumeet_rooms/${chCode}/members/${mKey}`).remove().catch(() => {});
+        if (rCode) {
+          fsDb.collection("rooms").doc(rCode).collection("participants").doc(mKey).delete().catch(() => {});
+        }
+        if (isUnload && typeof fetch === "function") {
+          try {
+            fetch(`${RTDB_REST_BASE}/edumeet_rooms/${encodeURIComponent(chCode)}/members/${encodeURIComponent(mKey)}.json`, {
+              method: "DELETE", keepalive: true
+            }).catch(() => {});
+          } catch {}
+        }
+      }
+
       function connectPeerChannel(channelRoomId, subRoomId) {
+        if (peerChannelRef && myMemberKey) {
+          removePresenceImmediately(activeChannelCode, currentRoomCode, myMemberKey, false);
+          peerChannelRef.child("members").off();
+        }
+        if (fsPartUnsub) { try { fsPartUnsub(); } catch {} fsPartUnsub = null; }
+        clearInterval(heartbeatTimerId);
+        clearInterval(sweepTimerId);
+
         activeChannelCode = channelRoomId;
         activeSubRoomId = subRoomId;
         document.getElementById("meetChannelIndicator").textContent = subRoomId ? `Nhóm ${subRoomId.toUpperCase()}` : "Phòng chính";
 
-        if (peerChannelRef && myMemberKey) {
-          peerChannelRef.child(`members/${myMemberKey}`).remove().catch(() => {});
-          peerChannelRef.child("members").off();
-        }
-        if (fsPartUnsub) { try { fsPartUnsub(); } catch {} fsPartUnsub = null; }
-        if (myMemberKey && activeChannelCode) {
-          meetChannel?.postMessage({ type: "MEET_MEMBER_LEAVE", channelRoomId: activeChannelCode, memberKey: myMemberKey });
-        }
         if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
         Object.keys(connectedCalls).forEach(k => { delete connectedCalls[k]; });
         document.querySelectorAll('#meetVideoGrid > .meet-video-tile').forEach(el => {
@@ -3614,11 +3735,15 @@
 
         myMemberKey = `${currentUser.uid}__${TAB_ID}`;
         channelMembers = {};
+        rtdbMembers = {};
+        fsMembers = {};
+        bcMembers = {};
+        delete leftMemberKeys[myMemberKey];
         peerChannelRef = rtdb.ref(`edumeet_rooms/${channelRoomId}`);
 
         const initialPayload = buildMemberPayload();
-        channelMembers[myMemberKey] = { ...initialPayload, _viaBc: true };
-        syncMembersMerged();
+        bcMembers[myMemberKey] = initialPayload;
+        recomputeMergedMembers();
 
         const mRef = peerChannelRef.child(`members/${myMemberKey}`);
         mRef.set(initialPayload).catch(() => {});
@@ -3626,22 +3751,48 @@
         mRef.onDisconnect().remove();
 
         peerChannelRef.child("members").on("value", snap => {
-          syncMembersMerged(snap.val() || {});
+          const val = snap.val() || {};
+          // Khi một thành viên bị xóa khỏi RTDB -> xóa luôn khỏi bcMembers nếu không còn trên RTDB
+          Object.keys(rtdbMembers).forEach(oldK => {
+            if (!val[oldK]) markMemberLeftLocal(oldK, Date.now());
+          });
+          rtdbMembers = val;
+          recomputeMergedMembers();
         });
 
         if (!subRoomId && currentRoomCode) {
           fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).set(initialPayload, { merge: true }).catch(() => {});
           try {
             fsPartUnsub = fsDb.collection("rooms").doc(currentRoomCode).collection("participants").onSnapshot(qs => {
-              const fsObj = {};
-              qs.forEach(d => { const data = d.data(); if (data && data.memberKey) fsObj[data.memberKey] = data; });
-              if (Object.keys(fsObj).length) syncMembersMerged({ ...channelMembers, ...fsObj });
+              const nextFs = {};
+              qs.forEach(d => {
+                const data = d.data();
+                if (data && data.memberKey && isMemberAlive(data, data.memberKey)) {
+                  nextFs[data.memberKey] = data;
+                }
+              });
+              fsMembers = nextFs;
+              recomputeMergedMembers();
             }, () => {});
           } catch {}
         }
 
         meetChannel?.postMessage({ type: "MEET_MEMBER_UPSERT", channelRoomId, member: initialPayload });
         meetChannel?.postMessage({ type: "MEET_MEMBER_PING", channelRoomId, requesterKey: myMemberKey });
+
+        heartbeatTimerId = setInterval(() => {
+          if (!currentRoomCode || !activeChannelCode || !myMemberKey) return;
+          const now = Date.now();
+          peerChannelRef?.child(`members/${myMemberKey}`).update({ lastSeenAt: now, peerId: myPeerId || "" }).catch(() => {});
+          if (!activeSubRoomId) {
+            fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).set({ lastSeenAt: now, status: "active" }, { merge: true }).catch(() => {});
+          }
+          meetChannel?.postMessage({ type: "MEET_MEMBER_UPSERT", channelRoomId: activeChannelCode, member: buildMemberPayload() });
+        }, 6000);
+
+        sweepTimerId = setInterval(() => {
+          if (currentRoomCode && activeChannelCode) recomputeMergedMembers();
+        }, 5000);
 
         if (typeof Peer === "undefined") return;
 
@@ -3650,12 +3801,12 @@
         peer.on("open", id => {
           myPeerId = id;
           const up = buildMemberPayload();
-          peerChannelRef?.child(`members/${myMemberKey}`).update({ peerId: id }).catch(() => {});
+          peerChannelRef?.child(`members/${myMemberKey}`).update({ peerId: id, lastSeenAt: Date.now() }).catch(() => {});
           if (!subRoomId && currentRoomCode) {
-            fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).set({ peerId: id }, { merge: true }).catch(() => {});
+            fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).set({ peerId: id, lastSeenAt: Date.now() }, { merge: true }).catch(() => {});
           }
           meetChannel?.postMessage({ type: "MEET_MEMBER_UPSERT", channelRoomId, member: up });
-          syncMembersMerged();
+          recomputeMergedMembers();
         });
         peer.on("call", call => {
           call.answer(screenStream || localStream || undefined);
@@ -3666,7 +3817,7 @@
       }
 
       function syncMyMemberFlags() {
-        const patch = { micEnabled, camEnabled, handRaised };
+        const patch = { micEnabled, camEnabled, handRaised, lastSeenAt: Date.now() };
         if (peerChannelRef && myMemberKey) {
           peerChannelRef.child(`members/${myMemberKey}`).update(patch).catch(() => {});
         }
@@ -3717,7 +3868,7 @@
         baseSessions.push({ joinedAt: now, leftAt: null });
         const attName = myAttKey === currentUser.uid ? currentUser.name : `${currentUser.name} (${TAB_ID})`;
         attendanceMap[myAttKey] = {
-          userId: myAttKey, authUid: currentUser.uid, userName: attName, isHost: Boolean(currentUser.isHost),
+          userId: myAttKey, authUid: currentUser.uid, userName: attName, isHost: Boolean(activeRoomIsHost),
           sessions: baseSessions, updatedAt: now
         };
         try { localStorage.setItem(ATT_STORE_PREFIX + currentRoomCode, JSON.stringify(attendanceMap)); } catch {}
@@ -3728,7 +3879,7 @@
           const prev = snap.val();
           if (prev && Array.isArray(prev.sessions)) {
             const merged = [...prev.sessions.map(s => (s.leftAt == null ? { ...s, leftAt: now } : s)), { joinedAt: now, leftAt: null }];
-            const rec = { userId: myAttKey, authUid: currentUser.uid, userName: attName, isHost: Boolean(currentUser.isHost), sessions: merged, updatedAt: now };
+            const rec = { userId: myAttKey, authUid: currentUser.uid, userName: attName, isHost: Boolean(activeRoomIsHost), sessions: merged, updatedAt: now };
             attendanceMap[myAttKey] = rec;
             rootRoomRef.child(`attendance/${myAttKey}`).set(rec).catch(() => {});
             fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(myAttKey).set(rec, { merge: true }).catch(() => {});
@@ -3740,7 +3891,7 @@
         }).catch(() => {});
       }
 
-      function closeOwnAttendanceSession() {
+      function closeOwnAttendanceSession(isUnload = false) {
         if (!currentRoomCode || !currentUser || !myAttKey) return;
         const now = Date.now();
         const cur = attendanceMap[myAttKey];
@@ -3748,6 +3899,16 @@
           const next = cur.sessions.map((s, idx) => idx === cur.sessions.length - 1 && s.leftAt == null ? { ...s, leftAt: now } : s);
           rootRoomRef?.child(`attendance/${myAttKey}`).update({ sessions: next, updatedAt: now }).catch(() => {});
           fsDb.collection("rooms").doc(currentRoomCode).collection("attendance").doc(myAttKey).set({ ...cur, sessions: next, updatedAt: now }, { merge: true }).catch(() => {});
+          if (isUnload && typeof fetch === "function") {
+            try {
+              fetch(`${RTDB_REST_BASE}/edumeet_rooms/${encodeURIComponent(currentRoomCode)}/attendance/${encodeURIComponent(myAttKey)}.json`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ sessions: next, updatedAt: now }),
+                keepalive: true
+              }).catch(() => {});
+            } catch {}
+          }
           attendanceMap[myAttKey] = { ...cur, sessions: next, updatedAt: now };
           try { localStorage.setItem(ATT_STORE_PREFIX + currentRoomCode, JSON.stringify(attendanceMap)); } catch {}
           meetChannel?.postMessage({ type: "MEET_ATT_SYNC", roomCode: currentRoomCode, key: myAttKey, rec: attendanceMap[myAttKey] });
@@ -3779,19 +3940,29 @@
         }).sort((a, b) => b.pct - a.pct);
       }
 
+      function isAttOnline(rec) {
+        return Array.isArray(rec?.sessions) && rec.sessions.some(s => s.leftAt == null);
+      }
+
       function renderAttendancePanel() {
         const rows = computeAttendanceRows();
         const sumEl = document.getElementById("meetAttendanceSummary");
         const listEl = document.getElementById("meetAttendanceList");
         if (!sumEl || !listEl) return;
         const okCnt = rows.filter(r => r.status === "Đạt chuyên cần").length;
-        sumEl.textContent = `${rows.length} thành viên • ${okCnt} đạt ≥80%`;
+        const activeCnt = rows.filter(r => r.online).length;
+        sumEl.textContent = `${activeCnt} đang trong phòng • ${rows.length} lượt điểm danh • ${okCnt} đạt ≥80%`;
         listEl.innerHTML = rows.map(r => {
           const badgeCls = r.status === "Đạt chuyên cần" ? "bg-emerald-500/20 text-emerald-400" : r.status === "Thiếu thời gian" ? "bg-amber-500/20 text-amber-300" : "bg-rose-500/20 text-rose-400";
+          const onlineTag = r.online
+            ? `<span class="text-[10px] font-bold text-emerald-400">• Đang tham gia</span>`
+            : `<span class="text-[10px] font-semibold" style="color:var(--m-muted)">• Đã rời phòng</span>`;
           return `
             <div class="p-2.5 rounded-xl space-y-1.5" style="background: var(--m-bg); border: 1px solid var(--m-border);">
               <div class="flex items-center justify-between gap-2">
-                <strong class="truncate">${esc(r.userName)}</strong>
+                <div class="min-w-0 truncate">
+                  <strong class="truncate">${esc(r.userName)}</strong> ${onlineTag}
+                </div>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${r.status}</span>
               </div>
               <div class="flex justify-between text-[11px] tabular-nums" style="color: var(--m-muted);">
@@ -3810,9 +3981,9 @@
         const escCsv = v => `"${String(v).replace(/"/g, '""')}"`;
         const lines = rows.map(r => [
           r.userName,
-          r.isHost ? "Host" : "Participant",
+          r.isHost ? "Chủ phòng" : "Học sinh",
           r.firstJoinedAt ? new Date(r.firstJoinedAt).toLocaleString("vi-VN") : "—",
-          r.online ? "Đang họp" : (r.lastLeftAt ? new Date(r.lastLeftAt).toLocaleString("vi-VN") : "—"),
+          r.online ? "Đang tham gia" : (r.lastLeftAt ? new Date(r.lastLeftAt).toLocaleString("vi-VN") : "—"),
           r.joinCount,
           r.durationStr,
           `${r.pct}%`,
@@ -3830,7 +4001,7 @@
 
       // ĐIỂM DANH NHANH ĐẾM NGƯỢC 60 GIÂY (DỰA TRÊN EXPIRESAT TUYỆT ĐỐI)
       function startQuickCheckIn() {
-        if (!currentUser?.isHost || !rootRoomRef) return;
+        if (!activeRoomIsHost || !rootRoomRef) return;
         const q = document.getElementById("meetCheckInPromptInput").value.trim() || "Xác nhận có mặt trong lớp lúc này";
         const startedAt = Date.now();
         const ci = { id: `ci_${startedAt}`, question: q, startedAt, expiresAt: startedAt + 60000 };
@@ -3845,7 +4016,7 @@
       }
 
       function stopQuickCheckIn() {
-        if (!currentUser?.isHost || !rootRoomRef) return;
+        if (!activeRoomIsHost || !rootRoomRef) return;
         activeCheckIn = null;
         syncCheckInUI();
         renderCheckInMonitor(computeAttendanceRows());
@@ -3863,7 +4034,7 @@
         }
         rootRoomRef?.child(`checkIns/${activeCheckIn.id}/responses`).on("value", s => {
           checkInResponses = Object.values(s.val() || {}).sort((a, b) => a.latencyMs - b.latencyMs);
-          hasRespondedCheckIn = checkInResponses.some(x => x.userId === currentUser?.uid);
+          hasRespondedCheckIn = checkInResponses.some(x => x.userId === (myAttKey || currentUser?.uid));
           renderCheckInMonitor(computeAttendanceRows());
         });
 
@@ -3876,7 +4047,7 @@
           if (remMs > 0) {
             hostClk.classList.remove("hidden");
             hostClk.textContent = `${remSec}s`;
-            if (!currentUser?.isHost && !hasRespondedCheckIn) {
+            if (!activeRoomIsHost && !hasRespondedCheckIn) {
               document.getElementById("meetModalCheckInQuestion").textContent = activeCheckIn.question;
               document.getElementById("meetModalCheckInTimer").textContent = `${remSec}s`;
               document.getElementById("meetModalCheckInBar").style.width = `${Math.round((remMs / 60000) * 100)}%`;
@@ -3897,7 +4068,7 @@
         const el = document.getElementById("meetHostCheckInStats");
         if (!el || !activeCheckIn) { if (el) el.innerHTML = ""; return; }
         const doneIds = new Set(checkInResponses.map(r => r.userId));
-        const pending = rows.filter(r => !r.isHost && !doneIds.has(r.userId));
+        const pending = rows.filter(r => r.online && !r.isHost && !doneIds.has(r.userId));
         el.innerHTML = `
           <div class="meet-sub-panel space-y-1.5">
             <div class="flex justify-between font-bold"><span class="text-emerald-400">Đã xác nhận (${checkInResponses.length})</span><span class="text-amber-300">Chưa (${pending.length})</span></div>
@@ -3909,13 +4080,14 @@
       function submitQuickCheckInResponse() {
         if (!activeCheckIn || !currentUser || !rootRoomRef || Date.now() > activeCheckIn.expiresAt) return;
         const now = Date.now();
+        const rKey = myAttKey || currentUser.uid;
         hasRespondedCheckIn = true;
         document.getElementById("meetQuickCheckInModal").classList.add("hidden");
         const payload = {
-          userId: currentUser.uid, userName: currentUser.name, respondedAt: now, latencyMs: Math.max(0, now - activeCheckIn.startedAt)
+          userId: rKey, userName: currentUser.name, respondedAt: now, latencyMs: Math.max(0, now - activeCheckIn.startedAt)
         };
-        rootRoomRef.child(`checkIns/${activeCheckIn.id}/responses/${currentUser.uid}`).set(payload).catch(() => {});
-        fsDb.collection("rooms").doc(currentRoomCode).collection("checkIns").doc(activeCheckIn.id).collection("responses").doc(currentUser.uid).set(payload, { merge: true }).catch(() => {});
+        rootRoomRef.child(`checkIns/${activeCheckIn.id}/responses/${rKey}`).set(payload).catch(() => {});
+        fsDb.collection("rooms").doc(currentRoomCode).collection("checkIns").doc(activeCheckIn.id).collection("responses").doc(rKey).set(payload, { merge: true }).catch(() => {});
         showToast("Đã xác nhận điểm danh có mặt!", "success");
       }
 
@@ -3936,9 +4108,9 @@
         const listEl = document.getElementById("meetBoManualDraftList");
         if (!listEl) return;
         const count = Math.max(2, Math.min(10, parseInt(document.getElementById("meetBoCount")?.value, 10) || 2));
-        const nonHosts = Object.values(attendanceMap).filter(a => !a.isHost);
+        const nonHosts = Object.values(attendanceMap).filter(a => !a.isHost && isAttOnline(a));
         if (!nonHosts.length) {
-          listEl.innerHTML = `<div class="text-[11px]" style="color:var(--m-muted)">Chưa có học viên nào tham gia phòng để xếp thủ công.</div>`;
+          listEl.innerHTML = `<div class="text-[11px]" style="color:var(--m-muted)">Chưa có học sinh nào đang trong phòng để xếp thủ công.</div>`;
           return;
         }
         listEl.innerHTML = nonHosts.map((m, idx) => {
@@ -3962,11 +4134,11 @@
       }
 
       function openBreakoutRooms(modeOverride) {
-        if (!currentUser?.isHost || !rootRoomRef) return;
+        if (!activeRoomIsHost || !rootRoomRef) return;
         const mode = modeOverride || breakoutAssignMode || "random";
         const count = Math.max(2, Math.min(10, parseInt(document.getElementById("meetBoCount").value, 10) || 2));
         const mins = Math.max(1, parseInt(document.getElementById("meetBoMinutes").value, 10) || 15);
-        const nonHosts = Object.values(attendanceMap).filter(a => !a.isHost).map(a => a.userId);
+        const nonHosts = Object.values(attendanceMap).filter(a => !a.isHost && isAttOnline(a)).map(a => a.userId);
         const roomsObj = {};
         for (let i = 1; i <= count; i++) {
           const sid = `sub-${i}`;
@@ -3994,7 +4166,7 @@
       }
 
       function closeAllBreakouts() {
-        if (!currentUser?.isHost || !rootRoomRef) return;
+        if (!activeRoomIsHost || !rootRoomRef) return;
         breakoutState = { status: "closed", endsAt: null, broadcastMessage: null, broadcastAt: 0 };
         syncBreakoutUI();
         rootRoomRef.child("breakoutState").set(breakoutState).catch(() => {});
@@ -4002,7 +4174,7 @@
       }
 
       function broadcastToBreakouts() {
-        if (!currentUser?.isHost || !rootRoomRef) return;
+        if (!activeRoomIsHost || !rootRoomRef) return;
         const txt = document.getElementById("meetBoBroadcastInput").value.trim();
         if (!txt) return;
         const at = Date.now();
@@ -4019,14 +4191,15 @@
 
       function requestBreakoutHelp() {
         if (!activeSubRoomId || !rootRoomRef || !currentUser) return;
-        const req = { userId: currentUser.uid, userName: currentUser.name, requestedAt: Date.now() };
-        rootRoomRef.child(`breakoutRooms/${activeSubRoomId}/helpRequests/${currentUser.uid}`).set(req).catch(() => {});
+        const reqKey = myAttKey || currentUser.uid;
+        const req = { userId: reqKey, userName: currentUser.name, requestedAt: Date.now() };
+        rootRoomRef.child(`breakoutRooms/${activeSubRoomId}/helpRequests/${reqKey}`).set(req).catch(() => {});
         fsDb.collection("rooms").doc(currentRoomCode).collection("breakoutRooms").doc(activeSubRoomId).update({ updatedAt: Date.now(), helpRequests: firebase.firestore.FieldValue.arrayUnion(req) }).catch(() => {});
-        showToast("Đã gửi yêu cầu Host trợ giúp!", "info");
+        showToast("Đã gửi yêu cầu Chủ phòng trợ giúp!", "info");
       }
 
       function resolveHelpRequest(subId, uid) {
-        if (!currentUser?.isHost || !rootRoomRef) return;
+        if (!activeRoomIsHost || !rootRoomRef) return;
         rootRoomRef.child(`breakoutRooms/${subId}/helpRequests/${uid}`).remove().catch(() => {});
       }
 
@@ -4042,7 +4215,7 @@
       }
 
       function moveMemberToGroup(uid, targetSubId) {
-        if (!currentUser?.isHost || !rootRoomRef) return;
+        if (!activeRoomIsHost || !rootRoomRef) return;
         breakoutRooms.forEach(sr => {
           const next = (sr.assignedUserIds || []).filter(id => id !== uid);
           if (sr.id === targetSubId) next.push(uid);
@@ -4055,12 +4228,12 @@
         clearInterval(breakoutTimerId);
         const status = breakoutState?.status || "idle";
         if (breakoutState?.broadcastMessage && breakoutState.broadcastAt > dismissedBroadcastAt) {
-          document.getElementById("meetBroadcastText").textContent = `Thông báo Host: ${breakoutState.broadcastMessage}`;
+          document.getElementById("meetBroadcastText").textContent = `Thông báo Chủ phòng: ${breakoutState.broadcastMessage}`;
           document.getElementById("meetBroadcastBanner").classList.remove("hidden");
         }
 
-        const mySub = breakoutRooms.find(r => (r.assignedUserIds || []).includes(currentUser?.uid));
-        if (status === "active" && !currentUser?.isHost && mySub && activeSubRoomId !== mySub.id) {
+        const mySub = breakoutRooms.find(r => (r.assignedUserIds || []).includes(myAttKey) || (r.assignedUserIds || []).includes(currentUser?.uid));
+        if (status === "active" && !activeRoomIsHost && mySub && activeSubRoomId !== mySub.id) {
           joinSubRoomChannel(mySub.id);
         } else if (prevBoStatus === "active" && status === "closed" && activeSubRoomId) {
           returnToMainChannel();
@@ -4080,13 +4253,13 @@
             const rem = Math.max(0, Math.ceil((breakoutState.endsAt - Date.now()) / 1000));
             const mm = String(Math.floor(rem / 60)).padStart(2, "0"), ss = String(rem % 60).padStart(2, "0");
             document.getElementById("meetBreakoutTimerBadge").textContent = `${mm}:${ss}`;
-            if (rem <= 0 && currentUser?.isHost) closeAllBreakouts();
+            if (rem <= 0 && activeRoomIsHost) closeAllBreakouts();
           };
           tickBo();
           breakoutTimerId = setInterval(tickBo, 1000);
         }
 
-        // Tổng hợp yêu cầu hỗ trợ cho Host
+        // Tổng hợp yêu cầu hỗ trợ cho Chủ phòng
         const allHelps = [];
         breakoutRooms.forEach(sr => {
           const hList = Array.isArray(sr.helpRequests) ? sr.helpRequests : Object.values(sr.helpRequests || {});
@@ -4099,13 +4272,13 @@
         }
         const helpBox = document.getElementById("meetBoHelpRequestsBox");
         if (helpBox) {
-          if (currentUser?.isHost && allHelps.length > 0 && status === "active") {
+          if (activeRoomIsHost && allHelps.length > 0 && status === "active") {
             helpBox.classList.remove("hidden");
             helpBox.innerHTML = allHelps.map(h => `
               <div class="p-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="font-extrabold truncate">${esc(h.subName)}: ${esc(h.userName)}</div>
-                  <div class="text-[10px]">Đang cần Host hỗ trợ</div>
+                  <div class="text-[10px]">Đang cần Chủ phòng hỗ trợ</div>
                 </div>
                 <div class="flex gap-1 shrink-0">
                   <button type="button" onclick="EduMeetApp.joinSubRoomChannel('${esc(h.subId)}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold">Tham gia</button>
@@ -4137,7 +4310,7 @@
                   ${(sr.assignedUserIds || []).map(uid => `
                     <div class="flex items-center justify-between gap-2 text-[11px]">
                       <span class="truncate" style="color:var(--m-muted)">${esc(attendanceMap[uid]?.userName || uid)}</span>
-                      ${currentUser?.isHost ? `<select onchange="EduMeetApp.moveMemberToGroup('${esc(uid)}', this.value)" style="background:var(--m-card);border:1px solid var(--m-border)" class="px-1.5 py-0.5 rounded text-[10px]">${breakoutRooms.map(o => `<option value="${esc(o.id)}" ${o.id === sr.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>` : ""}
+                      ${activeRoomIsHost ? `<select onchange="EduMeetApp.moveMemberToGroup('${esc(uid)}', this.value)" style="background:var(--m-card);border:1px solid var(--m-border)" class="px-1.5 py-0.5 rounded text-[10px]">${breakoutRooms.map(o => `<option value="${esc(o.id)}" ${o.id === sr.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>` : ""}
                     </div>`).join("")}
                 </div>`;
             }).join("");
@@ -4260,7 +4433,7 @@
       }
 
       function hostMuteParticipant(memberKey) {
-        if (!currentUser?.isHost || !peerChannelRef) return;
+        if (!activeRoomIsHost || !peerChannelRef) return;
         const ts = Date.now();
         peerChannelRef.child(`members/${memberKey}/mutedByHostAt`).set(ts).catch(() => {});
         meetChannel?.postMessage({ type: "MEET_MUTE_MEMBER", channelRoomId: activeChannelCode, memberKey, at: ts });
@@ -4275,10 +4448,10 @@
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl" style="background: var(--m-bg); border: 1px solid var(--m-border);">
             <div class="min-w-0">
               <div class="font-bold truncate">${esc(m.name)} ${isMe ? "(Bạn)" : ""}</div>
-              <div class="text-[10px]" style="color: var(--m-muted);">${m.isHost ? "Host" : "Participant"}${m.handRaised ? " • Đang giơ tay" : ""}</div>
+              <div class="text-[10px]" style="color: var(--m-muted);">${m.isHost ? "Chủ phòng" : "Học sinh"}${m.handRaised ? " • Đang giơ tay" : ""}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${currentUser?.isHost && !isMe && m.micEnabled ? `<button type="button" onclick="EduMeetApp.hostMuteParticipant('${esc(mk)}')" class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">Tắt mic</button>` : ""}
+              ${activeRoomIsHost && !isMe && m.micEnabled ? `<button type="button" onclick="EduMeetApp.hostMuteParticipant('${esc(mk)}')" class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">Tắt mic</button>` : ""}
               <span class="text-[10px] font-bold ${m.micEnabled === false ? "text-rose-400" : "text-emerald-400"}">${m.micEnabled === false ? "Mic tắt" : "Mic bật"}</span>
             </div>
           </div>
@@ -4478,21 +4651,19 @@
         leaveRoom();
       }
 
-      function leaveRoom() {
-        closeOwnAttendanceSession();
+      function leaveRoom(isUnload = false) {
+        const closingCh = activeChannelCode;
+        const closingRoom = currentRoomCode;
+        const closingKey = myMemberKey;
+
+        closeOwnAttendanceSession(Boolean(isUnload));
         clearInterval(attTimerId);
         clearInterval(checkInTimerId);
         clearInterval(breakoutTimerId);
-        stopScreenShare();
-        if (recorder && recorder.state !== "inactive") recorder.stop();
-        if (peerChannelRef && myMemberKey) {
-          peerChannelRef.child(`members/${myMemberKey}`).remove().catch(() => {});
-          peerChannelRef.child("members").off();
-        }
-        if (currentRoomCode && myMemberKey) {
-          fsDb.collection("rooms").doc(currentRoomCode).collection("participants").doc(myMemberKey).delete().catch(() => {});
-          meetChannel?.postMessage({ type: "MEET_MEMBER_LEAVE", channelRoomId: activeChannelCode, memberKey: myMemberKey });
-        }
+        clearInterval(heartbeatTimerId);
+        clearInterval(sweepTimerId);
+        if (peerChannelRef) peerChannelRef.child("members").off();
+        removePresenceImmediately(closingCh, closingRoom, closingKey, Boolean(isUnload));
         if (fsPartUnsub) { try { fsPartUnsub(); } catch {} fsPartUnsub = null; }
         if (rootRoomRef) {
           rootRoomRef.child("attendance").off();
@@ -4503,10 +4674,18 @@
           rootRoomRef.child("messages").off();
           rootRoomRef.child("meta/isRecording").off();
         }
+        if (isUnload) return;
+
+        stopScreenShare();
+        if (recorder && recorder.state !== "inactive") recorder.stop();
         if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
         channelMembers = {};
+        rtdbMembers = {};
+        fsMembers = {};
+        bcMembers = {};
         myMemberKey = "";
         myAttKey = "";
+        activeRoomIsHost = false;
         Object.keys(connectedCalls).forEach(k => { removeRemoteTile(k); delete connectedCalls[k]; });
         if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
         currentRoomCode = "";
@@ -4518,12 +4697,6 @@
         updateAuthUI();
       }
 
-      window.addEventListener("beforeunload", () => {
-        if (activeChannelCode && myMemberKey) {
-          meetChannel?.postMessage({ type: "MEET_MEMBER_LEAVE", channelRoomId: activeChannelCode, memberKey: myMemberKey });
-        }
-      });
-
       if (meetChannel) {
         meetChannel.onmessage = e => {
           const d = e.data || {};
@@ -4534,16 +4707,18 @@
               meetChannel.postMessage({ type: "MEET_ATT_SYNC", roomCode: currentRoomCode, key: myAttKey, rec: attendanceMap[myAttKey] });
             }
           } else if (d.type === "MEET_MEMBER_UPSERT" && d.channelRoomId === activeChannelCode && d.member?.memberKey && d.member.memberKey !== myMemberKey) {
-            channelMembers[d.member.memberKey] = { ...d.member, _viaBc: true };
-            syncMembersMerged();
+            if (isMemberAlive(d.member, d.member.memberKey)) {
+              bcMembers[d.member.memberKey] = d.member;
+              recomputeMergedMembers();
+            }
           } else if (d.type === "MEET_MEMBER_LEAVE" && d.channelRoomId === activeChannelCode && d.memberKey) {
-            delete channelMembers[d.memberKey];
-            syncMembersMerged();
+            markMemberLeftLocal(d.memberKey, d.at || Date.now());
+            recomputeMergedMembers();
           } else if (d.type === "MEET_MUTE_MEMBER" && d.channelRoomId === activeChannelCode && d.memberKey === myMemberKey) {
             if (d.at > lastHostMuteAt) {
               lastHostMuteAt = d.at;
               if (micEnabled) toggleMic();
-              showToast("Host đã tắt Micro của bạn.", "info");
+              showToast("Chủ phòng đã tắt Micro của bạn.", "info");
             }
           } else if (d.type === "MEET_ATT_SYNC" && d.roomCode === currentRoomCode && d.key && d.rec) {
             attendanceMap[d.key] = d.rec;
@@ -4557,6 +4732,7 @@
 
       return {
         initView, handleLogin, logout, toggleTheme, createRoom, joinRoomByCode,
+        setInviteModeCode, clearInviteMode,
         togglePreJoinMic, togglePreJoinCam, onDeviceSelectChange, confirmEnterRoom, cancelPreJoin,
         copyRoomCode, toggleMic, toggleCam, shareScreen, stopScreenShare, clearSpotlight, pinTile,
         toggleRaiseHand, sendReaction, hostMuteParticipant, switchSidebar,
@@ -4570,19 +4746,71 @@
 
     // 8. FORUM APP: DIỄN ĐÀN THẢO LUẬN + NHẮN TIN + GỌI VIDEO + CHIA SẺ MÀN HÌNH FIREBASE
     const ForumApp = (() => {
+      const RTDB_REST_BASE = "https://hoctap-343b2-default-rtdb.firebaseio.com";
       const STORE_CH = "eduforum_inline_ch_v1";
       const STORE_PS = "eduforum_inline_ps_v1";
       const STORE_US = "eduforum_inline_us_v1";
+      const CREATED_CH_STORE = "edusuite_created_forum_rooms_v1";
+      const EF_TAB_ID = (() => {
+        try {
+          let tid = sessionStorage.getItem("edusuite_forum_tab_id_v1");
+          if (!tid) { tid = "f" + Math.random().toString(36).slice(2, 7); sessionStorage.setItem("edusuite_forum_tab_id_v1", tid); }
+          return tid;
+        } catch { return "f" + Math.random().toString(36).slice(2, 7); }
+      })();
+      const efChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("eduforum_inline_sync_v1") : null;
       const DEF_CH = {
         "CHUNG-LOPHOC": { roomCode: "CHUNG-LOPHOC", title: "Kênh Thảo Luận Chung Lớp Học", hostName: "Ban Quản Trị", isActive: true, status: "open", isDefault: true, createdAt: Date.now() - 86400000 },
         "HOI-DAP-TOAN": { roomCode: "HOI-DAP-TOAN", title: "Giải Đáp Bài Tập Toán & Khoa Học", hostName: "Tổ Tự Nhiên", isActive: true, status: "open", isDefault: true, createdAt: Date.now() - 43200000 },
         "ONTHI-DGNL": { roomCode: "ONTHI-DGNL", title: "Luyện Đề ĐGNL & Thảo Luận Live", hostName: "Cố Vấn ĐGNL", isActive: true, status: "open", isDefault: true, createdAt: Date.now() - 21600000 }
       };
-      let me = null, channels = { ...DEF_CH }, posts = {}, activeCh = null, peer = null, myPid = "", localSt = null, scrSt = null, micOn = true, camOn = true, timerId = null, startedAt = 0;
+      let me = null, channels = { ...DEF_CH }, posts = {}, activeCh = null, activeChIsHost = false, inviteChCode = "";
+      let peer = null, myPid = "", myForumKey = "", localSt = null, scrSt = null, micOn = true, camOn = true, timerId = null, startedAt = 0;
       const calls = {};
-      let msgRef = null, memRef = null, initialized = false;
+      let rtdbChMembers = {}, bcChMembers = {}, leftForumKeys = {};
+      let msgRef = null, memRef = null, hbTimer = null, sweepTimer = null, initialized = false;
 
       const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      function normalizeForumInput(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        if (s.includes("?")) {
+          try {
+            const u = new URL(s.startsWith("http") ? s : `https://host/${s.replace(/^\/+/, "")}`);
+            const q = u.searchParams.get("room") || u.searchParams.get("ch") || u.searchParams.get("code");
+            if (q) return normalizeCode(q);
+          } catch {}
+        }
+        const tail = s.includes("/") ? (s.split("?")[0].split("/").filter(Boolean).pop() || "") : s;
+        return normalizeCode(tail);
+      }
+
+      function markCreatedChannel(code) {
+        try {
+          const list = JSON.parse(sessionStorage.getItem(CREATED_CH_STORE) || "[]");
+          const c = normalizeCode(code);
+          if (c && !list.includes(c)) list.push(c);
+          sessionStorage.setItem(CREATED_CH_STORE, JSON.stringify(list));
+        } catch {}
+      }
+      function isCreatedChannel(code) {
+        try {
+          const list = JSON.parse(sessionStorage.getItem(CREATED_CH_STORE) || "[]");
+          return list.includes(normalizeCode(code));
+        } catch { return false; }
+      }
+
+      function setInviteCode(raw) {
+        inviteChCode = normalizeForumInput(raw);
+        const inp = document.getElementById("efJoinCodeInput");
+        if (inp && inviteChCode) inp.value = inviteChCode;
+        const note = document.getElementById("efAuthRoleNote");
+        if (note && inviteChCode) {
+          note.innerHTML = `Đang tham gia phòng <strong class="font-mono text-blue-700">${esc(inviteChCode)}</strong> bằng link mời — Vai trò cố định: <strong class="text-emerald-700">Học sinh</strong>.`;
+        }
+        syncUI();
+      }
 
       function loadLocal() {
         try { channels = { ...DEF_CH, ...(JSON.parse(localStorage.getItem(STORE_CH) || "{}") || {}) }; } catch {}
@@ -4615,9 +4843,14 @@
               renderPosts();
             }
           });
+          window.addEventListener("beforeunload", () => leaveChannel(true));
+          window.addEventListener("pagehide", () => leaveChannel(true));
         }
         renderChannels();
         renderPosts();
+        if (inviteChCode && me && !activeCh) {
+          joinByCode(inviteChCode);
+        }
       }
 
       function syncUI() {
@@ -4626,29 +4859,29 @@
         document.getElementById("efUserChip").classList.toggle("hidden", !me);
         document.getElementById("efLogoutBtn").classList.toggle("hidden", !me);
         if (!me) return;
-        const isHost = me.role === "host";
-        document.getElementById("efUserChip").textContent = `${me.name} (${isHost ? "GV" : "SV"})`;
-        document.getElementById("efHostCreateBox").classList.toggle("hidden", !isHost);
-        document.getElementById("efMemberLockedBox").classList.toggle("hidden", isHost);
-        document.getElementById("efPostWithRoom").disabled = !isHost;
-        if (!isHost) document.getElementById("efPostWithRoom").checked = false;
+        const inviteOnly = Boolean(inviteChCode);
+        document.getElementById("efUserChip").textContent = `${me.name}${activeCh ? (activeChIsHost ? " (Chủ phòng)" : " (Học sinh)") : ""}`;
+        document.getElementById("efHostCreateBox").classList.toggle("hidden", inviteOnly);
+        document.getElementById("efMemberLockedBox").classList.toggle("hidden", !inviteOnly);
+        document.getElementById("efPostWithRoom").disabled = inviteOnly;
+        if (inviteOnly) document.getElementById("efPostWithRoom").checked = false;
       }
 
       function handleLogin(e) {
         e.preventDefault();
         const name = document.getElementById("efLoginName").value.trim();
         const code = normalizeCode(document.getElementById("efLoginCode").value);
-        const role = document.querySelector('input[name="efRole"]:checked')?.value || "member";
         if (!name || !code) return;
-        me = { uid: `u_${code}`, name, code, role };
+        me = { uid: `u_${code}`, name, code };
         try { localStorage.setItem(STORE_US, JSON.stringify(me)); } catch {}
         syncUI();
         renderChannels();
         renderPosts();
+        if (inviteChCode) joinByCode(inviteChCode);
       }
 
       function logout() {
-        leaveCallOnly();
+        leaveChannel(false);
         me = null;
         try { localStorage.removeItem(STORE_US); } catch {}
         syncUI();
@@ -4656,7 +4889,7 @@
 
       function setTab(t) {
         const isFeed = t === "feed";
-        if (!isFeed && !activeCh) return enterChannel(channels["CHUNG-LOPHOC"] || DEF_CH["CHUNG-LOPHOC"]);
+        if (!isFeed && !activeCh) return joinByCode("CHUNG-LOPHOC");
         document.getElementById("efFeedPane").classList.toggle("hidden", !isFeed);
         document.getElementById("efLivePane").classList.toggle("hidden", isFeed);
         document.getElementById("efTabFeedBtn").className = isFeed ? "px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold" : "px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold";
@@ -4670,7 +4903,7 @@
           const closed = c.isActive === false || c.status === "closed";
           return `<div class="p-2.5 rounded-xl bg-slate-50 flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0"><span class="font-mono font-extrabold text-blue-700">${esc(c.roomCode)}</span> <span class="text-[10px] font-bold ${closed ? "text-rose-600" : "text-emerald-700"}">${closed ? "[Đóng]" : "[Mở]"}</span><p class="truncate font-semibold text-slate-700">${esc(c.title)}</p></div>
-            <button type="button" ${closed ? "disabled" : ""} onclick="ForumApp.joinByCode('${esc(c.roomCode)}')" class="px-3 py-1 rounded-lg bg-slate-900 disabled:opacity-40 text-white font-bold shrink-0">Vào</button>
+            <button type="button" ${closed ? "disabled" : ""} onclick="ForumApp.joinByCode('${esc(c.roomCode)}')" class="px-3 py-1 rounded-lg bg-slate-900 disabled:opacity-40 text-white font-bold shrink-0">Vào (Học sinh)</button>
           </div>`;
         }).join("");
       }
@@ -4707,15 +4940,16 @@
         const title = document.getElementById("efPostTitle").value.trim();
         const body = document.getElementById("efPostBody").value.trim();
         let chCode = "";
-        if (document.getElementById("efPostWithRoom").checked && me.role === "host") {
+        if (document.getElementById("efPostWithRoom").checked && !inviteChCode) {
           chCode = normalizeCode(`TP-${Math.random().toString(36).substring(2, 6)}`);
           const meta = { roomCode: chCode, title: `Thảo luận: ${title}`, hostUid: me.uid, hostName: me.name, isActive: true, status: "open", createdAt: Date.now(), endsAt: Date.now() + 86400000 };
           channels[chCode] = meta;
+          markCreatedChannel(chCode);
           rtdb.ref(`forum_channels/${chCode}/meta`).set(meta).catch(() => {});
           fsDb.collection("forum_channels").doc(chCode).set(meta, { merge: true }).catch(() => {});
         }
         const pid = `p_${Date.now()}`;
-        posts[pid] = { id: pid, category: cat, title, body, authorUid: me.uid, authorName: me.name, authorRole: me.role, channelCode: chCode, likes: 0, comments: {}, createdAt: Date.now() };
+        posts[pid] = { id: pid, category: cat, title, body, authorUid: me.uid, authorName: me.name, authorRole: chCode ? "host" : "member", channelCode: chCode, likes: 0, comments: {}, createdAt: Date.now() };
         try { localStorage.setItem(STORE_PS, JSON.stringify(posts)); } catch {}
         rtdb.ref(`forum_posts/${pid}`).set(posts[pid]).catch(() => {});
         document.getElementById("efPostTitle").value = "";
@@ -4746,7 +4980,8 @@
       }
 
       async function createRoom() {
-        if (!me || me.role !== "host") { showToast("Chỉ Chủ phòng / GV được tạo phòng mới!", "danger"); return; }
+        if (!me) return;
+        if (inviteChCode) { showToast("Đang truy cập bằng link mời — chỉ được tham gia với vai trò Học sinh!", "warning"); return; }
         const explicitCode = normalizeCode(document.getElementById("efNewRoomCode").value);
         if (explicitCode) {
           let existing = DEF_CH[explicitCode] || channels[explicitCode] || null;
@@ -4763,29 +4998,31 @@
             } catch {}
           }
           if (existing && existing.isActive !== false && existing.status !== "closed" && (!existing.endsAt || Date.now() <= existing.endsAt)) {
+            const own = isCreatedChannel(existing.roomCode);
             channels[existing.roomCode] = existing;
             renderChannels();
-            showToast(`Phòng "${existing.roomCode}" đang mở — đang đưa bạn vào đúng phòng hiện tại!`, "info");
-            enterChannel(existing);
+            showToast(own ? `Đang quay lại đúng phòng "${existing.roomCode}" (Chủ phòng)!` : `Phòng "${existing.roomCode}" đang mở — đưa bạn vào với vai trò Học sinh!`, "info");
+            enterChannel({ ...existing, _asHost: own });
             return;
           }
         }
         const code = explicitCode || normalizeCode(`RM-${Math.random().toString(36).substring(2, 6)}`);
         const title = document.getElementById("efNewRoomTitle").value.trim() || `Phòng Thảo Luận ${code}`;
         const meta = { roomCode: code, title, hostUid: me.uid, hostName: me.name, isActive: true, status: "open", createdAt: Date.now(), endsAt: Date.now() + 86400000 };
+        markCreatedChannel(code);
         channels[code] = meta;
         try { localStorage.setItem(STORE_CH, JSON.stringify(channels)); } catch {}
         rtdb.ref(`forum_channels/${code}/meta`).set(meta).catch(() => {});
         fsDb.collection("forum_channels").doc(code).set(meta, { merge: true }).catch(() => {});
         renderChannels();
-        enterChannel(meta);
+        enterChannel({ ...meta, _asHost: true });
       }
 
       async function joinByCode(rawInput) {
         const alertEl = document.getElementById("efJoinAlert");
         alertEl.classList.add("hidden");
-        const code = normalizeCode(rawInput ?? document.getElementById("efJoinCodeInput").value);
-        if (!code) { showToast("Vui lòng nhập mã phòng!", "warning"); return; }
+        const code = normalizeForumInput(rawInput ?? document.getElementById("efJoinCodeInput").value);
+        if (!code) { showToast("Vui lòng nhập mã phòng hoặc dán link!", "warning"); return; }
         let meta = DEF_CH[code] || null, netErr = false;
         if (!meta) {
           try {
@@ -4810,19 +5047,109 @@
           alertEl.classList.remove("hidden");
           return;
         }
-        enterChannel(meta);
+        // Tham gia bằng mã hoặc link luôn ở vai trò Học sinh
+        enterChannel({ ...meta, _asHost: false });
+      }
+
+      function isForumMemberAlive(m, key) {
+        if (!m || !key || m.status === "left") return false;
+        const lTs = leftForumKeys[key] || 0;
+        if (lTs && (m.joinedAt || 0) <= lTs && (m.lastSeenAt || 0) <= lTs) return false;
+        if (m.lastSeenAt && Date.now() - m.lastSeenAt > 18000) return false;
+        return true;
+      }
+
+      function buildForumMemberPayload() {
+        return {
+          memberKey: myForumKey,
+          peerId: myPid || "",
+          uid: me?.uid || "",
+          name: me?.name || "Học sinh",
+          isHost: Boolean(activeChIsHost),
+          inCall: Boolean(localSt),
+          status: "active",
+          lastSeenAt: Date.now(),
+          joinedAt: Date.now()
+        };
+      }
+
+      function recomputeForumMembers() {
+        if (!activeCh || !me) return;
+        const map = {};
+        [bcChMembers, rtdbChMembers].forEach(src => {
+          Object.entries(src || {}).forEach(([k, m]) => {
+            const fk = m?.memberKey || k;
+            if (isForumMemberAlive(m, fk)) map[fk] = { ...(map[fk] || {}), ...m, memberKey: fk };
+          });
+        });
+        if (myForumKey) map[myForumKey] = { ...(map[myForumKey] || {}), ...buildForumMemberPayload() };
+
+        const list = Object.values(map);
+        const cntEl = document.getElementById("efOnlineCount");
+        const chipsEl = document.getElementById("efOnlineMembersChips");
+        if (cntEl) cntEl.textContent = String(list.length);
+        if (chipsEl) {
+          chipsEl.innerHTML = list.map(m => {
+            const isSelf = m.memberKey === myForumKey;
+            return `<span class="px-2.5 py-1 rounded-full ${m.isHost ? "bg-sky-500/20 text-sky-300 border border-sky-500/40" : "bg-slate-800 text-slate-200"} font-bold">${esc(m.name)}${isSelf ? " (Bạn)" : ""} • ${m.isHost ? "Chủ phòng" : "Học sinh"}</span>`;
+          }).join("");
+        }
+
+        if (peer && myPid && localSt) {
+          const activePeerIds = new Set(list.filter(m => m.inCall && m.peerId).map(m => m.peerId));
+          Object.keys(calls).forEach(pid => {
+            if (!activePeerIds.has(pid)) {
+              document.getElementById(`ef_tile_${pid}`)?.remove();
+              delete calls[pid];
+            }
+          });
+          list.forEach(m => {
+            if (m.peerId && m.peerId !== myPid && m.inCall && !calls[m.peerId]) {
+              const c = peer.call(m.peerId, scrSt || localSt);
+              if (c) { c.on("stream", rs => attachTile(m.peerId, rs, m.name)); calls[m.peerId] = c; }
+            }
+          });
+        }
+      }
+
+      function removeForumPresence(chCode, fk, isUnload = false) {
+        if (!chCode || !fk) return;
+        const at = Date.now();
+        efChannel?.postMessage({ type: "FORUM_LEAVE", roomCode: chCode, memberKey: fk, at });
+        rtdb.ref(`forum_channels/${chCode}/members/${fk}`).remove().catch(() => {});
+        if (isUnload && typeof fetch === "function") {
+          try {
+            fetch(`${RTDB_REST_BASE}/forum_channels/${encodeURIComponent(chCode)}/members/${encodeURIComponent(fk)}.json`, {
+              method: "DELETE", keepalive: true
+            }).catch(() => {});
+          } catch {}
+        }
       }
 
       function enterChannel(meta) {
+        if (activeCh && myForumKey) {
+          removeForumPresence(activeCh.roomCode, myForumKey, false);
+        }
         leaveCallOnly();
+        clearInterval(hbTimer);
+        clearInterval(sweepTimer);
         if (msgRef) { msgRef.off(); msgRef = null; }
         if (memRef) { memRef.off(); memRef = null; }
+
+        activeChIsHost = Boolean(meta?._asHost === true);
         activeCh = { ...meta, roomCode: normalizeCode(meta.roomCode) };
+        myForumKey = `${me.uid}__${EF_TAB_ID}`;
+        rtdbChMembers = {};
+        bcChMembers = {};
+        delete leftForumKeys[myForumKey];
+
+        syncUI();
         document.getElementById("efFeedPane").classList.add("hidden");
         document.getElementById("efLivePane").classList.remove("hidden");
         document.getElementById("efLiveTitle").textContent = activeCh.title;
         document.getElementById("efLiveCode").textContent = activeCh.roomCode;
-        document.getElementById("efCloseRoomBtn").classList.toggle("hidden", !(me?.role === "host" && !activeCh.isDefault));
+        document.getElementById("efCloseRoomBtn").classList.toggle("hidden", !(activeChIsHost && !activeCh.isDefault));
+
         msgRef = rtdb.ref(`forum_channels/${activeCh.roomCode}/messages`);
         msgRef.limitToLast(50).on("value", s => {
           const list = Object.values(s.val() || {});
@@ -4830,19 +5157,54 @@
           box.innerHTML = list.map(m => `<div class="p-2.5 rounded-xl bg-white border border-slate-200"><strong>${esc(m.senderName)}</strong> <span class="text-[10px] text-slate-400">${esc(m.time)}</span><p class="mt-0.5">${esc(m.text)}</p></div>`).join("");
           box.scrollTop = box.scrollHeight;
         });
+
         memRef = rtdb.ref(`forum_channels/${activeCh.roomCode}/members`);
+        const myRef = memRef.child(myForumKey);
+        const initMem = buildForumMemberPayload();
+        bcChMembers[myForumKey] = initMem;
+        recomputeForumMembers();
+        myRef.set(initMem).catch(() => {});
+        myRef.onDisconnect().remove();
+
         memRef.on("value", s => {
-          const obj = s.val() || {};
-          if (peer && myPid && localSt) {
-            Object.keys(calls).forEach(pid => { if (!obj[pid]?.inCall) { document.getElementById(`ef_tile_${pid}`)?.remove(); delete calls[pid]; } });
-            Object.values(obj).forEach(m => {
-              if (m.peerId && m.peerId !== myPid && m.inCall && !calls[m.peerId]) {
-                const c = peer.call(m.peerId, scrSt || localSt);
-                if (c) { c.on("stream", rs => attachTile(m.peerId, rs, m.name)); calls[m.peerId] = c; }
-              }
-            });
-          }
+          const val = s.val() || {};
+          Object.keys(rtdbChMembers).forEach(k => {
+            if (!val[k]) { leftForumKeys[k] = Date.now(); delete bcChMembers[k]; }
+          });
+          rtdbChMembers = val;
+          recomputeForumMembers();
         });
+
+        efChannel?.postMessage({ type: "FORUM_UPSERT", roomCode: activeCh.roomCode, member: initMem });
+        efChannel?.postMessage({ type: "FORUM_PING", roomCode: activeCh.roomCode });
+
+        hbTimer = setInterval(() => {
+          if (!activeCh || !myForumKey) return;
+          const payload = buildForumMemberPayload();
+          rtdb.ref(`forum_channels/${activeCh.roomCode}/members/${myForumKey}`).update({ lastSeenAt: payload.lastSeenAt, peerId: myPid || "", inCall: Boolean(localSt) }).catch(() => {});
+          efChannel?.postMessage({ type: "FORUM_UPSERT", roomCode: activeCh.roomCode, member: payload });
+        }, 6000);
+        sweepTimer = setInterval(() => recomputeForumMembers(), 5000);
+      }
+
+      function leaveChannel(isUnload = false) {
+        const chCode = activeCh?.roomCode;
+        const fk = myForumKey;
+        clearInterval(hbTimer);
+        clearInterval(sweepTimer);
+        if (memRef) { memRef.off(); memRef = null; }
+        if (msgRef) { msgRef.off(); msgRef = null; }
+        removeForumPresence(chCode, fk, Boolean(isUnload));
+        if (isUnload) return;
+        leaveCallOnly();
+        activeCh = null;
+        activeChIsHost = false;
+        myForumKey = "";
+        rtdbChMembers = {};
+        bcChMembers = {};
+        syncUI();
+        setTab("feed");
+        showToast("Đã rời khỏi phòng thảo luận.", "info");
       }
 
       async function startCall() {
@@ -4865,12 +5227,16 @@
           }, 1000);
           if (typeof Peer !== "undefined") {
             peer = new Peer({ config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
+            peer.on("error", () => {});
             peer.on("open", id => {
               myPid = id;
-              const mr = rtdb.ref(`forum_channels/${activeCh.roomCode}/members/${myPid}`);
-              mr.set({ peerId: myPid, uid: me.uid, name: me.name, inCall: true, joinedAt: Date.now() }).catch(() => {});
-              mr.onDisconnect().remove();
+              if (activeCh && myForumKey) {
+                const payload = buildForumMemberPayload();
+                rtdb.ref(`forum_channels/${activeCh.roomCode}/members/${myForumKey}`).update({ peerId: myPid, inCall: true, lastSeenAt: Date.now() }).catch(() => {});
+                efChannel?.postMessage({ type: "FORUM_UPSERT", roomCode: activeCh.roomCode, member: payload });
+              }
               peer.on("call", c => { c.answer(scrSt || localSt || undefined); c.on("stream", rs => attachTile(c.peer, rs)); calls[c.peer] = c; });
+              recomputeForumMembers();
             });
           }
         } catch (err) {
@@ -4917,13 +5283,17 @@
       function leaveCallOnly() {
         stopScreenShare(); clearInterval(timerId); startedAt = 0; document.getElementById("efCallTimer").textContent = "00:00";
         if (localSt) { localSt.getTracks().forEach(t => t.stop()); localSt = null; }
-        if (activeCh && myPid) rtdb.ref(`forum_channels/${activeCh.roomCode}/members/${myPid}`).remove().catch(() => {});
+        if (activeCh && myForumKey) {
+          rtdb.ref(`forum_channels/${activeCh.roomCode}/members/${myForumKey}`).update({ inCall: false, peerId: "" }).catch(() => {});
+          efChannel?.postMessage({ type: "FORUM_UPSERT", roomCode: activeCh.roomCode, member: buildForumMemberPayload() });
+        }
         if (peer) { peer.destroy(); peer = null; myPid = ""; }
         Object.keys(calls).forEach(k => { document.getElementById(`ef_tile_${k}`)?.remove(); delete calls[k]; });
         document.getElementById("efLocalVideo").srcObject = null;
         document.getElementById("efLocalFallback").classList.remove("hidden");
         document.getElementById("efMicBtn").disabled = true; document.getElementById("efCamBtn").disabled = true;
         document.getElementById("efStartCallBtn").classList.remove("hidden"); document.getElementById("efLeaveCallBtn").classList.add("hidden");
+        recomputeForumMembers();
       }
 
       function sendChat(e) {
@@ -4933,18 +5303,48 @@
         inp.value = "";
       }
 
-      function copyActiveCode() { if (!activeCh) return; navigator.clipboard?.writeText(activeCh.roomCode); showToast(`Đã sao chép mã: ${activeCh.roomCode}`, "success"); }
+      function copyActiveCode() {
+        if (!activeCh) return;
+        const shareStr = window.location.protocol.startsWith("http")
+          ? `${window.location.origin}${window.location.pathname}?app=forum&room=${encodeURIComponent(activeCh.roomCode)}`
+          : activeCh.roomCode;
+        navigator.clipboard?.writeText(shareStr);
+        showToast(window.location.protocol.startsWith("http") ? `Đã sao chép Link mời phòng (${activeCh.roomCode})!` : `Đã sao chép mã: ${activeCh.roomCode}`, "success");
+      }
+
       function closeRoomByHost() {
-        if (!activeCh || me?.role !== "host" || activeCh.isDefault) return;
+        if (!activeCh || !activeChIsHost || activeCh.isDefault) return;
         activeCh.isActive = false; activeCh.status = "closed";
         channels[activeCh.roomCode] = activeCh;
         try { localStorage.setItem(STORE_CH, JSON.stringify(channels)); } catch {}
         rtdb.ref(`forum_channels/${activeCh.roomCode}/meta`).update({ isActive: false, status: "closed", closedAt: Date.now() }).catch(() => {});
         fsDb.collection("forum_channels").doc(activeCh.roomCode).set({ isActive: false, status: "closed" }, { merge: true }).catch(() => {});
-        leaveCallOnly(); setTab("feed"); renderChannels(); showToast("Đã đóng phòng thảo luận.", "info");
+        leaveChannel(false);
+        renderChannels();
+        showToast("Đã đóng phòng thảo luận.", "info");
       }
 
-      return { initView, handleLogin, logout, setTab, renderPosts, createPost, likePost, addComment, createRoom, joinByCode, startCall, toggleMic, toggleCam, shareScreen, stopScreenShare, leaveCallOnly, sendChat, copyActiveCode, closeRoomByHost };
+      if (efChannel) {
+        efChannel.onmessage = e => {
+          const d = e.data || {};
+          if (!activeCh || d.roomCode !== activeCh.roomCode) return;
+          if (d.type === "FORUM_PING" && myForumKey) {
+            efChannel.postMessage({ type: "FORUM_UPSERT", roomCode: activeCh.roomCode, member: buildForumMemberPayload() });
+          } else if (d.type === "FORUM_UPSERT" && d.member?.memberKey && d.member.memberKey !== myForumKey) {
+            if (isForumMemberAlive(d.member, d.member.memberKey)) {
+              bcChMembers[d.member.memberKey] = d.member;
+              recomputeForumMembers();
+            }
+          } else if (d.type === "FORUM_LEAVE" && d.memberKey) {
+            leftForumKeys[d.memberKey] = Math.max(leftForumKeys[d.memberKey] || 0, d.at || Date.now());
+            delete rtdbChMembers[d.memberKey];
+            delete bcChMembers[d.memberKey];
+            recomputeForumMembers();
+          }
+        };
+      }
+
+      return { initView, setInviteCode, handleLogin, logout, setTab, renderPosts, createPost, likePost, addComment, createRoom, joinByCode, leaveChannel, startCall, toggleMic, toggleCam, shareScreen, stopScreenShare, leaveCallOnly, sendChat, copyActiveCode, closeRoomByHost };
     })();
 
     // BOOTSTRAP UNIFIED PLATFORM
@@ -4958,11 +5358,16 @@
       ExamProctor.refreshRejoin();
 
       const qs = new URLSearchParams(window.location.search);
-      const meetParam = qs.get("meet") || qs.get("room");
-      const appParam = qs.get("app") || (meetParam ? "edumeet" : "");
-      if (meetParam) {
-        const joinInp = document.getElementById("meetJoinCodeInput");
-        if (joinInp) joinInp.value = normalizeCode(meetParam);
+      const meetParam = qs.get("meet") || (qs.get("app") === "edumeet" ? qs.get("room") : "");
+      const forumRoomParam = qs.get("ch") || (qs.get("app") === "forum" ? qs.get("room") : "");
+      const rawRoomFallback = !qs.get("app") ? qs.get("room") : "";
+      const appParam = qs.get("app") || ((meetParam || rawRoomFallback) ? "edumeet" : (forumRoomParam ? "forum" : ""));
+
+      if (meetParam || rawRoomFallback) {
+        EduMeetApp.setInviteModeCode(meetParam || rawRoomFallback);
+      }
+      if (forumRoomParam) {
+        ForumApp.setInviteCode(forumRoomParam);
       }
       if (appParam && ["eduguard", "learning", "edumeet", "forum"].includes(appParam)) {
         switchSuiteApp(appParam);

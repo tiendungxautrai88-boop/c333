@@ -139,7 +139,7 @@
         <div>
           <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-extrabold">Xác Thực Thành Viên Diễn Đàn</span>
           <h1 class="text-xl font-extrabold text-slate-900 mt-2">Tham Gia Diễn Đàn &amp; Phòng Thảo Luận</h1>
-          <p class="text-xs text-slate-500 mt-1">Vai trò <strong>Chủ phòng / GV</strong> được tạo phòng mới; <strong>Thành viên / SV</strong> tham gia bằng mã chuẩn hóa (không tự tạo phòng mới).</p>
+          <p id="authInviteNotice" class="text-xs text-slate-500 mt-1">Tạo phòng mới bạn sẽ làm <strong>Chủ phòng</strong>; vào bằng mã hoặc link sẽ tự động ở vai trò <strong>Học sinh</strong>.</p>
         </div>
 
         <form id="forumAuthForm" class="space-y-3.5">
@@ -149,19 +149,9 @@
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
-            <label for="authCodeInput" class="block text-xs font-bold text-slate-700 mb-1">Mã SV / GV hoặc Email *</label>
+            <label for="authCodeInput" class="block text-xs font-bold text-slate-700 mb-1">Mã học sinh / GV hoặc Email *</label>
             <input id="authCodeInput" type="text" required value="SV2026-01"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 cursor-pointer text-xs font-bold text-slate-800 border border-slate-200">
-              <input type="radio" name="forumRole" value="host" checked class="accent-blue-600" />
-              <span>Chủ phòng / GV</span>
-            </label>
-            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 cursor-pointer text-xs font-bold text-slate-800 border border-slate-200">
-              <input type="radio" name="forumRole" value="member" class="accent-blue-600" />
-              <span>Thành viên / SV</span>
-            </label>
           </div>
           <button type="submit" class="btn-rainbow w-full py-3 text-sm">
             Vào Diễn Đàn &amp; Phòng Trò Chuyện
@@ -179,14 +169,14 @@
       <!-- Luồng 1: Tham Gia Phòng Bằng Mã (CHỈ ĐỌC — KHÔNG BAO GIỜ TỰ TẠO PHÒNG MỚI) -->
       <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="font-extrabold text-sm text-slate-900">Vào Phòng Thảo Luận Bằng Mã</h2>
-          <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Chỉ đọc mã</span>
+          <h2 class="font-extrabold text-sm text-slate-900">Vào Phòng Bằng Mã / Link</h2>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Vai trò Học sinh</span>
         </div>
         <p class="text-[11px] text-slate-500 leading-relaxed">
-          Nhập đúng mã phòng do chủ phòng chia sẻ. Hệ thống chỉ kiểm tra phòng đang mở — tuyệt đối không tự tạo phòng mới nếu nhập nhầm mã.
+          Nhập đúng mã phòng hoặc dán link mời. Hệ thống chỉ kiểm tra phòng đang mở và cấp quyền <strong>Học sinh</strong>.
         </p>
         <div class="flex gap-2">
-          <input id="joinRoomCodeInput" type="text" maxlength="24" placeholder="VD: CHUNG-LOPHOC hoặc NHOM01"
+          <input id="joinRoomCodeInput" type="text" maxlength="120" placeholder="VD: CHUNG-LOPHOC hoặc dán link"
             class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-extrabold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
           <button id="joinRoomBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0">
             Vào phòng
@@ -195,11 +185,11 @@
         <div id="joinRoomAlert" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold border border-rose-200"></div>
       </section>
 
-      <!-- Luồng 2: Tạo Phòng Mới (CHỈ CHỦ PHÒNG / GV) -->
+      <!-- Luồng 2: Tạo Phòng Mới (Làm Chủ phòng) -->
       <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="font-extrabold text-sm text-slate-900">Tạo Phòng Chat &amp; Gọi Mới</h2>
-          <span id="createRoleBadge" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-extrabold">Chủ phòng / GV</span>
+          <span id="createRoleBadge" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-extrabold">Làm Chủ phòng</span>
         </div>
         <div id="hostCreateFormArea" class="space-y-2.5">
           <input id="createRoomTitleInput" type="text" placeholder="Tên phòng (VD: Ôn Tập Toán Chương 2)"
@@ -207,11 +197,11 @@
           <input id="createRoomCodeInput" type="text" maxlength="24" placeholder="Mã phòng tự đặt (để trống tự sinh)"
             class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono uppercase text-xs font-bold bg-slate-50" />
           <button id="createRoomBtn" type="button" class="btn-rainbow w-full py-2.5 text-xs">
-            + Khởi Tạo Phòng &amp; Lấy Mã Chia Sẻ
+            + Khởi Tạo Phòng (Làm Chủ Phòng)
           </button>
         </div>
         <div id="memberCreateLockedNotice" class="hidden p-3 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
-          Bạn đang ở vai trò <strong>Thành viên / SV</strong>. Chỉ Chủ phòng / Giảng viên được phép khởi tạo phòng mới; vui lòng nhập mã ở ô bên trên để tham gia.
+          Đang truy cập từ link mời — vai trò cố định <strong>Học sinh</strong>; hãy nhập mã ở khung trên để tham gia.
         </div>
       </section>
 
@@ -296,7 +286,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="copyActiveCodeBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">
-                Copy Mã phòng
+                Copy Link/Mã
+              </button>
+              <button id="leaveRoomBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">
+                Rời phòng
               </button>
               <button id="hostCloseRoomBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold">
                 Đóng phòng (Chủ phòng)

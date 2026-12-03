@@ -42,20 +42,54 @@ const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const rtdb = getDatabase(app);
 const firestore = getFirestore(app);
 
+const RTDB_REST_BASE = "https://hoctap-343b2-default-rtdb.firebaseio.com";
 const USER_PROFILE_KEY = "eduforum_user_profile_v1";
 const CHANNELS_CACHE_KEY = "eduforum_channels_cache_v1";
 const POSTS_CACHE_KEY = "eduforum_posts_cache_v1";
+const CREATED_ROOMS_KEY = "eduforum_created_rooms_v1";
+const FORUM_TAB_ID = (() => {
+  try {
+    let tid = sessionStorage.getItem("eduforum_tab_id_v1");
+    if (!tid) { tid = "f" + Math.random().toString(36).slice(2, 7); sessionStorage.setItem("eduforum_tab_id_v1", tid); }
+    return tid;
+  } catch { return "f" + Math.random().toString(36).slice(2, 7); }
+})();
 const DISCOVERY_CHANNEL = typeof BroadcastChannel !== "undefined"
   ? new BroadcastChannel("eduforum_sync_v1")
   : null;
 
-// Một hàm chuẩn hóa duy nhất cho cả Chủ phòng tạo mã lẫn Thành viên nhập mã
+// Một hàm chuẩn hóa duy nhất cho cả Chủ phòng tạo mã lẫn Thành viên nhập mã / dán link
 export function normalizeRoomCode(raw) {
+  const s = String(raw || "").trim();
+  if (s.includes("?")) {
+    try {
+      const u = new URL(s.startsWith("http") ? s : `https://host/${s.replace(/^\/+/, "")}`);
+      const q = u.searchParams.get("room") || u.searchParams.get("ch") || u.searchParams.get("code");
+      if (q) raw = q;
+    } catch {}
+  } else if (s.includes("/")) {
+    raw = s.split("?")[0].split("/").filter(Boolean).pop() || s;
+  }
   return String(raw || "")
     .trim()
     .toUpperCase()
     .replace(/\s+/g, "")
     .replace(/[.#$\[\]\/]/g, "");
+}
+
+function markCreatedRoom(code) {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(CREATED_ROOMS_KEY) || "[]");
+    const c = normalizeRoomCode(code);
+    if (c && !list.includes(c)) list.push(c);
+    sessionStorage.setItem(CREATED_ROOMS_KEY, JSON.stringify(list));
+  } catch {}
+}
+function isCreatedRoom(code) {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(CREATED_ROOMS_KEY) || "[]");
+    return list.includes(normalizeRoomCode(code));
+  } catch { return false; }
 }
 
 function escapeHtml(text) {
@@ -140,6 +174,7 @@ const dom = {
   authForm: document.getElementById("forumAuthForm"),
   authNameInput: document.getElementById("authNameInput"),
   authCodeInput: document.getElementById("authCodeInput"),
+  authInviteNotice: document.getElementById("authInviteNotice"),
   workspace: document.getElementById("forumWorkspace"),
   userChip: document.getElementById("userChip"),
   userAvatarDot: document.getElementById("userAvatarDot"),
@@ -176,6 +211,7 @@ const dom = {
   activeRoomMemberCount: document.getElementById("activeRoomMemberCount"),
   callTimerText: document.getElementById("callTimerText"),
   copyActiveCodeBtn: document.getElementById("copyActiveCodeBtn"),
+  leaveRoomBtn: document.getElementById("leaveRoomBtn"),
   hostCloseRoomBtn: document.getElementById("hostCloseRoomBtn"),
   forumStageWrap: document.getElementById("forumStageWrap"),
   spotlightPane: document.getElementById("spotlightPane"),
@@ -206,6 +242,14 @@ let userProfile = null;
 let channelsMap = { ...DEFAULT_CHANNELS };
 let postsMap = {};
 let activeRoom = null;
+let activeRoomIsHost = false;
+let inviteRoomCode = "";
+let myForumKey = "";
+let rtdbForumMembers = {};
+let bcForumMembers = {};
+let leftForumKeys = {};
+let forumHeartbeatTimer = null;
+let forumSweepTimer = null;
 let peer = null;
 let myPeerId = "";
 let localStream = null;
@@ -253,26 +297,27 @@ function updateProfileUI() {
     dom.authSection.classList.remove("hidden");
     dom.workspace.classList.add("hidden");
     dom.userChip.classList.add("hidden");
+    if (dom.authInviteNotice && inviteRoomCode) {
+      dom.authInviteNotice.innerHTML = `Đang tham gia phòng <strong class="font-mono text-blue-700">${escapeHtml(inviteRoomCode)}</strong> bằng link mời — Vai trò cố định: <strong class="text-emerald-700">Học sinh</strong>.`;
+    }
     return;
   }
   dom.authSection.classList.add("hidden");
   dom.workspace.classList.remove("hidden");
   dom.userChip.classList.remove("hidden");
 
-  const isHost = userProfile.role === "host";
+  const inviteOnly = Boolean(inviteRoomCode);
   dom.userAvatarDot.textContent = userProfile.name.charAt(0).toUpperCase();
   dom.userHeaderName.textContent = userProfile.name;
-  dom.userHeaderRole.textContent = isHost ? "Chủ phòng / GV" : "Thành viên / SV";
+  dom.userHeaderRole.textContent = activeRoom ? (activeRoomIsHost ? "Chủ phòng" : "Học sinh") : (inviteOnly ? "Học sinh" : "Thành viên");
   dom.localTileLabel.textContent = `${userProfile.name} (Bạn)`;
 
-  // Tách biệt tuyệt đối quyền Tạo phòng mới theo vai trò
-  dom.hostCreateFormArea.classList.toggle("hidden", !isHost);
-  dom.memberCreateLockedNotice.classList.toggle("hidden", isHost);
-  dom.createRoleBadge.textContent = isHost ? "Chủ phòng / GV" : "Đã khóa (Chỉ GV)";
+  dom.hostCreateFormArea.classList.toggle("hidden", inviteOnly);
+  dom.memberCreateLockedNotice.classList.toggle("hidden", !inviteOnly);
+  dom.createRoleBadge.textContent = inviteOnly ? "Đã khóa (Link mời)" : "Làm Chủ phòng";
 
-  // Ẩn nút "Tạo kèm phòng gọi" khi đăng ký bài nếu không phải host, hoặc để rõ quyền
-  dom.postAttachCallCheck.disabled = !isHost;
-  if (!isHost) dom.postAttachCallCheck.checked = false;
+  dom.postAttachCallCheck.disabled = inviteOnly;
+  if (inviteOnly) dom.postAttachCallCheck.checked = false;
 }
 
 function loadCachedStores() {
@@ -389,7 +434,7 @@ async function createForumPost(e) {
   if (!title || !body) return;
 
   let linkedChannelCode = "";
-  if (dom.postAttachCallCheck.checked && userProfile.role === "host") {
+  if (dom.postAttachCallCheck.checked && !inviteRoomCode) {
     linkedChannelCode = normalizeRoomCode(`TOPIC-${Math.random().toString(36).substring(2, 6)}`);
     const chMeta = {
       roomCode: linkedChannelCode,
@@ -401,6 +446,7 @@ async function createForumPost(e) {
       createdAt: Date.now(),
       endsAt: Date.now() + 24 * 60 * 60 * 1000
     };
+    markCreatedRoom(linkedChannelCode);
     channelsMap[linkedChannelCode] = chMeta;
     saveChannelsCache();
     set(ref(rtdb, `forum_channels/${linkedChannelCode}/meta`), chMeta).catch(() => {});
@@ -465,10 +511,11 @@ function renderChannelsSidebar() {
   }).join("");
 }
 
-// Chỉ Chủ phòng / GV được gọi hàm này
+// Tạo phòng mới -> người tạo làm Chủ phòng; nếu nhập đúng mã đang mở -> vào đúng phòng hiện tại
 async function hostCreateForumRoom() {
-  if (!userProfile || userProfile.role !== "host") {
-    showToast("Chỉ Chủ phòng / Giảng viên được phép khởi tạo phòng mới!", "error");
+  if (!userProfile) return;
+  if (inviteRoomCode) {
+    showToast("Đang tham gia bằng link mời — chỉ được vào phòng với vai trò Học sinh!", "error");
     return;
   }
 
@@ -488,11 +535,12 @@ async function hostCreateForumRoom() {
       } catch {}
     }
     if (existing && existing.isActive !== false && existing.status !== "closed" && (!existing.endsAt || Date.now() <= existing.endsAt)) {
+      const own = isCreatedRoom(existing.roomCode);
       channelsMap[existing.roomCode] = existing;
       saveChannelsCache();
       renderChannelsSidebar();
-      showToast(`Phòng "${existing.roomCode}" đang mở — đang đưa bạn vào đúng phòng hiện tại!`, "info");
-      enterExistingRoom(existing);
+      showToast(own ? `Đang quay lại đúng phòng "${existing.roomCode}" (Chủ phòng)!` : `Phòng "${existing.roomCode}" đang mở — đưa bạn vào với vai trò Học sinh!`, "info");
+      enterExistingRoom({ ...existing, _asHost: own });
       return;
     }
   }
@@ -510,6 +558,7 @@ async function hostCreateForumRoom() {
     endsAt: Date.now() + 24 * 60 * 60 * 1000
   };
 
+  markCreatedRoom(code);
   channelsMap[code] = meta;
   saveChannelsCache();
   renderChannelsSidebar();
@@ -521,8 +570,8 @@ async function hostCreateForumRoom() {
 
   dom.createRoomCodeInput.value = "";
   dom.createRoomTitleInput.value = "";
-  showToast(`Đã tạo phòng "${code}"! Đang vào phòng...`, "success");
-  enterExistingRoom(meta);
+  showToast(`Đã tạo phòng "${code}" (Chủ phòng)!`, "success");
+  enterExistingRoom({ ...meta, _asHost: true });
 }
 
 // LUỒNG THAM GIA PHÒNG BẰNG MÃ: TUYỆT ĐỐI CHỈ ĐỌC — KHÔNG TỰ TẠO PHÒNG MỚI
@@ -613,25 +662,110 @@ async function joinForumRoomByCode(rawCodeInput) {
     return;
   }
 
-  enterExistingRoom(foundMeta);
+  // Tham gia bằng mã hoặc link luôn ở vai trò Học sinh
+  enterExistingRoom({ ...foundMeta, _asHost: false });
 }
 
 // ============================================================================
-// 3. VÀO PHÒNG CHAT + GỌI VIDEO/THOẠI + CHIA SẺ MÀN HÌNH (WEBRTC + FIREBASE)
+// 3. VÀO PHÒNG CHAT + GỌI VIDEO/THOẠI + CHIA SẺ MÀN HÌNH (XÓA NGAY KHI RỜI PHÒNG)
 // ============================================================================
 function unbindRoomListeners() {
+  clearInterval(forumHeartbeatTimer);
+  clearInterval(forumSweepTimer);
   if (boundMessagesRef) { off(boundMessagesRef); boundMessagesRef = null; }
   if (boundMembersRef) { off(boundMembersRef); boundMembersRef = null; }
 }
 
+function isForumMemberActive(m, key) {
+  if (!m || !key || m.status === "left") return false;
+  const lTs = leftForumKeys[key] || 0;
+  if (lTs && (m.joinedAt || 0) <= lTs && (m.lastSeenAt || 0) <= lTs) return false;
+  if (m.lastSeenAt && Date.now() - m.lastSeenAt > 18000) return false;
+  return true;
+}
+
+function buildForumMemberDoc() {
+  return {
+    memberKey: myForumKey,
+    peerId: myPeerId || "",
+    uid: userProfile?.uid || "",
+    name: userProfile?.name || "Học sinh",
+    isHost: Boolean(activeRoomIsHost),
+    role: activeRoomIsHost ? "host" : "member",
+    inCall: Boolean(localStream),
+    status: "active",
+    lastSeenAt: Date.now(),
+    joinedAt: Date.now()
+  };
+}
+
+function removeForumMemberImmediately(roomCode, fKey, isUnload = false) {
+  if (!roomCode || !fKey) return;
+  const at = Date.now();
+  DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_LEAVE", roomCode, memberKey: fKey, at });
+  remove(ref(rtdb, `forum_channels/${roomCode}/members/${fKey}`)).catch(() => {});
+  if (isUnload && typeof fetch === "function") {
+    try {
+      fetch(`${RTDB_REST_BASE}/forum_channels/${encodeURIComponent(roomCode)}/members/${encodeURIComponent(fKey)}.json`, {
+        method: "DELETE", keepalive: true
+      }).catch(() => {});
+    } catch {}
+  }
+}
+
+function recomputeForumRoomMembers() {
+  if (!activeRoom || !userProfile) return;
+  const map = {};
+  [bcForumMembers, rtdbForumMembers].forEach(src => {
+    Object.entries(src || {}).forEach(([k, m]) => {
+      const fk = m?.memberKey || k;
+      if (isForumMemberActive(m, fk)) map[fk] = { ...(map[fk] || {}), ...m, memberKey: fk };
+    });
+  });
+  if (myForumKey) {
+    map[myForumKey] = { ...(map[myForumKey] || {}), ...buildForumMemberDoc() };
+  }
+  const list = Object.values(map);
+  renderRoomMembers(list);
+
+  if (peer && myPeerId && localStream) {
+    const activePeerIds = new Set(list.filter(m => m.inCall && m.peerId).map(m => m.peerId));
+    Object.keys(peerCalls).forEach(pid => {
+      if (!activePeerIds.has(pid)) {
+        removeRemoteVideoTile(pid);
+        delete peerCalls[pid];
+      }
+    });
+    list.forEach(m => {
+      if (m.peerId && m.peerId !== myPeerId && m.inCall && !peerCalls[m.peerId]) {
+        const call = peer.call(m.peerId, screenStream || localStream);
+        if (call) {
+          call.on("stream", remStream => attachRemoteVideoTile(m.peerId, remStream, m.name));
+          peerCalls[m.peerId] = call;
+        }
+      }
+    });
+  }
+}
+
 function enterExistingRoom(meta) {
+  if (activeRoom && myForumKey) {
+    removeForumMemberImmediately(activeRoom.roomCode, myForumKey, false);
+  }
   leaveActiveCallOnly();
   unbindRoomListeners();
 
+  activeRoomIsHost = Boolean(meta?._asHost === true);
   activeRoom = { ...meta, roomCode: normalizeRoomCode(meta.roomCode || meta.code) };
+  myForumKey = `${userProfile.uid}__${FORUM_TAB_ID}`;
+  rtdbForumMembers = {};
+  bcForumMembers = {};
+  delete leftForumKeys[myForumKey];
+
   channelsMap[activeRoom.roomCode] = activeRoom;
   saveChannelsCache();
   renderChannelsSidebar();
+  updateProfileUI();
 
   setModeTab("room");
   dom.activeRoomTitle.textContent = activeRoom.title || activeRoom.roomCode;
@@ -639,7 +773,7 @@ function enterExistingRoom(meta) {
   dom.activeRoomHost.textContent = activeRoom.hostName || "Chủ phòng";
   dom.hostCloseRoomBtn.classList.toggle(
     "hidden",
-    !(userProfile?.role === "host" && !activeRoom.isDefault)
+    !(activeRoomIsHost && !activeRoom.isDefault)
   );
 
   // Đồng bộ Chat thời gian thực qua Firebase RTDB
@@ -651,30 +785,49 @@ function enterExistingRoom(meta) {
 
   // Đồng bộ Thành viên trực tuyến trong phòng
   boundMembersRef = ref(rtdb, `forum_channels/${activeRoom.roomCode}/members`);
-  onValue(boundMembersRef, snap => {
-    const obj = snap.val() || {};
-    const list = Object.values(obj);
-    renderRoomMembers(list);
+  const myMRef = ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myForumKey}`);
+  const initDoc = buildForumMemberDoc();
+  bcForumMembers[myForumKey] = initDoc;
+  recomputeForumRoomMembers();
+  set(myMRef, initDoc).catch(() => {});
+  onDisconnect(myMRef).remove();
 
-    // Nếu đang bật PeerJS trong cuộc gọi -> tự kết nối cuộc gọi tới thành viên mới
-    if (peer && myPeerId && localStream) {
-      Object.keys(peerCalls).forEach(pid => {
-        if (!obj[pid]?.inCall) {
-          removeRemoteVideoTile(pid);
-          delete peerCalls[pid];
-        }
-      });
-      list.forEach(m => {
-        if (m.peerId && m.peerId !== myPeerId && m.inCall && !peerCalls[m.peerId]) {
-          const call = peer.call(m.peerId, screenStream || localStream);
-          if (call) {
-            call.on("stream", remStream => attachRemoteVideoTile(m.peerId, remStream, m.name));
-            peerCalls[m.peerId] = call;
-          }
-        }
-      });
-    }
+  onValue(boundMembersRef, snap => {
+    const val = snap.val() || {};
+    Object.keys(rtdbForumMembers).forEach(k => {
+      if (!val[k]) { leftForumKeys[k] = Date.now(); delete bcForumMembers[k]; }
+    });
+    rtdbForumMembers = val;
+    recomputeForumRoomMembers();
   });
+
+  DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: initDoc });
+  DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_PING", roomCode: activeRoom.roomCode });
+
+  forumHeartbeatTimer = setInterval(() => {
+    if (!activeRoom || !myForumKey) return;
+    const d = buildForumMemberDoc();
+    update(ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myForumKey}`), { lastSeenAt: d.lastSeenAt, peerId: d.peerId, inCall: d.inCall }).catch(() => {});
+    DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: d });
+  }, 6000);
+  forumSweepTimer = setInterval(() => recomputeForumRoomMembers(), 5000);
+}
+
+function leaveCurrentForumRoom(isUnload = false) {
+  const chCode = activeRoom?.roomCode;
+  const fk = myForumKey;
+  unbindRoomListeners();
+  removeForumMemberImmediately(chCode, fk, Boolean(isUnload));
+  if (isUnload) return;
+  leaveActiveCallOnly();
+  activeRoom = null;
+  activeRoomIsHost = false;
+  myForumKey = "";
+  rtdbForumMembers = {};
+  bcForumMembers = {};
+  updateProfileUI();
+  setModeTab("forum");
+  showToast("Đã rời khỏi phòng thảo luận.", "info");
 }
 
 function renderChatMessages(msgs) {
@@ -699,19 +852,18 @@ function renderChatMessages(msgs) {
 }
 
 function renderRoomMembers(list) {
-  dom.activeRoomMemberCount.textContent = String(Math.max(1, list.length));
+  dom.activeRoomMemberCount.textContent = String(list.length);
   if (!list.length) {
-    dom.roomMembersList.innerHTML = `
-      <div class="p-2.5 rounded-xl bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-between">
-        <span>${escapeHtml(userProfile?.name || "Bạn")}</span>
-        <span class="text-[10px] text-emerald-700">Đang xem chat</span>
-      </div>`;
+    dom.roomMembersList.innerHTML = `<div class="p-2.5 rounded-xl bg-slate-50 text-xs text-slate-500 font-semibold">Chưa có thành viên nào trong phòng.</div>`;
     return;
   }
   dom.roomMembersList.innerHTML = list.map(m => `
     <div class="p-2.5 rounded-xl bg-slate-50 text-xs flex items-center justify-between gap-2">
-      <span class="font-bold text-slate-800 truncate">${escapeHtml(m.name)} ${m.uid === userProfile?.uid ? "(Bạn)" : ""}</span>
-      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.inCall ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-700"}">
+      <div class="min-w-0">
+        <span class="font-bold text-slate-800 truncate block">${escapeHtml(m.name)} ${m.memberKey === myForumKey ? "(Bạn)" : ""}</span>
+        <span class="text-[10px] font-semibold ${m.isHost ? "text-blue-700" : "text-slate-500"}">${m.isHost ? "Chủ phòng" : "Học sinh"}</span>
+      </div>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${m.inCall ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-700"}">
         ${m.inCall ? "Đang gọi" : "Chat"}
       </span>
     </div>`).join("");
@@ -776,28 +928,26 @@ async function startOrJoinCall() {
 }
 
 function initCallPeer() {
-  if (typeof Peer === "undefined" || !activeRoom || !userProfile) return;
+  if (typeof Peer === "undefined" || !activeRoom || !userProfile || !myForumKey) return;
   if (peer) peer.destroy();
-  peer = new Peer();
+  peer = new Peer({ config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
+  peer.on("error", () => {});
   peer.on("open", id => {
     myPeerId = id;
-    const mRef = ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myPeerId}`);
-    set(mRef, {
+    const d = buildForumMemberDoc();
+    update(ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myForumKey}`), {
       peerId: myPeerId,
-      uid: userProfile.uid,
-      name: userProfile.name,
-      role: userProfile.role,
       inCall: true,
-      joinedAt: Date.now()
+      lastSeenAt: d.lastSeenAt
     }).catch(() => {});
-    // CHỈ dọn node member của user khi mất kết nối — TUYỆT ĐỐI không chạm node phòng
-    onDisconnect(mRef).remove();
+    DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: d });
 
     peer.on("call", call => {
       call.answer(screenStream || localStream || undefined);
       call.on("stream", remStream => attachRemoteVideoTile(call.peer, remStream));
       peerCalls[call.peer] = call;
     });
+    recomputeForumRoomMembers();
   });
 }
 
@@ -923,8 +1073,11 @@ function leaveActiveCallOnly() {
     localStream.getTracks().forEach(t => t.stop());
     localStream = null;
   }
-  if (activeRoom && myPeerId) {
-    remove(ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myPeerId}`)).catch(() => {});
+  if (activeRoom && myForumKey) {
+    update(ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myForumKey}`), {
+      inCall: false, peerId: ""
+    }).catch(() => {});
+    DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: buildForumMemberDoc() });
   }
   if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
   Object.keys(peerCalls).forEach(k => { removeRemoteVideoTile(k); delete peerCalls[k]; });
@@ -935,6 +1088,7 @@ function leaveActiveCallOnly() {
   dom.toggleCamBtn.disabled = true;
   dom.startCallBtn.classList.remove("hidden");
   dom.leaveCallBtn.classList.add("hidden");
+  recomputeForumRoomMembers();
 }
 
 // ============================================================================
@@ -969,18 +1123,18 @@ dom.authForm.addEventListener("submit", e => {
   e.preventDefault();
   const name = dom.authNameInput.value.trim();
   const code = normalizeRoomCode(dom.authCodeInput.value);
-  const role = document.querySelector('input[name="forumRole"]:checked')?.value || "member";
   if (!name || !code) return;
-  userProfile = { uid: `u_${code}`, name, code, role };
+  userProfile = { uid: `u_${code}`, name, code };
   try { localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile)); } catch {}
   updateProfileUI();
   renderChannelsSidebar();
   renderPostsFeed();
   startGlobalRealtimeSync();
+  if (inviteRoomCode) joinForumRoomByCode(inviteRoomCode);
 });
 
 dom.switchProfileBtn.addEventListener("click", () => {
-  leaveActiveCallOnly();
+  leaveCurrentForumRoom(false);
   userProfile = null;
   try { localStorage.removeItem(USER_PROFILE_KEY); } catch {}
   updateProfileUI();
@@ -988,7 +1142,7 @@ dom.switchProfileBtn.addEventListener("click", () => {
 
 dom.modeTabForum.addEventListener("click", () => setModeTab("forum"));
 dom.modeTabRoom.addEventListener("click", () => {
-  if (!activeRoom) enterExistingRoom(channelsMap["CHUNG-LOPHOC"] || DEFAULT_CHANNELS["CHUNG-LOPHOC"]);
+  if (!activeRoom) joinForumRoomByCode("CHUNG-LOPHOC");
   else setModeTab("room");
 });
 
@@ -1070,12 +1224,17 @@ dom.roomChatForm.addEventListener("submit", e => {
 
 dom.copyActiveCodeBtn.addEventListener("click", () => {
   if (!activeRoom) return;
-  navigator.clipboard?.writeText(activeRoom.roomCode);
-  showToast(`Đã sao chép mã phòng: ${activeRoom.roomCode}`, "success");
+  const shareUrl = window.location.protocol.startsWith("http")
+    ? `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(activeRoom.roomCode)}`
+    : activeRoom.roomCode;
+  navigator.clipboard?.writeText(shareUrl);
+  showToast(window.location.protocol.startsWith("http") ? `Đã sao chép Link mời phòng (${activeRoom.roomCode})!` : `Đã sao chép mã phòng: ${activeRoom.roomCode}`, "success");
 });
 
+dom.leaveRoomBtn?.addEventListener("click", () => leaveCurrentForumRoom(false));
+
 dom.hostCloseRoomBtn.addEventListener("click", () => {
-  if (!activeRoom || userProfile?.role !== "host" || activeRoom.isDefault) return;
+  if (!activeRoom || !activeRoomIsHost || activeRoom.isDefault) return;
   activeRoom.isActive = false;
   activeRoom.status = "closed";
   channelsMap[activeRoom.roomCode] = activeRoom;
@@ -1086,9 +1245,9 @@ dom.hostCloseRoomBtn.addEventListener("click", () => {
   setDoc(doc(firestore, "forum_channels", activeRoom.roomCode), {
     isActive: false, status: "closed"
   }, { merge: true }).catch(() => {});
-  leaveActiveCallOnly();
-  showToast(`Đã đóng phòng ${activeRoom.roomCode}.`, "info");
-  setModeTab("forum");
+  const closedCode = activeRoom.roomCode;
+  leaveCurrentForumRoom(false);
+  showToast(`Đã đóng phòng ${closedCode}.`, "info");
   renderChannelsSidebar();
 });
 
@@ -1109,22 +1268,42 @@ dom.shareScreenBtn.addEventListener("click", startScreenShare);
 dom.stopScreenBtn.addEventListener("click", stopScreenShare);
 dom.recordCallBtn.addEventListener("click", toggleRecordCall);
 dom.leaveCallBtn.addEventListener("click", leaveActiveCallOnly);
+window.addEventListener("beforeunload", () => leaveCurrentForumRoom(true));
+window.addEventListener("pagehide", () => leaveCurrentForumRoom(true));
 
 if (DISCOVERY_CHANNEL) {
   DISCOVERY_CHANNEL.onmessage = e => {
-    if (e.data?.type === "CHANNEL_CREATED" && e.data.meta) {
-      channelsMap[normalizeRoomCode(e.data.meta.roomCode)] = e.data.meta;
+    const d = e.data || {};
+    if (d.type === "CHANNEL_CREATED" && d.meta) {
+      channelsMap[normalizeRoomCode(d.meta.roomCode)] = d.meta;
       saveChannelsCache();
       renderChannelsSidebar();
-    } else if (e.data?.type === "POST_UPDATED" && e.data.post) {
-      postsMap[e.data.post.id] = e.data.post;
+    } else if (d.type === "POST_UPDATED" && d.post) {
+      postsMap[d.post.id] = d.post;
       savePostsCache();
       renderPostsFeed();
+    } else if (d.type === "FORUM_MEMBER_PING" && activeRoom && d.roomCode === activeRoom.roomCode && myForumKey) {
+      DISCOVERY_CHANNEL.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: buildForumMemberDoc() });
+    } else if (d.type === "FORUM_MEMBER_UPSERT" && activeRoom && d.roomCode === activeRoom.roomCode && d.member?.memberKey && d.member.memberKey !== myForumKey) {
+      if (isForumMemberActive(d.member, d.member.memberKey)) {
+        bcForumMembers[d.member.memberKey] = d.member;
+        recomputeForumRoomMembers();
+      }
+    } else if (d.type === "FORUM_MEMBER_LEAVE" && activeRoom && d.roomCode === activeRoom.roomCode && d.memberKey) {
+      leftForumKeys[d.memberKey] = Math.max(leftForumKeys[d.memberKey] || 0, d.at || Date.now());
+      delete rtdbForumMembers[d.memberKey];
+      delete bcForumMembers[d.memberKey];
+      recomputeForumRoomMembers();
     }
   };
 }
 
 // Bootstrap
+const qsRoom = new URLSearchParams(window.location.search).get("room") || new URLSearchParams(window.location.search).get("ch");
+if (qsRoom) {
+  inviteRoomCode = normalizeRoomCode(qsRoom);
+  if (dom.joinRoomCodeInput) dom.joinRoomCodeInput.value = inviteRoomCode;
+}
 loadCachedStores();
 try {
   const saved = JSON.parse(localStorage.getItem(USER_PROFILE_KEY) || "null");
@@ -1133,4 +1312,7 @@ try {
 updateProfileUI();
 renderChannelsSidebar();
 renderPostsFeed();
-if (userProfile) startGlobalRealtimeSync();
+if (userProfile) {
+  startGlobalRealtimeSync();
+  if (inviteRoomCode) joinForumRoomByCode(inviteRoomCode);
+}

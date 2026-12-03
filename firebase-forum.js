@@ -217,7 +217,20 @@ const dom = {
   spotlightPane: document.getElementById("spotlightPane"),
   spotlightLabel: document.getElementById("spotlightLabel"),
   spotlightVideo: document.getElementById("spotlightVideo"),
+  spotlightImg: document.getElementById("spotlightImg"),
+  openBoardFloatBtn: document.getElementById("openBoardFloatBtn"),
   stopScreenBtn: document.getElementById("stopScreenBtn"),
+  forumSharePickerModal: document.getElementById("forumSharePickerModal"),
+  closeSharePickerBtn: document.getElementById("closeSharePickerBtn"),
+  optNativeShareBtn: document.getElementById("optNativeShareBtn"),
+  optBoardShareBtn: document.getElementById("optBoardShareBtn"),
+  optRearCamShareBtn: document.getElementById("optRearCamShareBtn"),
+  forumBoardModal: document.getElementById("forumBoardModal"),
+  forumBoardMinBtn: document.getElementById("forumBoardMinBtn"),
+  forumBoardStopBtn: document.getElementById("forumBoardStopBtn"),
+  forumBoardClearBtn: document.getElementById("forumBoardClearBtn"),
+  forumBoardImgInput: document.getElementById("forumBoardImgInput"),
+  forumBoardCanvas: document.getElementById("forumBoardCanvas"),
   callVideoGrid: document.getElementById("callVideoGrid"),
   localCallVideo: document.getElementById("localCallVideo"),
   localCallFallback: document.getElementById("localCallFallback"),
@@ -261,10 +274,172 @@ let callTimerId = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 const peerCalls = {};
+let screenCalls = {};
+let screenRelayTimer = null;
+let activeRemoteScreen = null;
+let remoteScreenStream = null;
+let incomingScreenCall = null;
+let boardPresenterActive = false;
+let localScreenMeta = null;
+let dismissedScreenAt = 0;
 let boundMessagesRef = null;
 let boundMembersRef = null;
+let boundScreenRef = null;
+let boundScreenFrameRef = null;
 let boundPostsRef = null;
 let boundChannelsRef = null;
+
+function isMobileViewportOrTouch() {
+  return Boolean(
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
+    (window.matchMedia && window.matchMedia("(max-width: 768px)").matches && ("ontouchstart" in window || navigator.maxTouchPoints > 0))
+  );
+}
+
+async function captureDisplayMediaSafe() {
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+    return { stream: null, unsupported: true };
+  }
+  const mobile = isMobileViewportOrTouch();
+  const attempts = mobile
+    ? [{ video: true, audio: false }]
+    : [{ video: { frameRate: { ideal: 24, max: 30 } }, audio: true }, { video: true, audio: false }];
+  let lastErr = null;
+  for (const c of attempts) {
+    try {
+      const s = await navigator.mediaDevices.getDisplayMedia(c);
+      if (s) return { stream: s, unsupported: false };
+    } catch (e) {
+      lastErr = e;
+      if (e?.name === "NotAllowedError" || e?.name === "AbortError") {
+        return { stream: null, unsupported: false, canceled: true };
+      }
+    }
+  }
+  return { stream: null, unsupported: lastErr?.name === "NotSupportedError" || lastErr?.name === "TypeError" || mobile, canceled: false };
+}
+
+async function captureRearCameraStream() {
+  if (!navigator.mediaDevices?.getUserMedia) return null;
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15 } },
+      audio: false
+    });
+  } catch {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 } }, audio: false });
+    } catch { return null; }
+  }
+}
+
+let relayCanvasEl = null;
+function captureFrameJpeg(srcEl, maxW = 720, quality = 0.54) {
+  try {
+    if (!srcEl) return "";
+    const wSrc = srcEl.videoWidth || srcEl.width || 0;
+    const hSrc = srcEl.videoHeight || srcEl.height || 0;
+    if (!wSrc || !hSrc) return "";
+    const scale = Math.min(1, maxW / wSrc);
+    const w = Math.max(160, Math.round(wSrc * scale));
+    const h = Math.max(90, Math.round(hSrc * scale));
+    if (!relayCanvasEl) relayCanvasEl = document.createElement("canvas");
+    if (relayCanvasEl.width !== w || relayCanvasEl.height !== h) {
+      relayCanvasEl.width = w;
+      relayCanvasEl.height = h;
+    }
+    const ctx = relayCanvasEl.getContext("2d");
+    ctx.drawImage(srcEl, 0, 0, w, h);
+    return relayCanvasEl.toDataURL("image/jpeg", quality);
+  } catch { return ""; }
+}
+
+const ForumBoardPresenter = (() => {
+  let bound = false, drawing = false, color = "#0f172a", lastX = 0, lastY = 0, onStopCb = null, canvasStream = null;
+  function clearCanvas() {
+    const cv = dom.forumBoardCanvas;
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 18px sans-serif";
+    ctx.fillText("Bảng Trình Chiếu: Vẽ trực tiếp hoặc bấm 'Tải ảnh / Slide từ máy'", 32, 42);
+  }
+  function drawFromPointer(e) {
+    const cv = dom.forumBoardCanvas;
+    if (!cv || !drawing) return;
+    const rect = cv.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (cv.width / Math.max(1, rect.width));
+    const y = (e.clientY - rect.top) * (cv.height / Math.max(1, rect.height));
+    const ctx = cv.getContext("2d");
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    lastX = x; lastY = y;
+  }
+  function initOnce() {
+    if (bound || !dom.forumBoardCanvas) return;
+    bound = true;
+    const cv = dom.forumBoardCanvas;
+    cv.addEventListener("pointerdown", e => {
+      drawing = true;
+      const rect = cv.getBoundingClientRect();
+      lastX = (e.clientX - rect.left) * (cv.width / Math.max(1, rect.width));
+      lastY = (e.clientY - rect.top) * (cv.height / Math.max(1, rect.height));
+      cv.setPointerCapture?.(e.pointerId);
+    });
+    cv.addEventListener("pointermove", drawFromPointer);
+    ["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, () => { drawing = false; }));
+    dom.forumBoardImgInput?.addEventListener("change", e => {
+      const f = e.target?.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const ctx = cv.getContext("2d");
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, cv.width, cv.height);
+          const ratio = Math.min(cv.width / img.width, cv.height / img.height);
+          const dw = img.width * ratio, dh = img.height * ratio;
+          ctx.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+      e.target.value = "";
+    });
+    dom.forumBoardClearBtn?.addEventListener("click", clearCanvas);
+    dom.forumBoardMinBtn?.addEventListener("click", hideOverlay);
+    dom.forumBoardStopBtn?.addEventListener("click", stopAndClose);
+    document.querySelectorAll("[data-board-color]").forEach(btn => {
+      btn.addEventListener("click", () => { color = btn.getAttribute("data-board-color") || "#0f172a"; });
+    });
+  }
+  function start(onStop) {
+    initOnce();
+    clearCanvas();
+    onStopCb = onStop || null;
+    dom.forumBoardModal?.classList.remove("hidden");
+    const cv = dom.forumBoardCanvas;
+    canvasStream = cv?.captureStream ? cv.captureStream(15) : null;
+    return canvasStream;
+  }
+  function showOverlay() { dom.forumBoardModal?.classList.remove("hidden"); }
+  function hideOverlay() { dom.forumBoardModal?.classList.add("hidden"); }
+  function stopAndClose() {
+    hideOverlay();
+    if (canvasStream) { canvasStream.getTracks().forEach(t => t.stop()); canvasStream = null; }
+    if (typeof onStopCb === "function") { const cb = onStopCb; onStopCb = null; cb(); }
+  }
+  return { start, showOverlay, hideOverlay, stopAndClose };
+})();
 
 function showToast(msg, kind = "info") {
   const colors = {
@@ -672,8 +847,12 @@ async function joinForumRoomByCode(rawCodeInput) {
 function unbindRoomListeners() {
   clearInterval(forumHeartbeatTimer);
   clearInterval(forumSweepTimer);
+  clearInterval(screenRelayTimer);
+  screenRelayTimer = null;
   if (boundMessagesRef) { off(boundMessagesRef); boundMessagesRef = null; }
   if (boundMembersRef) { off(boundMembersRef); boundMembersRef = null; }
+  if (boundScreenRef) { off(boundScreenRef); boundScreenRef = null; }
+  if (boundScreenFrameRef) { off(boundScreenFrameRef); boundScreenFrameRef = null; }
 }
 
 function isForumMemberActive(m, key) {
@@ -704,13 +883,66 @@ function removeForumMemberImmediately(roomCode, fKey, isUnload = false) {
   const at = Date.now();
   DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_LEAVE", roomCode, memberKey: fKey, at });
   remove(ref(rtdb, `forum_channels/${roomCode}/members/${fKey}`)).catch(() => {});
+  if (screenStream) {
+    remove(ref(rtdb, `forum_channels/${roomCode}/screenShare`)).catch(() => {});
+    remove(ref(rtdb, `forum_channels/${roomCode}/screenFrame`)).catch(() => {});
+  }
   if (isUnload && typeof fetch === "function") {
     try {
       fetch(`${RTDB_REST_BASE}/forum_channels/${encodeURIComponent(roomCode)}/members/${encodeURIComponent(fKey)}.json`, {
         method: "DELETE", keepalive: true
       }).catch(() => {});
+      if (screenStream) {
+        fetch(`${RTDB_REST_BASE}/forum_channels/${encodeURIComponent(roomCode)}/screenShare.json`, { method: "DELETE", keepalive: true }).catch(() => {});
+        fetch(`${RTDB_REST_BASE}/forum_channels/${encodeURIComponent(roomCode)}/screenFrame.json`, { method: "DELETE", keepalive: true }).catch(() => {});
+      }
     } catch {}
   }
+}
+
+function applyForumRemoteScreenMeta(info) {
+  if (!info || !info.active) {
+    activeRemoteScreen = null;
+    remoteScreenStream = null;
+    if (!screenStream) {
+      if (dom.spotlightVideo) dom.spotlightVideo.srcObject = null;
+      if (dom.spotlightImg) { dom.spotlightImg.removeAttribute("src"); dom.spotlightImg.classList.add("hidden"); }
+      dom.openBoardFloatBtn?.classList.add("hidden");
+      dom.spotlightPane?.classList.add("hidden");
+      dom.spotlightPane?.classList.remove("flex");
+      dom.forumStageWrap?.classList.remove("mode-spotlight");
+      dom.forumStageWrap?.classList.add("mode-grid");
+    }
+    return;
+  }
+  if (info.senderKey === myForumKey || screenStream) return;
+  activeRemoteScreen = info;
+  if (dismissedScreenAt && info.startedAt && dismissedScreenAt === info.startedAt) return;
+  const modeTxt = info.mode === "board" ? " (Bảng vẽ / Ảnh)" : info.mode === "rear-cam" ? " (Camera sau)" : "";
+  dom.spotlightLabel.textContent = `${info.name || "Thành viên"} đang trình chiếu${modeTxt}`;
+  dom.openBoardFloatBtn?.classList.add("hidden");
+  dom.spotlightPane?.classList.remove("hidden");
+  dom.spotlightPane?.classList.add("flex");
+  dom.forumStageWrap?.classList.remove("mode-grid");
+  dom.forumStageWrap?.classList.add("mode-spotlight");
+}
+
+function applyForumRemoteScreenFrame(frameObj) {
+  if (!frameObj || !frameObj.dataUrl || frameObj.senderKey === myForumKey || screenStream) return;
+  if (dismissedScreenAt && activeRemoteScreen?.startedAt && dismissedScreenAt === activeRemoteScreen.startedAt) return;
+  const hasLiveWebRtc = Boolean(remoteScreenStream && remoteScreenStream.getVideoTracks().some(t => t.readyState === "live"));
+  if (hasLiveWebRtc) return;
+  if (dom.spotlightImg) {
+    dom.spotlightImg.src = frameObj.dataUrl;
+    dom.spotlightImg.classList.remove("hidden");
+  }
+  dom.spotlightVideo?.classList.add("hidden");
+  dom.spotlightLabel.textContent = `${frameObj.name || activeRemoteScreen?.name || "Thành viên"} đang chia sẻ màn hình`;
+  dom.openBoardFloatBtn?.classList.add("hidden");
+  dom.spotlightPane?.classList.remove("hidden");
+  dom.spotlightPane?.classList.add("flex");
+  dom.forumStageWrap?.classList.remove("mode-grid");
+  dom.forumStageWrap?.classList.add("mode-spotlight");
 }
 
 function recomputeForumRoomMembers() {
@@ -738,11 +970,31 @@ function recomputeForumRoomMembers() {
     });
     list.forEach(m => {
       if (m.peerId && m.peerId !== myPeerId && m.inCall && !peerCalls[m.peerId]) {
-        const call = peer.call(m.peerId, screenStream || localStream);
-        if (call) {
-          call.on("stream", remStream => attachRemoteVideoTile(m.peerId, remStream, m.name));
-          peerCalls[m.peerId] = call;
-        }
+        try {
+          const call = peer.call(m.peerId, localStream, { metadata: { kind: "camera", memberKey: myForumKey, name: userProfile?.name || "Thành viên" } });
+          if (call) {
+            call.on("stream", remStream => attachRemoteVideoTile(m.peerId, remStream, m.name));
+            peerCalls[m.peerId] = call;
+          }
+        } catch {}
+      }
+    });
+  }
+
+  const activeKeys = new Set(list.map(m => m.memberKey));
+  Object.keys(screenCalls).forEach(fk => {
+    if (!activeKeys.has(fk) || !screenStream) {
+      try { screenCalls[fk]?.close?.(); } catch {}
+      delete screenCalls[fk];
+    }
+  });
+  if (screenStream && peer && myPeerId) {
+    list.forEach(m => {
+      if (m.peerId && m.peerId !== myPeerId && !screenCalls[m.memberKey]) {
+        try {
+          const sc = peer.call(m.peerId, screenStream, { metadata: { kind: "screen", memberKey: myForumKey, name: userProfile?.name || "Thành viên" } });
+          if (sc) screenCalls[m.memberKey] = sc;
+        } catch {}
       }
     });
   }
@@ -754,6 +1006,13 @@ function enterExistingRoom(meta) {
   }
   leaveActiveCallOnly();
   unbindRoomListeners();
+  if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
+  Object.values(screenCalls).forEach(c => { try { c?.close?.(); } catch {} });
+  screenCalls = {};
+  if (incomingScreenCall) { try { incomingScreenCall.close(); } catch {} incomingScreenCall = null; }
+  activeRemoteScreen = null;
+  remoteScreenStream = null;
+  dismissedScreenAt = 0;
 
   activeRoomIsHost = Boolean(meta?._asHost === true);
   activeRoom = { ...meta, roomCode: normalizeRoomCode(meta.roomCode || meta.code) };
@@ -801,6 +1060,13 @@ function enterExistingRoom(meta) {
     recomputeForumRoomMembers();
   });
 
+  boundScreenRef = ref(rtdb, `forum_channels/${activeRoom.roomCode}/screenShare`);
+  onValue(boundScreenRef, snap => applyForumRemoteScreenMeta(snap.val()));
+  boundScreenFrameRef = ref(rtdb, `forum_channels/${activeRoom.roomCode}/screenFrame`);
+  onValue(boundScreenFrameRef, snap => applyForumRemoteScreenFrame(snap.val()));
+
+  initCallPeer();
+
   DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: initDoc });
   DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_PING", roomCode: activeRoom.roomCode });
 
@@ -819,7 +1085,15 @@ function leaveCurrentForumRoom(isUnload = false) {
   unbindRoomListeners();
   removeForumMemberImmediately(chCode, fk, Boolean(isUnload));
   if (isUnload) return;
+  stopScreenShare();
+  ForumBoardPresenter.hideOverlay();
+  dom.forumSharePickerModal?.classList.add("hidden");
   leaveActiveCallOnly();
+  if (incomingScreenCall) { try { incomingScreenCall.close(); } catch {} incomingScreenCall = null; }
+  activeRemoteScreen = null;
+  remoteScreenStream = null;
+  dismissedScreenAt = 0;
+  if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
   activeRoom = null;
   activeRoomIsHost = false;
   myForumKey = "";
@@ -929,7 +1203,17 @@ async function startOrJoinCall() {
 
 function initCallPeer() {
   if (typeof Peer === "undefined" || !activeRoom || !userProfile || !myForumKey) return;
-  if (peer) peer.destroy();
+  if (peer && !peer.destroyed) {
+    const d = buildForumMemberDoc();
+    update(ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myForumKey}`), {
+      peerId: myPeerId || "",
+      inCall: Boolean(localStream),
+      lastSeenAt: d.lastSeenAt
+    }).catch(() => {});
+    DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: d });
+    recomputeForumRoomMembers();
+    return;
+  }
   peer = new Peer({ config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
   peer.on("error", () => {});
   peer.on("open", id => {
@@ -937,14 +1221,38 @@ function initCallPeer() {
     const d = buildForumMemberDoc();
     update(ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myForumKey}`), {
       peerId: myPeerId,
-      inCall: true,
+      inCall: Boolean(localStream),
       lastSeenAt: d.lastSeenAt
     }).catch(() => {});
     DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: d });
 
     peer.on("call", call => {
-      call.answer(screenStream || localStream || undefined);
-      call.on("stream", remStream => attachRemoteVideoTile(call.peer, remStream));
+      if (call.metadata?.kind === "screen") {
+        call.answer(undefined);
+        incomingScreenCall = call;
+        call.on("stream", rs => {
+          remoteScreenStream = rs;
+          if (!screenStream) {
+            dom.spotlightVideo.muted = false;
+            dom.spotlightVideo.srcObject = rs;
+            dom.spotlightVideo.classList.remove("hidden");
+            dom.spotlightImg?.classList.add("hidden");
+            dom.spotlightLabel.textContent = `${call.metadata?.name || activeRemoteScreen?.name || "Thành viên"} đang chia sẻ màn hình`;
+            dom.openBoardFloatBtn?.classList.add("hidden");
+            dom.spotlightPane.classList.remove("hidden");
+            dom.spotlightPane.classList.add("flex");
+            dom.forumStageWrap.classList.remove("mode-grid");
+            dom.forumStageWrap.classList.add("mode-spotlight");
+          }
+        });
+        call.on("close", () => {
+          if (incomingScreenCall === call) incomingScreenCall = null;
+          remoteScreenStream = null;
+        });
+        return;
+      }
+      call.answer(localStream || undefined);
+      call.on("stream", remStream => attachRemoteVideoTile(call.peer, remStream, call.metadata?.name || "Thành viên"));
       peerCalls[call.peer] = call;
     });
     recomputeForumRoomMembers();
@@ -976,50 +1284,136 @@ function syncVideoGridCols() {
   dom.callVideoGrid.setAttribute("data-cols", cnt <= 1 ? "1" : cnt <= 4 ? "2" : "3");
 }
 
+function closeSharePicker() {
+  dom.forumSharePickerModal?.classList.add("hidden");
+}
+
+function broadcastForumScreen(stream, mode) {
+  if (!stream || !activeRoom) return;
+  if (screenStream) stopScreenShare();
+  initCallPeer();
+  screenStream = stream;
+  boardPresenterActive = (mode === "board");
+  dismissedScreenAt = 0;
+
+  const modeTxt = mode === "board" ? " (Bảng vẽ / Ảnh)" : mode === "rear-cam" ? " (Camera sau)" : "";
+  dom.spotlightLabel.textContent = `${userProfile?.name || "Bạn"} đang trình chiếu${modeTxt}`;
+  dom.openBoardFloatBtn?.classList.toggle("hidden", mode !== "board");
+  dom.spotlightImg?.classList.add("hidden");
+  dom.spotlightVideo.muted = true;
+  dom.spotlightVideo.classList.remove("hidden");
+  dom.spotlightVideo.srcObject = screenStream;
+  dom.spotlightPane.classList.remove("hidden");
+  dom.spotlightPane.classList.add("flex");
+  dom.forumStageWrap.classList.remove("mode-grid");
+  dom.forumStageWrap.classList.add("mode-spotlight");
+
+  const screenTrack = screenStream.getVideoTracks()[0];
+  if (screenTrack) screenTrack.onended = () => stopScreenShare();
+
+  recomputeForumRoomMembers();
+
+  const startedAt = Date.now();
+  localScreenMeta = { active: true, senderKey: myForumKey, name: userProfile?.name || "Thành viên", mode, startedAt };
+  const sRef = ref(rtdb, `forum_channels/${activeRoom.roomCode}/screenShare`);
+  set(sRef, localScreenMeta).catch(() => {});
+  onDisconnect(sRef).remove();
+  onDisconnect(ref(rtdb, `forum_channels/${activeRoom.roomCode}/screenFrame`)).remove();
+  DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_SCREEN_STATE", roomCode: activeRoom.roomCode, senderKey: myForumKey, info: localScreenMeta });
+
+  const pushFrame = () => {
+    if (!screenStream || !activeRoom) return;
+    const srcEl = mode === "board" ? dom.forumBoardCanvas : dom.spotlightVideo;
+    const dataUrl = captureFrameJpeg(srcEl, 720, 0.54);
+    if (!dataUrl) return;
+    const frame = { senderKey: myForumKey, name: userProfile?.name || "Thành viên", dataUrl, ts: Date.now() };
+    set(ref(rtdb, `forum_channels/${activeRoom.roomCode}/screenFrame`), frame).catch(() => {});
+    DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_SCREEN_FRAME", roomCode: activeRoom.roomCode, frame });
+  };
+  setTimeout(pushFrame, 350);
+  clearInterval(screenRelayTimer);
+  screenRelayTimer = setInterval(pushFrame, 900);
+  showToast("Mọi người trong phòng đang thấy màn hình trình chiếu của bạn!", "success");
+}
+
 async function startScreenShare() {
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    showToast("Trình duyệt không hỗ trợ chia sẻ màn hình (getDisplayMedia).", "error");
+  if (!activeRoom || !userProfile) return;
+  if (screenStream) { stopScreenShare(); return; }
+  if (isMobileViewportOrTouch() || !navigator.mediaDevices?.getDisplayMedia) {
+    dom.forumSharePickerModal?.classList.remove("hidden");
     return;
   }
-  try {
-    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-    dom.spotlightLabel.textContent = `${userProfile?.name || "Bạn"} đang chia sẻ màn hình`;
-    dom.spotlightVideo.srcObject = screenStream;
-    dom.spotlightPane.classList.remove("hidden");
-    dom.spotlightPane.classList.add("flex");
-    dom.forumStageWrap.classList.remove("mode-grid");
-    dom.forumStageWrap.classList.add("mode-spotlight");
+  await startNativeScreenShare();
+}
 
-    const screenTrack = screenStream.getVideoTracks()[0];
-    if (screenTrack) {
-      Object.values(peerCalls).forEach(call => {
-        const sender = call.peerConnection?.getSenders().find(s => s.track && s.track.kind === "video");
-        if (sender) sender.replaceTrack(screenTrack);
-      });
-      screenTrack.onended = () => stopScreenShare();
-    }
-    showToast("Đã bật chế độ Chia sẻ màn hình Spotlight!", "success");
-  } catch {
-    showToast("Đã hủy chọn màn hình chia sẻ.", "info");
+async function startNativeScreenShare() {
+  closeSharePicker();
+  const res = await captureDisplayMediaSafe();
+  if (res.unsupported) {
+    showToast("Trình duyệt di động không hỗ trợ quay trực tiếp màn hình — mở Bảng Vẽ & Ảnh thay thế!", "warning");
+    openBoardPresenter();
+    return;
   }
+  if (res.canceled || !res.stream) {
+    showToast("Đã hủy chọn màn hình chia sẻ.", "info");
+    return;
+  }
+  broadcastForumScreen(res.stream, "screen");
+}
+
+function openBoardPresenter() {
+  closeSharePicker();
+  const stream = ForumBoardPresenter.start(() => {
+    boardPresenterActive = false;
+    stopScreenShare();
+  });
+  if (!stream) {
+    showToast("Trình duyệt không hỗ trợ tạo luồng Bảng vẽ trực tiếp.", "warning");
+    return;
+  }
+  broadcastForumScreen(stream, "board");
+}
+
+async function startRearCameraShare() {
+  closeSharePicker();
+  const stream = await captureRearCameraStream();
+  if (!stream) {
+    showToast("Không mở được Camera sau (kiểm tra quyền Camera hoặc dùng Bảng trắng / Ảnh).", "warning");
+    return;
+  }
+  broadcastForumScreen(stream, "rear-cam");
 }
 
 function stopScreenShare() {
+  const wasSharing = Boolean(screenStream);
+  clearInterval(screenRelayTimer);
+  screenRelayTimer = null;
+  localScreenMeta = null;
+  if (boardPresenterActive) {
+    boardPresenterActive = false;
+    ForumBoardPresenter.hideOverlay();
+  }
+  Object.values(screenCalls).forEach(c => { try { c?.close?.(); } catch {} });
+  screenCalls = {};
   if (screenStream) {
     screenStream.getTracks().forEach(t => t.stop());
     screenStream = null;
   }
-  dom.spotlightPane.classList.add("hidden");
-  dom.spotlightPane.classList.remove("flex");
-  dom.forumStageWrap.classList.remove("mode-spotlight");
-  dom.forumStageWrap.classList.add("mode-grid");
-
-  const camTrack = localStream?.getVideoTracks()?.[0];
-  if (camTrack) {
-    Object.values(peerCalls).forEach(call => {
-      const sender = call.peerConnection?.getSenders().find(s => s.track && s.track.kind === "video");
-      if (sender) sender.replaceTrack(camTrack);
-    });
+  if (wasSharing && activeRoom) {
+    remove(ref(rtdb, `forum_channels/${activeRoom.roomCode}/screenShare`)).catch(() => {});
+    remove(ref(rtdb, `forum_channels/${activeRoom.roomCode}/screenFrame`)).catch(() => {});
+    DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_SCREEN_STATE", roomCode: activeRoom.roomCode, senderKey: myForumKey, info: null });
+  } else if (!wasSharing && activeRemoteScreen) {
+    dismissedScreenAt = activeRemoteScreen.startedAt || Date.now();
+  }
+  if (!screenStream) {
+    if (dom.spotlightVideo) dom.spotlightVideo.srcObject = null;
+    if (dom.spotlightImg) { dom.spotlightImg.removeAttribute("src"); dom.spotlightImg.classList.add("hidden"); }
+    dom.openBoardFloatBtn?.classList.add("hidden");
+    dom.spotlightPane.classList.add("hidden");
+    dom.spotlightPane.classList.remove("flex");
+    dom.forumStageWrap.classList.remove("mode-spotlight");
+    dom.forumStageWrap.classList.add("mode-grid");
   }
 }
 
@@ -1063,7 +1457,6 @@ function toggleRecordCall() {
 }
 
 function leaveActiveCallOnly() {
-  stopScreenShare();
   if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
   clearInterval(callTimerId);
   callStartedAt = 0;
@@ -1075,12 +1468,11 @@ function leaveActiveCallOnly() {
   }
   if (activeRoom && myForumKey) {
     update(ref(rtdb, `forum_channels/${activeRoom.roomCode}/members/${myForumKey}`), {
-      inCall: false, peerId: ""
+      inCall: false, peerId: myPeerId || ""
     }).catch(() => {});
     DISCOVERY_CHANNEL?.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: buildForumMemberDoc() });
   }
-  if (peer) { peer.destroy(); peer = null; myPeerId = ""; }
-  Object.keys(peerCalls).forEach(k => { removeRemoteVideoTile(k); delete peerCalls[k]; });
+  Object.keys(peerCalls).forEach(k => { try { peerCalls[k]?.close?.(); } catch {} removeRemoteVideoTile(k); delete peerCalls[k]; });
 
   dom.localCallVideo.srcObject = null;
   dom.localCallFallback.classList.remove("hidden");
@@ -1266,6 +1658,11 @@ dom.toggleCamBtn.addEventListener("click", () => {
 });
 dom.shareScreenBtn.addEventListener("click", startScreenShare);
 dom.stopScreenBtn.addEventListener("click", stopScreenShare);
+dom.openBoardFloatBtn?.addEventListener("click", () => { if (boardPresenterActive) ForumBoardPresenter.showOverlay(); });
+dom.closeSharePickerBtn?.addEventListener("click", closeSharePicker);
+dom.optNativeShareBtn?.addEventListener("click", startNativeScreenShare);
+dom.optBoardShareBtn?.addEventListener("click", openBoardPresenter);
+dom.optRearCamShareBtn?.addEventListener("click", startRearCameraShare);
 dom.recordCallBtn.addEventListener("click", toggleRecordCall);
 dom.leaveCallBtn.addEventListener("click", leaveActiveCallOnly);
 window.addEventListener("beforeunload", () => leaveCurrentForumRoom(true));
@@ -1284,6 +1681,9 @@ if (DISCOVERY_CHANNEL) {
       renderPostsFeed();
     } else if (d.type === "FORUM_MEMBER_PING" && activeRoom && d.roomCode === activeRoom.roomCode && myForumKey) {
       DISCOVERY_CHANNEL.postMessage({ type: "FORUM_MEMBER_UPSERT", roomCode: activeRoom.roomCode, member: buildForumMemberDoc() });
+      if (screenStream && localScreenMeta) {
+        DISCOVERY_CHANNEL.postMessage({ type: "FORUM_SCREEN_STATE", roomCode: activeRoom.roomCode, senderKey: myForumKey, info: localScreenMeta });
+      }
     } else if (d.type === "FORUM_MEMBER_UPSERT" && activeRoom && d.roomCode === activeRoom.roomCode && d.member?.memberKey && d.member.memberKey !== myForumKey) {
       if (isForumMemberActive(d.member, d.member.memberKey)) {
         bcForumMembers[d.member.memberKey] = d.member;
@@ -1294,6 +1694,10 @@ if (DISCOVERY_CHANNEL) {
       delete rtdbForumMembers[d.memberKey];
       delete bcForumMembers[d.memberKey];
       recomputeForumRoomMembers();
+    } else if (d.type === "FORUM_SCREEN_STATE" && activeRoom && d.roomCode === activeRoom.roomCode && d.senderKey !== myForumKey) {
+      applyForumRemoteScreenMeta(d.info);
+    } else if (d.type === "FORUM_SCREEN_FRAME" && activeRoom && d.roomCode === activeRoom.roomCode && d.frame?.senderKey !== myForumKey) {
+      applyForumRemoteScreenFrame(d.frame);
     }
   };
 }

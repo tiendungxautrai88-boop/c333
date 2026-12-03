@@ -300,11 +300,15 @@
           <!-- Khu vực Video & Chia sẻ màn hình -->
           <div id="forumStageWrap" class="forum-stage-wrap mode-grid">
             <div id="spotlightPane" class="hidden flex-col bg-black rounded-2xl overflow-hidden min-h-[260px]">
-              <div class="bg-slate-900 px-4 py-2 flex items-center justify-between text-xs font-bold">
+              <div class="bg-slate-900 px-4 py-2 flex items-center justify-between gap-2 text-xs font-bold">
                 <span id="spotlightLabel" class="text-sky-400">Đang chia sẻ màn hình</span>
-                <button id="stopScreenBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Dừng chia sẻ</button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="openBoardFloatBtn" type="button" class="hidden px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold">Mở Bảng Vẽ / Ảnh</button>
+                  <button id="stopScreenBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Dừng / Ẩn</button>
+                </div>
               </div>
               <video id="spotlightVideo" autoplay playsinline class="w-full max-h-[52vh] object-contain bg-black"></video>
+              <img id="spotlightImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Màn hình đang chia sẻ" class="hidden w-full max-h-[52vh] object-contain bg-black" />
             </div>
 
             <div id="callVideoGrid" class="forum-video-grid" data-cols="1">
@@ -368,6 +372,58 @@
       </div>
     </section>
   </main>
+
+  <div id="forumSharePickerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div class="bg-slate-900 text-white border border-slate-700 rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold">Chọn Cách Chia Sẻ Màn Hình</h3>
+        <button id="closeSharePickerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Đóng</button>
+      </div>
+      <div class="space-y-2.5">
+        <button id="optNativeShareBtn" type="button" class="w-full p-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-left space-y-0.5">
+          <div class="font-extrabold text-sm">1. Chia sẻ Toàn màn hình thiết bị</div>
+          <div class="text-[11px] text-blue-100">Hỗ trợ máy tính &amp; Android Chrome/Edge.</div>
+        </button>
+        <button id="optBoardShareBtn" type="button" class="w-full p-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-left space-y-0.5">
+          <div class="font-extrabold text-sm">2. Bảng Vẽ &amp; Chiếu Ảnh (iPhone / Android)</div>
+          <div class="text-[11px] text-emerald-100">Chọn ảnh bài tập trên điện thoại hoặc viết tay trực tiếp cho cả phòng xem.</div>
+        </button>
+        <button id="optRearCamShareBtn" type="button" class="w-full p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-left space-y-0.5">
+          <div class="font-extrabold text-sm">3. Chiếu Camera Sau (Quay vở / Đề bài)</div>
+          <div class="text-[11px] text-slate-300">Phát hình ảnh từ camera sau điện thoại lên màn hình lớn.</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="forumBoardModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5">
+    <div class="bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 sm:p-5 max-w-4xl w-full shadow-2xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-sky-400">Bảng Trình Chiếu &amp; Chia Sẻ Ảnh (iPhone / Android / PC)</h3>
+          <p class="text-[11px] text-slate-300">Tải ảnh bài làm hoặc vẽ trực tiếp để mọi thành viên cùng thấy.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="forumBoardMinBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">Thu gọn (Vẫn phát)</button>
+          <button id="forumBoardStopBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold">Dừng chia sẻ</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 font-bold cursor-pointer">
+          Tải ảnh / Slide từ máy
+          <input id="forumBoardImgInput" type="file" accept="image/*" class="hidden" />
+        </label>
+        <button type="button" data-board-color="#0f172a" class="w-7 h-7 rounded-full bg-slate-900 border-2 border-white" title="Bút Đen"></button>
+        <button type="button" data-board-color="#dc2626" class="w-7 h-7 rounded-full bg-red-600 border-2 border-slate-500" title="Bút Đỏ"></button>
+        <button type="button" data-board-color="#2563eb" class="w-7 h-7 rounded-full bg-blue-600 border-2 border-slate-500" title="Bút Xanh"></button>
+        <button type="button" data-board-color="#16a34a" class="w-7 h-7 rounded-full bg-emerald-600 border-2 border-slate-500" title="Bút Xanh lá"></button>
+        <button id="forumBoardClearBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold">Xóa bảng</button>
+      </div>
+      <div class="bg-white rounded-xl overflow-hidden border border-slate-700">
+        <canvas id="forumBoardCanvas" width="960" height="540" class="w-full h-auto block cursor-crosshair" style="touch-action: none;"></canvas>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="./firebase-forum.js"></script>
 </body>

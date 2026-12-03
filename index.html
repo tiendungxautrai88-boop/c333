@@ -251,9 +251,8 @@
     }
     .meet-sub-panel {
       background: var(--m-bg);
-      border: 1px solid var(--m-border);
-      border-radius: 12px;
-      padding: 12px 14px;
+      border-radius: 10px;
+      padding: 10px 12px;
     }
     .meet-sidebar-panel {
       background: var(--m-card);
@@ -697,7 +696,7 @@
               </div>
             </div>
 
-            <div id="bulkParsePreviewStatus" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+            <div id="bulkParsePreviewStatus" class="pt-2.5 border-t border-slate-100 text-xs font-semibold text-slate-700">
               Đã nhận diện được <strong>0 câu hỏi hợp lệ</strong> (0 Trắc nghiệm, 0 Đúng/Sai, 0 Trả lời ngắn). Dán đề ở trên để kiểm tra trước khi Mở Phòng Thi.
             </div>
 
@@ -784,7 +783,7 @@
               </button>
             </div>
 
-            <div class="lg:col-span-5 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+            <div class="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-slate-200 pt-4 lg:pt-0 lg:pl-5 flex flex-col justify-between gap-3">
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-extrabold text-slate-900">Danh sách câu đã soạn (<span id="manualDraftCount">0</span>)</span>
@@ -911,7 +910,7 @@
           <textarea id="learnQuickTf" rows="4" oninput="ExamManager.updateLearnBulkPreview()" placeholder="Phần II: Đúng / Sai&#10;Câu 2: ...&#10;*a) ...&#10;b) ...&#10;Đáp án: Đ-S" class="w-full p-2.5 rounded-xl border border-sky-200 bg-sky-50/30 font-mono text-xs"></textarea>
           <textarea id="learnQuickShort" rows="4" oninput="ExamManager.updateLearnBulkPreview()" placeholder="Phần III: Trả lời ngắn&#10;Câu 3: Tính 2x=10 => x=?&#10;Đáp án: 5; 5.0" class="w-full p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/30 font-mono text-xs"></textarea>
         </div>
-        <div id="learnBulkParsePreviewStatus" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+        <div id="learnBulkParsePreviewStatus" class="pt-2.5 border-t border-slate-100 text-xs font-semibold text-slate-700">
           Đã nhận diện được <strong>0 câu hỏi hợp lệ</strong> (0 Trắc nghiệm, 0 Đúng/Sai, 0 Trả lời ngắn).
         </div>
         <button type="button" onclick="LearningWorkspace.submitQuickPanel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">

@@ -178,7 +178,6 @@ let state = {
   objectDetector: null,
   faceDetector: null,
   noFaceSince: 0,
-  badHeadPoseFrames: 0,
   lastViolationAt: 0
 };
 
@@ -819,7 +818,7 @@ function verifyCameraTrackIntegrity() {
 }
 
 // ============================================================================
-// MEDIAPIPE CAMERA PROCTORING (TỐI ƯU 650ms/LẦN + KIỂM TRA GÓC QUAY ĐẦU)
+// MEDIAPIPE CAMERA PROCTORING (TỐI ƯU 650ms/LẦN — BỎ QUA LỖI QUAY ĐẦU)
 // ============================================================================
 async function loadMediaPipeVision() {
   try {
@@ -969,30 +968,6 @@ function runProctorInferenceTick() {
     }
 
     state.noFaceSince = 0;
-
-    // Kiểm tra góc quay đầu trái/phải > 35 độ và cúi gằm nhìn xuống liên tục bằng 6 keypoints BlazeFace
-    if (faceDetections[0]?.keypoints?.length >= 4) {
-      const [rightEye, leftEye, nose, mouth] = faceDetections[0].keypoints;
-      const eyeDx = Math.abs(leftEye.x - rightEye.x);
-      const eyeMidX = (leftEye.x + rightEye.x) / 2;
-      const eyeMidY = (leftEye.y + rightEye.y) / 2;
-      const yawRatio = Math.abs(nose.x - eyeMidX) / Math.max(0.02, eyeDx);
-      const pitchDownRatio = (nose.y - eyeMidY) / Math.max(0.02, eyeDx);
-      const mouthNoseGap = Math.abs(mouth.y - nose.y) / Math.max(0.02, eyeDx);
-
-      if (yawRatio > 0.36 || pitchDownRatio > 0.72 || mouthNoseGap < 0.16) {
-        state.badHeadPoseFrames += 1;
-        dom.camStatusText.textContent = "Cảnh báo: Góc đầu quay/cúi bất thường!";
-        dom.camStatusText.classList.add("warn");
-        if (state.badHeadPoseFrames >= 3) {
-          state.badHeadPoseFrames = 0;
-          handleProctorViolation("Quay đầu >35° hoặc cúi nhìn tài liệu liên tục", true);
-          return;
-        }
-      } else {
-        state.badHeadPoseFrames = 0;
-      }
-    }
 
     dom.camStatusText.textContent = "An toàn • Đúng 1 thí sinh đang làm bài (650ms)";
     dom.camStatusText.classList.remove("warn");

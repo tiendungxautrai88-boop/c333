@@ -466,7 +466,7 @@
           <div class="rounded-xl flex items-start gap-3" style="background: var(--rainbow-soft); padding: 16px;">
             <input id="pledgeCheckbox" type="checkbox" class="mt-0.5 w-5 h-5 accent-indigo-600 cursor-pointer shrink-0" />
             <label for="pledgeCheckbox" class="text-xs sm:text-sm text-slate-800 font-medium cursor-pointer leading-relaxed">
-              Tôi cam kết làm bài trung thực, bật camera xuyên suốt và tuyệt đối không chụp màn hình (<code>PrintScreen</code>, <code>Win+Shift+S</code>, <code>Cmd+Shift+3/4/5</code>), không quay đầu quá 35° hay đưa điện thoại/người thứ 2 vào khung hình. Khi phát hiện vi phạm, câu hỏi hiện tại sẽ tự động khóa (0 điểm) và chuyển sang câu kế tiếp.
+              Tôi cam kết làm bài trung thực, bật camera xuyên suốt và tuyệt đối không chụp màn hình (<code>PrintScreen</code>, <code>Win+Shift+S</code>, <code>Cmd+Shift+3/4/5</code>), không đưa điện thoại hay người thứ 2 vào khung hình. Khi phát hiện vi phạm, câu hỏi hiện tại sẽ tự động khóa (0 điểm) và chuyển sang câu kế tiếp.
             </label>
           </div>
 
@@ -3032,7 +3032,6 @@
         objectDetector: null,
         faceDetector: null,
         noFaceSince: 0,
-        badHeadPoseFrames: 0,
         lastViolationAt: 0
       };
 
@@ -3501,7 +3500,6 @@
       function resumeAfterWarning() {
         st.pausedForModal = false;
         st.noFaceSince = 0;
-        st.badHeadPoseFrames = 0;
         st.lastViolationAt = Date.now();
         document.getElementById("questionCard").classList.remove("blurred");
         document.getElementById("ac-blackout-curtain").classList.remove("active");
@@ -3668,31 +3666,6 @@
           }
 
           st.noFaceSince = 0;
-
-          // Phân tích góc quay đầu (>35°) và cúi gằm nhìn xuống từ 6 điểm mốc BlazeFace
-          if (faces[0]?.keypoints?.length >= 4) {
-            const [re, le, nose, mouth] = faces[0].keypoints;
-            const eyeDx = Math.abs(le.x - re.x);
-            const eyeMidX = (le.x + re.x) / 2;
-            const eyeMidY = (le.y + re.y) / 2;
-            const yaw = Math.abs(nose.x - eyeMidX) / Math.max(0.02, eyeDx);
-            const downPitch = (nose.y - eyeMidY) / Math.max(0.02, eyeDx);
-            const mouthGap = Math.abs(mouth.y - nose.y) / Math.max(0.02, eyeDx);
-
-            if (yaw > 0.36 || downPitch > 0.72 || mouthGap < 0.16) {
-              st.badHeadPoseFrames++;
-              camBox.classList.add("cam-alert");
-              statEl.textContent = "Cảnh báo: Góc đầu quay/cúi bất thường!";
-              statEl.className = "text-xs font-bold text-rose-700";
-              if (st.badHeadPoseFrames >= 3) {
-                st.badHeadPoseFrames = 0;
-                triggerViolation("Góc quay đầu >35° hoặc cúi nhìn tài liệu liên tục");
-                return;
-              }
-            } else {
-              st.badHeadPoseFrames = 0;
-            }
-          }
 
           camBox.classList.remove("cam-alert");
           statEl.textContent = "An toàn • Đúng 1 thí sinh (quét 650ms/lần)";

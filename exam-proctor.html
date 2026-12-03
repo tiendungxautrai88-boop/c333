@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Thi Đánh Giá Năng Lực Trực Tuyến</title>
+  <style>
+    :root {
+      --rainbow-bar: linear-gradient(90deg, #e11d48 0%, #f59e0b 25%, #10b981 52%, #0284c7 76%, #1d4ed8 100%);
+      --rainbow-grad: linear-gradient(135deg, #be123c 0%, #c2410c 26%, #047857 54%, #0369a1 78%, #1d4ed8 100%);
+      --rainbow-soft: linear-gradient(90deg, rgba(225,29,72,0.06), rgba(217,119,6,0.06), rgba(5,150,105,0.06), rgba(2,132,199,0.06), rgba(29,78,216,0.06));
+      --bg-page: #f6f8fc;
+      --bg-card: #ffffff;
+      --text-main: #182032;
+      --text-muted: #55607a;
+      --border-subtle: #e2e8f0;
+      --danger: #d92d20;
+      --danger-bg: #fef3f2;
+      --success: #067647;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .top-rainbow-bar { height: 6px; width: 100%; background: var(--rainbow-bar); }
+
+    .container {
+      max-width: 1040px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    }
+
+    .badge-rainbow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #111827;
+      background: var(--rainbow-soft);
+      border: 1px solid rgba(109, 40, 217, 0.25);
+    }
+
+    .grid-lobby {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: #6d28d9;
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .pledge-box {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--rainbow-soft);
+      border: 1px solid rgba(2, 132, 199, 0.3);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .pledge-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: #6d28d9;
+      cursor: pointer;
+    }
+
+    .btn-rainbow {
+      background: var(--rainbow-grad);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-rainbow:hover:not(:disabled) { transform: translateY(-1px); }
+
+    .btn-rainbow:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(45%);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .alert-box {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fda29b;
+    }
+
+    .alert-info {
+      background: #eff8ff;
+      color: #175cd3;
+      border: 1px solid #b2ddff;
+    }
+
+    #examView { display: none; }
+
+    .exam-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e9eef7;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--rainbow-bar);
+      transition: width 0.25s ease;
+    }
+
+    .exam-layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .exam-layout { grid-template-columns: 1fr; }
+    }
+
+    .question-card {
+      border: 2px solid transparent;
+      background:
+        linear-gradient(#ffffff, #ffffff) padding-box,
+        var(--rainbow-grad) border-box;
+      border-radius: 16px;
+      padding: 22px;
+      transition: filter 0.12s ease;
+    }
+
+    .question-card.blurred {
+      filter: blur(20px);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      cursor: pointer;
+      background: #ffffff;
+    }
+
+    .option-item:hover { border-color: #6d28d9; background: #faf8ff; }
+
+    .q-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .q-chip {
+      padding: 8px 0;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .q-chip.active { color: #fff; border: none; background: var(--rainbow-grad); }
+    .q-chip.answered { border-color: var(--success); color: var(--success); background: #ecfdf3; }
+    .q-chip.locked { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+
+    .cam-panel {
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      background: #f8fafc;
+      margin-top: 16px;
+    }
+
+    .cam-panel video {
+      width: 100%;
+      border-radius: 10px;
+      background: #0f172a;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+    }
+
+    .cam-status {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .cam-status.warn { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="top-rainbow-bar"></div>
+
+  <div class="container">
+    <!-- MÀN HÌNH VÀO PHÒNG & CAM KẾT -->
+    <section id="lobbyView" class="card">
+      <span class="badge-rainbow">Đánh Giá Năng Lực Trực Tuyến</span>
+      <h1 style="margin: 10px 0 6px; font-size: 24px;">Đăng Nhập Phòng Thi</h1>
+      <p style="margin: 0; color: var(--text-muted); font-size: 14px;">
+        Nhập đúng mã phòng thi (mẫu thử: <strong>AUT102-A1</strong> hoặc <strong>EG2026</strong>). Nếu mất kết nối hoặc tải lại trang, hệ thống tự động khôi phục phiên làm bài khi phòng chưa đóng.
+      </p>
+
+      <div class="grid-lobby">
+        <div class="field">
+          <label for="roomCodeInput">Mã phòng thi</label>
+          <input id="roomCodeInput" type="text" placeholder="Ví dụ: AUT102-A1" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="candidateCodeInput">Mã số thí sinh</label>
+          <input id="candidateCodeInput" type="text" placeholder="Ví dụ: PH12345" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="candidateNameInput">Họ và tên</label>
+          <input id="candidateNameInput" type="text" placeholder="Nhập họ tên đầy đủ" />
+        </div>
+      </div>
+
+      <div class="pledge-box">
+        <input id="pledgeCheckbox" type="checkbox" />
+        <label for="pledgeCheckbox" style="font-size: 13px; cursor: pointer;">
+          Tôi cam kết làm bài trung thực, bật camera xuyên suốt và không chụp màn hình hoặc sử dụng thiết bị trái phép. Khi camera ghi nhận vi phạm, câu hỏi hiện tại bị khóa (0 điểm) và chuyển sang câu tiếp theo.
+        </label>
+      </div>
+
+      <div style="margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <button id="startExamBtn" class="btn-rainbow" disabled>Bắt đầu làm bài</button>
+        <button id="rejoinSavedBtn" class="btn-secondary" style="display: none;">Khôi phục phiên đang làm</button>
+      </div>
+
+      <div id="lobbyAlert" class="alert-box"></div>
+    </section>
+
+    <!-- MÀN HÌNH LÀM BÀI -->
+    <section id="examView">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="exam-header">
+          <div>
+            <span class="badge-rainbow" id="roomBadge">Phòng: ---</span>
+            <span id="candidateBadge" style="margin-left: 8px; font-size: 14px; font-weight: 600;"></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span id="timerText" style="font-size: 18px; font-weight: 800; color: #6d28d9;">--:--</span>
+            <button id="submitExamBtn" class="btn-rainbow" style="padding: 9px 16px; font-size: 13px;">Nộp bài</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill"></div>
+        </div>
+        <div id="violationBanner" class="alert-box alert-error"></div>
+      </div>
+
+      <div class="exam-layout">
+        <div id="questionCard" class="question-card">
+          <div id="questionMeta" style="font-size: 13px; font-weight: 700; color: var(--text-muted);"></div>
+          <h2 id="questionText" style="margin: 10px 0 16px; font-size: 19px;"></h2>
+          <div id="optionsContainer"></div>
+
+          <div style="margin-top: 22px; display: flex; justify-content: space-between; gap: 10px;">
+            <button id="prevBtn" class="btn-secondary">Câu trước</button>
+            <button id="nextBtn" class="btn-rainbow">Câu tiếp theo</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="padding: 16px;">
+            <div style="font-size: 14px; font-weight: 700;">Danh sách câu hỏi</div>
+            <div id="questionNav" class="q-nav-grid"></div>
+          </div>
+
+          <div class="cam-panel">
+            <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">Camera giám sát (650ms/lần)</div>
+            <video id="proctorVideo" autoplay playsinline muted></video>
+            <div id="camStatusText" class="cam-status">Đang khởi tạo camera...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH KẾT QUẢ -->
+    <section id="resultView" class="card" style="display: none;">
+      <span class="badge-rainbow">Đã Hoàn Thành Bài Thi</span>
+      <h1 style="margin: 10px 0 8px;">Kết Quả Phiên Làm Bài</h1>
+      <p id="resultSummary" style="color: var(--text-muted);"></p>
+      <pre id="resultDetail" style="background: #f8fafc; padding: 14px; border-radius: 12px; overflow: auto; font-size: 13px;"></pre>
+    </section>
+  </div>
+
+  <script type="module" src="./exam-proctor.js"></script>
+</body>
+</html>

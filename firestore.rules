@@ -1,0 +1,274 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // HÀM TIỆN ÍCH XÁC THỰC & PHÂN QUYỀN (RBAC)
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function currentUserRole() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'student';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && currentUserRole() == 'admin';
+    }
+
+    function isProctorOrAdmin() {
+      return isSignedIn() && currentUserRole() in ['admin', 'proctor', 'teacher'];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function notUpdatingProtectedScoreFields() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['score', 'score10', 'correctCount', 'gradedByServer', 'roomCode', 'candidateCode']);
+    }
+
+    function meetRoomExists(roomId) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId));
+    }
+
+    function meetRoomDoc(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId));
+    }
+
+    function isMeetRoomHost(roomId) {
+      return isSignedIn()
+        && meetRoomExists(roomId)
+        && meetRoomDoc(roomId).data.hostUid == request.auth.uid;
+    }
+
+    // =========================================================================
+    // 1. COURSES, LESSONS & EXERCISES (Hệ thống học 2 cột & chấm bài)
+    // =========================================================================
+    match /courses/{courseId} {
+      allow read: if isProctorOrAdmin() || (isSignedIn() && resource.data.isPublished == true);
+      allow write: if isProctorOrAdmin();
+    }
+
+    match /lessons/{lessonId} {
+      allow read: if isSignedIn();
+      allow write: if isProctorOrAdmin();
+    }
+
+    // Chỉ chứa đề bài, options, media, points - KHÔNG chứa đáp án
+    match /exercises_public/{exerciseId} {
+      allow read: if isSignedIn();
+      allow write: if isProctorOrAdmin();
+    }
+
+    // Chứa đáp án & solutionSteps: học viên TUYỆT ĐỐI không đọc trực tiếp
+    match /exercises_private/{exerciseId} {
+      allow read, write: if isProctorOrAdmin();
+    }
+
+    match /submissions/{submissionId} {
+      allow read: if isProctorOrAdmin() || isOwner(resource.data.userId);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 2. USERS (Không cho phép tự nâng quyền role)
+    // =========================================================================
+    match /users/{userId} {
+      allow read: if isProctorOrAdmin() || isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.role == 'student';
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.role == resource.data.role
+      );
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 3. PHÒNG THI TRỰC TUYẾN & PHIÊN LÀM BÀI (examRooms + eduguard_rooms)
+    //    - Thí sinh KHÔNG thể tự tạo, sửa trạng thái isActive/status hay xóa phòng
+    //    - Thí sinh KHÔNG thể sửa điểm hoặc gian lận submitted sau khi đã nộp
+    // =========================================================================
+    match /examRooms/{roomCode} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isProctorOrAdmin();
+
+      match /examSessions/{sessionId} {
+        allow read: if isProctorOrAdmin() || isOwner(resource.data.userId);
+        allow create: if isSignedIn()
+          && isOwner(request.resource.data.userId)
+          && request.resource.data.pledgeAccepted == true
+          && request.resource.data.submitted == false
+          && !request.resource.data.keys().hasAny(['score', 'score10', 'gradedByServer', 'correctCount']);
+        allow update: if isProctorOrAdmin() || (
+          isOwner(resource.data.userId)
+          && resource.data.submitted == false
+          && request.resource.data.pledgeAccepted == true
+          && notUpdatingProtectedScoreFields()
+          && request.resource.data.violations >= resource.data.violations
+        );
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /eduguard_rooms/{roomCode} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isProctorOrAdmin();
+
+      match /sessions/{sessionId} {
+        allow read: if isProctorOrAdmin() || isOwner(resource.data.userId);
+        allow create: if isSignedIn()
+          && isOwner(request.resource.data.userId)
+          && request.resource.data.pledgeAccepted == true
+          && request.resource.data.submitted == false
+          && !request.resource.data.keys().hasAny(['score', 'score10', 'gradedByServer', 'correctCount']);
+        allow update: if isProctorOrAdmin() || (
+          isOwner(resource.data.userId)
+          && resource.data.submitted == false
+          && request.resource.data.pledgeAccepted == true
+          && notUpdatingProtectedScoreFields()
+          && request.resource.data.violations >= resource.data.violations
+        );
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /eduguard_submissions/{submissionId} {
+      allow read: if isProctorOrAdmin() || isOwner(resource.data.userId);
+      // Thí sinh chỉ tạo bản nộp ban đầu, không được sửa/xóa điểm sau khi đã nộp
+      allow create: if isSignedIn() && isOwner(request.resource.data.userId);
+      allow update, delete: if isProctorOrAdmin();
+    }
+
+    // =========================================================================
+    // 4. DIỄN ĐÀN THẢO LUẬN, NHẮN TIN, GỌI VIDEO & CHIA SẺ MÀN HÌNH
+    //    - Tách biệt quyền tạo phòng (chỉ Chủ phòng / GV / Admin) vs Tham gia
+    // =========================================================================
+    match /forum_posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(request.resource.data.authorUid);
+      allow update: if isProctorOrAdmin()
+        || isOwner(resource.data.authorUid)
+        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'likedBy', 'commentsCount', 'updatedAt']));
+      allow delete: if isProctorOrAdmin() || isOwner(resource.data.authorUid);
+
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isOwner(request.resource.data.authorUid);
+        allow update, delete: if isProctorOrAdmin() || isOwner(resource.data.authorUid);
+      }
+    }
+
+    match /forum_channels/{channelCode} {
+      allow read: if isSignedIn();
+      // Chỉ Chủ phòng / GV / Admin mới được tạo, đóng hoặc xóa kênh/phòng
+      allow create: if isProctorOrAdmin() && isOwner(request.resource.data.hostUid);
+      allow update, delete: if isProctorOrAdmin() && isOwner(resource.data.hostUid);
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && isOwner(request.resource.data.senderUid)
+          && get(/databases/$(database)/documents/forum_channels/$(channelCode)).data.isActive == true;
+        allow update, delete: if isProctorOrAdmin() || isOwner(resource.data.senderUid);
+      }
+
+      match /members/{memberId} {
+        allow read: if isSignedIn();
+        allow create, update, delete: if isSignedIn() && (isOwner(request.resource.data.uid) || isOwner(resource.data.uid) || isProctorOrAdmin());
+      }
+    }
+
+    match /edumeet_rooms/{roomCode} {
+      allow read: if isSignedIn();
+      // Thành viên chỉ ĐỌC phòng đang mở; chỉ Chủ phòng / GV tạo hoặc đóng phòng
+      allow create: if isProctorOrAdmin() && isOwner(request.resource.data.hostUid);
+      allow update, delete: if isProctorOrAdmin() && isOwner(resource.data.hostUid);
+
+      match /members/{memberId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && (isOwner(request.resource.data.uid) || isOwner(resource.data.uid) || isProctorOrAdmin());
+      }
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isOwner(request.resource.data.senderUid);
+        allow delete: if isProctorOrAdmin() || isOwner(resource.data.senderUid);
+      }
+    }
+
+    // =========================================================================
+    // 5. EDUMEET PRO ROOMS (LiveKit / Sessions Điểm danh / Quick Check-in 60s / Breakout)
+    // =========================================================================
+    match /rooms/{roomId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.roomId == roomId
+        && request.resource.data.status == 'open';
+      allow update: if isMeetRoomHost(roomId)
+        && request.resource.data.hostUid == resource.data.hostUid;
+      allow delete: if isMeetRoomHost(roomId);
+
+      match /participants/{userId} {
+        allow read: if isSignedIn();
+        allow create, update: if isOwner(userId)
+          || (
+            isMeetRoomHost(roomId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['micMutedByHostAt', 'micEnabled'])
+          );
+        allow delete: if isOwner(userId) || isMeetRoomHost(roomId);
+      }
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 4000;
+        allow update, delete: if isMeetRoomHost(roomId) || isOwner(resource.data.senderUid);
+      }
+
+      match /attendance/{userId} {
+        allow read: if isSignedIn();
+        allow create: if isOwner(userId)
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.sessions is list
+          && request.resource.data.sessions.size() >= 1;
+        allow update: if isOwner(userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.sessions is list
+          && request.resource.data.sessions.size() >= resource.data.sessions.size();
+        allow delete: if isMeetRoomHost(roomId);
+      }
+
+      match /checkIns/{checkInId}/responses/{userId} {
+        allow read: if isMeetRoomHost(roomId) || isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && meetRoomExists(roomId)
+          && meetRoomDoc(roomId).data.activeCheckIn != null
+          && meetRoomDoc(roomId).data.activeCheckIn.id == checkInId
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.respondedAt <= meetRoomDoc(roomId).data.activeCheckIn.expiresAt
+          && request.time.toMillis() <= meetRoomDoc(roomId).data.activeCheckIn.expiresAt + 3000;
+        allow delete: if isMeetRoomHost(roomId);
+      }
+
+      match /breakoutRooms/{subRoomId} {
+        allow read: if isSignedIn();
+        allow create, delete: if isMeetRoomHost(roomId);
+        allow update: if isMeetRoomHost(roomId)
+          || (
+            isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpRequests', 'updatedAt'])
+          );
+      }
+    }
+  }
+}

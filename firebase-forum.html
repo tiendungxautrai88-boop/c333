@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduForum Live — Diễn Đàn Thảo Luận, Nhắn Tin, Gọi Video &amp; Chia Sẻ Màn Hình Firebase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --rainbow-bar: linear-gradient(90deg, #e11d48 0%, #f59e0b 25%, #10b981 52%, #0284c7 76%, #1d4ed8 100%);
+      --rainbow-cta: linear-gradient(135deg, #be123c 0%, #c2410c 26%, #047857 54%, #0369a1 78%, #1d4ed8 100%);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      background: #f4f6fb;
+      color: #0f172a;
+      margin: 0;
+    }
+    h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 800; }
+    h2 { font-size: 1.125rem; line-height: 1.35; font-weight: 700; }
+    h3 { font-size: 0.98rem; line-height: 1.4; font-weight: 700; }
+    .rainbow-bar { height: 5px; width: 100%; background: var(--rainbow-bar); }
+    .btn-rainbow {
+      background: var(--rainbow-cta);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .btn-rainbow:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-rainbow:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Call Stage Grid & Spotlight */
+    .forum-stage-wrap { display: grid; gap: 12px; }
+    .forum-stage-wrap.mode-grid { grid-template-columns: 1fr; }
+    .forum-stage-wrap.mode-spotlight { grid-template-columns: 1fr 240px; }
+    @media (max-width: 960px) {
+      .forum-stage-wrap.mode-spotlight { grid-template-columns: 1fr; }
+    }
+    .forum-video-grid { display: grid; gap: 12px; align-content: start; }
+    .forum-video-grid[data-cols="1"] { grid-template-columns: 1fr; }
+    .forum-video-grid[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forum-video-grid[data-cols="3"] { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .forum-stage-wrap.mode-spotlight .forum-video-grid {
+      grid-template-columns: 1fr !important;
+      max-height: 56vh;
+      overflow-y: auto;
+    }
+    .forum-video-tile {
+      position: relative;
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 14px;
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .forum-video-tile video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .forum-video-tile.local-mirror video { transform: scaleX(-1); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="rainbow-bar sticky top-0 z-50"></div>
+
+  <!-- HEADER -->
+  <header class="bg-slate-950 text-white border-b border-slate-800 sticky top-[5px] z-40">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl btn-rainbow flex items-center justify-center text-white shadow">
+          <i class="fa-solid fa-comments"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base tracking-tight">EduForum Live</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">Firebase Realtime + WebRTC</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Diễn đàn thảo luận • Nhắn tin tức thì • Gọi nhóm &amp; Chia sẻ màn hình</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex bg-slate-900 p-1 rounded-xl gap-1">
+          <button id="modeTabForum" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">
+            <i class="fa-solid fa-newspaper mr-1"></i> Diễn Đàn Bài Viết
+          </button>
+          <button id="modeTabRoom" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">
+            <i class="fa-solid fa-video mr-1"></i> Nhắn Tin, Gọi &amp; Share MH
+          </button>
+        </div>
+
+        <div id="userChip" class="hidden flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl text-xs">
+          <span id="userAvatarDot" class="w-6 h-6 rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center">U</span>
+          <span id="userHeaderName" class="font-bold text-white">---</span>
+          <span id="userHeaderRole" class="px-2 py-0.5 rounded-md bg-slate-800 text-emerald-300 text-[10px] font-bold">---</span>
+          <button id="switchProfileBtn" type="button" class="text-slate-400 hover:text-rose-400 font-bold ml-1" title="Đổi tài khoản / vai trò">Đổi</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastStack" class="fixed bottom-5 right-5 z-[999] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- AUTH / PROFILE OVERLAY -->
+  <section id="forumAuthSection" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+      <div class="rainbow-bar"></div>
+      <div class="p-6 sm:p-7 space-y-4">
+        <div>
+          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-extrabold">Xác Thực Thành Viên Diễn Đàn</span>
+          <h1 class="text-xl font-extrabold text-slate-900 mt-2">Tham Gia Diễn Đàn &amp; Phòng Thảo Luận</h1>
+          <p class="text-xs text-slate-500 mt-1">Vai trò <strong>Chủ phòng / GV</strong> được tạo phòng mới; <strong>Thành viên / SV</strong> tham gia bằng mã chuẩn hóa (không tự tạo phòng mới).</p>
+        </div>
+
+        <form id="forumAuthForm" class="space-y-3.5">
+          <div>
+            <label for="authNameInput" class="block text-xs font-bold text-slate-700 mb-1">Họ và tên hiển thị *</label>
+            <input id="authNameInput" type="text" required value="Nguyễn Minh Khoa"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="authCodeInput" class="block text-xs font-bold text-slate-700 mb-1">Mã SV / GV hoặc Email *</label>
+            <input id="authCodeInput" type="text" required value="SV2026-01"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 cursor-pointer text-xs font-bold text-slate-800 border border-slate-200">
+              <input type="radio" name="forumRole" value="host" checked class="accent-blue-600" />
+              <span>Chủ phòng / GV</span>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 cursor-pointer text-xs font-bold text-slate-800 border border-slate-200">
+              <input type="radio" name="forumRole" value="member" class="accent-blue-600" />
+              <span>Thành viên / SV</span>
+            </label>
+          </div>
+          <button type="submit" class="btn-rainbow w-full py-3 text-sm">
+            Vào Diễn Đàn &amp; Phòng Trò Chuyện
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="forumWorkspace" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT SIDEBAR: CHANNELS, STRICT JOIN BY CODE & HOST CREATE ROOM -->
+    <aside class="lg:col-span-4 space-y-4">
+      <!-- Luồng 1: Tham Gia Phòng Bằng Mã (CHỈ ĐỌC — KHÔNG BAO GIỜ TỰ TẠO PHÒNG MỚI) -->
+      <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-extrabold text-sm text-slate-900">Vào Phòng Thảo Luận Bằng Mã</h2>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Chỉ đọc mã</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Nhập đúng mã phòng do chủ phòng chia sẻ. Hệ thống chỉ kiểm tra phòng đang mở — tuyệt đối không tự tạo phòng mới nếu nhập nhầm mã.
+        </p>
+        <div class="flex gap-2">
+          <input id="joinRoomCodeInput" type="text" maxlength="24" placeholder="VD: CHUNG-LOPHOC hoặc NHOM01"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-extrabold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="joinRoomBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0">
+            Vào phòng
+          </button>
+        </div>
+        <div id="joinRoomAlert" class="hidden p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold border border-rose-200"></div>
+      </section>
+
+      <!-- Luồng 2: Tạo Phòng Mới (CHỈ CHỦ PHÒNG / GV) -->
+      <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-extrabold text-sm text-slate-900">Tạo Phòng Chat &amp; Gọi Mới</h2>
+          <span id="createRoleBadge" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-extrabold">Chủ phòng / GV</span>
+        </div>
+        <div id="hostCreateFormArea" class="space-y-2.5">
+          <input id="createRoomTitleInput" type="text" placeholder="Tên phòng (VD: Ôn Tập Toán Chương 2)"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50" />
+          <input id="createRoomCodeInput" type="text" maxlength="24" placeholder="Mã phòng tự đặt (để trống tự sinh)"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono uppercase text-xs font-bold bg-slate-50" />
+          <button id="createRoomBtn" type="button" class="btn-rainbow w-full py-2.5 text-xs">
+            + Khởi Tạo Phòng &amp; Lấy Mã Chia Sẻ
+          </button>
+        </div>
+        <div id="memberCreateLockedNotice" class="hidden p-3 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">
+          Bạn đang ở vai trò <strong>Thành viên / SV</strong>. Chỉ Chủ phòng / Giảng viên được phép khởi tạo phòng mới; vui lòng nhập mã ở ô bên trên để tham gia.
+        </div>
+      </section>
+
+      <!-- Danh sách kênh/phòng đang mở trên Firebase -->
+      <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-sm text-slate-900">Kênh Thảo Luận Đang Mở</h2>
+          <button id="refreshChannelsBtn" type="button" class="text-xs font-bold text-blue-700 hover:underline">Đồng bộ</button>
+        </div>
+        <div id="channelsList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <section class="lg:col-span-8 space-y-5">
+      <!-- PANEL A: DIỄN ĐÀN BÀI VIẾT & BÌNH LUẬN REALTIME -->
+      <div id="forumFeedPanel" class="space-y-5">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-slate-900">Đăng Bài Thảo Luận / Hỏi Đáp Mới</h2>
+            <span class="text-[11px] font-bold text-slate-500">Đồng bộ Firebase Realtime</span>
+          </div>
+          <form id="newPostForm" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select id="postCategorySelect" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+                <option value="Hỏi Đáp Bài Tập">Hỏi Đáp Bài Tập</option>
+                <option value="Ôn Thi ĐGNL">Ôn Thi ĐGNL</option>
+                <option value="Chia Sẻ Tài Liệu">Chia Sẻ Tài Liệu</option>
+                <option value="Thảo Luận Chung">Thảo Luận Chung</option>
+              </select>
+              <input id="postTitleInput" type="text" required placeholder="Tiêu đề bài viết hoặc câu hỏi..."
+                class="sm:col-span-2 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50" />
+            </div>
+            <textarea id="postBodyInput" rows="3" required placeholder="Nhập nội dung cần trao đổi, bài tập cần giải đáp hoặc liên kết tài liệu..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs leading-relaxed bg-slate-50"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <input id="postAttachCallCheck" type="checkbox" class="w-4 h-4 accent-blue-600" />
+                <span>Tạo kèm phòng Gọi &amp; Chia sẻ màn hình cho chủ đề này</span>
+              </label>
+              <button type="submit" class="btn-rainbow px-5 py-2.5 text-xs">
+                <i class="fa-solid fa-paper-plane mr-1"></i> Đăng lên Diễn đàn
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <h2 class="text-base font-extrabold text-slate-900">Bảng Tin Thảo Luận (<span id="postsCountLabel">0</span>)</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filterCategorySelect" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-slate-50">
+                <option value="ALL">Tất cả chuyên mục</option>
+                <option value="Hỏi Đáp Bài Tập">Hỏi Đáp Bài Tập</option>
+                <option value="Ôn Thi ĐGNL">Ôn Thi ĐGNL</option>
+                <option value="Chia Sẻ Tài Liệu">Chia Sẻ Tài Liệu</option>
+                <option value="Thảo Luận Chung">Thảo Luận Chung</option>
+              </select>
+              <input id="searchPostsInput" type="search" placeholder="Tìm chủ đề..."
+                class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-slate-50" />
+            </div>
+          </div>
+          <div id="forumPostsContainer" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- PANEL B: PHÒNG NHẮN TIN + GỌI NHÓM + CHIA SẺ MÀN HÌNH -->
+      <div id="roomLivePanel" class="hidden space-y-4">
+        <div class="bg-slate-950 text-white rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-emerald-600 text-[10px] font-extrabold">ONLINE</span>
+                <h2 id="activeRoomTitle" class="font-extrabold text-base">#CHUNG-LOPHOC</h2>
+                <span id="activeRoomCodeBadge" class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs font-extrabold">CHUNG-LOPHOC</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">
+                Chủ phòng: <strong id="activeRoomHost" class="text-emerald-400">---</strong> •
+                Thành viên: <strong id="activeRoomMemberCount" class="text-white tabular-nums">1</strong> •
+                Thời lượng gọi: <strong id="callTimerText" class="text-amber-300 font-mono tabular-nums">00:00</strong>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="copyActiveCodeBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+                Copy Mã phòng
+              </button>
+              <button id="hostCloseRoomBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold">
+                Đóng phòng (Chủ phòng)
+              </button>
+            </div>
+          </div>
+
+          <!-- Khu vực Video & Chia sẻ màn hình -->
+          <div id="forumStageWrap" class="forum-stage-wrap mode-grid">
+            <div id="spotlightPane" class="hidden flex-col bg-black rounded-2xl overflow-hidden min-h-[260px]">
+              <div class="bg-slate-900 px-4 py-2 flex items-center justify-between text-xs font-bold">
+                <span id="spotlightLabel" class="text-sky-400">Đang chia sẻ màn hình</span>
+                <button id="stopScreenBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Dừng chia sẻ</button>
+              </div>
+              <video id="spotlightVideo" autoplay playsinline class="w-full max-h-[52vh] object-contain bg-black"></video>
+            </div>
+
+            <div id="callVideoGrid" class="forum-video-grid" data-cols="1">
+              <div id="localVideoTile" class="forum-video-tile local-mirror">
+                <video id="localCallVideo" autoplay playsinline muted></video>
+                <div id="localCallFallback" class="relative z-10 flex flex-col items-center gap-1.5 text-slate-300 text-xs text-center">
+                  <div class="w-11 h-11 rounded-full bg-slate-800 flex items-center justify-center font-extrabold">CALL</div>
+                  <span id="callStatusHint">Chưa tham gia cuộc gọi Video — vẫn nhắn tin &amp; chia sẻ màn hình bình thường</span>
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-950/85 text-white text-[11px] font-bold" style="position:absolute;bottom:10px;left:10px;z-index:20;">
+                  <span id="localTileLabel">Bạn</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nút điều khiển Cuộc gọi & Chia sẻ màn hình -->
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button id="startCallBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold flex items-center gap-1.5">
+              <i class="fa-solid fa-phone"></i> <span>Tham gia Gọi Video / Thoại</span>
+            </button>
+            <button id="toggleMicBtn" type="button" disabled class="px-3.5 py-2 rounded-xl bg-slate-800 disabled:opacity-40 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-microphone"></i> <span>Mic</span>
+            </button>
+            <button id="toggleCamBtn" type="button" disabled class="px-3.5 py-2 rounded-xl bg-slate-800 disabled:opacity-40 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-video"></i> <span>Cam</span>
+            </button>
+            <button id="shareScreenBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-desktop"></i> <span>Chia sẻ màn hình (All)</span>
+            </button>
+            <button id="recordCallBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-700 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-dot text-rose-400"></i> <span>Ghi Video</span>
+            </button>
+            <button id="leaveCallBtn" type="button" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-phone-slash"></i> <span>Ngắt cuộc gọi</span>
+            </button>
+          </div>
+          <div id="recordedFilesBox" class="hidden pt-2 border-t border-slate-800 space-y-1.5 text-xs"></div>
+        </div>
+
+        <!-- Khung Nhắn Tin & Thành Viên Realtime -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col h-[420px] overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <span class="font-extrabold text-xs text-slate-900">Kênh Chat Thời Gian Thực</span>
+              <span id="chatRoomStatusLabel" class="text-[11px] font-bold text-emerald-700">Đang kết nối Firebase</span>
+            </div>
+            <div id="roomChatMessages" class="flex-1 p-4 space-y-2.5 overflow-y-auto bg-slate-50"></div>
+            <form id="roomChatForm" class="p-3 bg-white border-t border-slate-100 flex gap-2">
+              <input id="roomChatInput" type="text" required placeholder="Nhập tin nhắn, câu hỏi hoặc ghi chú thảo luận..."
+                class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="submit" class="btn-rainbow px-4 py-2 text-xs shrink-0">Gửi</button>
+            </form>
+          </div>
+
+          <div class="md:col-span-4 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 h-[420px] flex flex-col">
+            <h3 class="font-extrabold text-xs text-slate-900 pb-2.5 border-b border-slate-100">Thành Viên Trong Phòng</h3>
+            <div id="roomMembersList" class="flex-1 overflow-y-auto space-y-2 pt-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./firebase-forum.js"></script>
+</body>
+</html>

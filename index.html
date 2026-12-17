@@ -22642,17 +22642,70 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           const item = items.find(x => x[0] === id);
           if (!p || !item) return;
           p.classList.remove("hidden");
-          if (id === 82) { document.body.style.background = "#000000"; }
-          if (id === 65) {
-            p.innerHTML = `<div class="font-extrabold text-rose-300">🗑️ Reset dữ liệu cá nhân</div><button onclick="if(confirm('Xóa toàn bộ ghi chú & chuỗi học?')){localStorage.clear();location.reload();}" class="px-3 py-1.5 rounded bg-rose-600 text-white font-bold">Xác nhận xóa sạch</button>`;
-            return;
-          }
-          if (id === 100) {
+          const h = `<div class="font-extrabold text-cyan-300 mb-2">${item[0]}. ${item[1]}</div>`;
+          if (id === 46) {
+            p.innerHTML = h + `<div class="flex gap-2"><input id="i46a" type="number" placeholder="a" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="i46b" type="number" placeholder="b" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const a=+i46a.value,b=+i46b.value; o46.textContent=a===0?(b>0?'Luôn đúng':'Vô nghiệm'):(a>0?'x > '+(-b/a).toFixed(2):'x < '+(-b/a).toFixed(2));" class="px-3 py-1 rounded bg-cyan-600 text-white font-bold">Giải ax+b&gt;0</button></div><div id="o46" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 47) {
+            p.innerHTML = h + `<div class="flex flex-wrap gap-2"><input id="i47h" type="number" step="any" placeholder="[H+] (vd: 0.001)" class="w-32 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const v=+i47h.value; o47.textContent=v>0?'pH = '+(-Math.log10(v)).toFixed(2):'Nhập [H+] > 0';" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Tính pH</button></div><div id="o47" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 51) {
+            const ph = [["/iː/","see"],["/æ/","cat"],["/θ/","think"],["/ʃ/","she"],["/tʃ/","chair"]];
+            p.innerHTML = h + `<div class="flex flex-wrap gap-2">${ph.map(([s,w])=>`<button onclick="const u=new SpeechSynthesisUtterance('${w}');u.lang='en-US';speechSynthesis.speak(u);" class="px-3 py-1.5 rounded bg-slate-700 hover:bg-sky-600 font-bold text-white">${s} (${w}) 🔊</button>`).join("")}</div>`;
+          } else if (id === 52 || id === 83) {
+            p.innerHTML = h + `<textarea rows="3" placeholder="Dán đoạn văn / bài luận vào đây..." oninput="const w=this.value.trim()?this.value.trim().split(/\\s+/).length:0; o52.textContent='Số từ: '+w+' | Số ký tự: '+this.value.length+(w>=250?' (Đạt Task 2 ✅)':w>=150?' (Đạt Task 1 ✅)':'');" class="w-full p-2 rounded bg-slate-900 border border-slate-600 text-white"></textarea><div id="o52" class="font-bold text-amber-300 mt-1">Số từ: 0</div>`;
+          } else if (id === 59) {
+            p.innerHTML = h + `<div class="flex flex-wrap gap-2"><button onclick="document.body.style.background=''" class="px-3 py-1 rounded bg-slate-700 text-white font-bold">Mặc định</button><button onclick="document.body.style.background='#0f172a'" class="px-3 py-1 rounded bg-indigo-700 text-white font-bold">Xanh đêm</button><button onclick="document.body.style.background='#000000'" class="px-3 py-1 rounded bg-black border border-slate-600 text-white font-bold">AMOLED Đen</button></div>`;
+          } else if (id === 60 || id === 56 || id === 84 || id === 85) {
+            const k = "es55_note_" + id;
+            p.innerHTML = h + `<textarea rows="3" oninput="localStorage.setItem('${k}',this.value)" placeholder="Nhập và tự động lưu..." class="w-full p-2 rounded bg-slate-900 border border-slate-600 text-white">${(localStorage.getItem(k)||"").replace(/</g,"&lt;")}</textarea>`;
+          } else if (id === 62) {
+            p.innerHTML = h + `<button onclick="const ics='BEGIN:VCALENDAR\\nVERSION:2.0\\nBEGIN:VEVENT\\nSUMMARY:Ôn thi EduSuite\\nDTSTART:20260620T130000Z\\nDTEND:20260620T140000Z\\nEND:VEVENT\\nEND:VCALENDAR'; const a=document.createElement('a'); a.href='data:text/calendar,'+encodeURIComponent(ics); a.download='edusuite_lich_on.ics'; a.click();" class="px-3 py-1.5 rounded bg-sky-600 text-white font-bold">⬇ Tải file lịch .ics</button>`;
+          } else if (id === 63) {
+            p.innerHTML = h + `<div class="flex gap-2"><button onclick="window._esAutoSc=setInterval(()=>window.scrollBy(0,1),30)" class="px-3 py-1.5 rounded bg-emerald-600 text-white font-bold">▶ Bật cuộn chậm</button><button onclick="clearInterval(window._esAutoSc)" class="px-3 py-1.5 rounded bg-rose-600 text-white font-bold">⏹ Dừng</button></div>`;
+          } else if (id === 65) {
+            p.innerHTML = h + `<button onclick="if(confirm('Xóa toàn bộ ghi chú & chuỗi học?')){localStorage.clear();location.reload();}" class="px-3 py-1.5 rounded bg-rose-600 text-white font-bold">Xác nhận xóa sạch</button>`;
+          } else if (id === 66) {
+            p.innerHTML = h + `<div class="flex gap-2"><input id="i66m" type="number" placeholder="Phút (vd 50)" class="w-24 px-2 py-1 rounded bg-slate-900 text-white"><input id="i66q" type="number" placeholder="Số câu (vd 40)" class="w-24 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const m=+i66m.value,q=+i66q.value; o66.textContent=q>0?'Trung bình: '+(m/q).toFixed(2)+' phút/câu':'Nhập số câu > 0';" class="px-3 py-1 rounded bg-cyan-600 text-white font-bold">Chia giờ</button></div><div id="o66" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 68) {
+            p.innerHTML = h + `<input type="number" max="100" placeholder="Nhập % câu đúng (vd: 80)" oninput="const v=+this.value||0; o68.textContent='Dự đoán HSA: '+(v*1.5).toFixed(0)+'/150 | VACT: '+(v*12).toFixed(0)+'/1200';" class="w-full px-2.5 py-1.5 rounded bg-slate-900 text-white"><div id="o68" class="font-bold text-emerald-300 mt-1"></div>`;
+          } else if (id === 69) {
+            const gear = ["CCCD / Thẻ dự thi","Máy tính Casio fx-580VN X","Bút chì 2B & Tẩy","Bút bi xanh","Đồng hồ cơ không kết nối"];
+            p.innerHTML = h + gear.map(g=>`<label class="flex items-center gap-2 text-slate-200"><input type="checkbox"> ${g}</label>`).join("");
+          } else if (id === 73) {
+            p.innerHTML = h + `<div class="flex flex-wrap gap-2"><input id="i73v" type="number" placeholder="Giá trị" class="w-24 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const v=+i73v.value; o73.textContent=v+' m/s = '+(v*3.6).toFixed(2)+' km/h | '+v+' °C = '+(v+273.15).toFixed(2)+' K';" class="px-3 py-1 rounded bg-sky-600 text-white font-bold">Đổi nhanh</button></div><div id="o73" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 75) {
+            p.innerHTML = h + `<input id="i75" placeholder="Nhập chủ đề (vd: Chiến dịch Điện Biên Phủ)" class="w-full px-2.5 py-1.5 rounded bg-slate-900 text-white"><button onclick="const t='Hãy tóm tắt ngắn gọn, dễ nhớ và tạo 5 câu hỏi trắc nghiệm có giải thích về chủ đề: '+(i75.value||'Lịch sử 12'); navigator.clipboard?.writeText(t); o75.textContent='✅ Đã copy Prompt: '+t;" class="mt-2 px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-bold">📋 Tạo &amp; Copy Prompt</button><div id="o75" class="text-slate-300 mt-1"></div>`;
+          } else if (id === 76) {
+            const c = Math.random().toString(36).slice(2, 10).toUpperCase();
+            p.innerHTML = h + `<div class="flex items-center gap-2"><code class="px-3 py-1 rounded bg-slate-900 text-amber-300 font-extrabold">${c}</code><button onclick="navigator.clipboard?.writeText('${c}')" class="px-3 py-1 rounded bg-sky-600 text-white font-bold">Copy</button></div>`;
+          } else if (id === 80) {
+            const fmt = (tz) => new Date().toLocaleTimeString("vi-VN", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
+            p.innerHTML = h + `<div class="grid grid-cols-2 gap-2 text-slate-200"><div>🇻🇳 Việt Nam: <strong>${fmt("Asia/Ho_Chi_Minh")}</strong></div><div>🇬🇧 Anh: <strong>${fmt("Europe/London")}</strong></div><div>🇺🇸 Mỹ (NY): <strong>${fmt("America/New_York")}</strong></div><div>🇯🇵 Nhật: <strong>${fmt("Asia/Tokyo")}</strong></div></div>`;
+          } else if (id === 81) {
+            p.innerHTML = h + `<div class="flex flex-wrap gap-2"><input id="g1" type="number" step="0.1" placeholder="HS1" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="g2" type="number" step="0.1" placeholder="HS2" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="g3" type="number" step="0.1" placeholder="HS3" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const a=+g1.value||0,b=+g2.value||0,c=+g3.value||0; o81.textContent='ĐTB = '+((a+b*2+c*3)/6).toFixed(2);" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Tính ĐTB</button></div><div id="o81" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 82) {
+            document.body.style.background = "#000000";
+            p.innerHTML = h + `<div class="text-emerald-300 font-bold">✅ Đã chuyển nền AMOLED đen (#000000) tiết kiệm pin!</div>`;
+          } else if (id === 86) {
+            const a = Math.floor(Math.random()*20)+5, b = Math.floor(Math.random()*15)+3;
+            p.innerHTML = h + `<div class="font-bold text-white mb-1">${a} × ${b} = ?</div><input type="number" oninput="o86.textContent=+this.value===${a*b}?'✅ Chính xác! Bấm lại nút 86 để đổi câu.':''" class="px-2.5 py-1 rounded bg-slate-900 text-white"><div id="o86" class="font-bold text-emerald-300 mt-1"></div>`;
+          } else if (id === 90) {
+            p.innerHTML = h + `<div class="flex flex-wrap gap-1.5"><input id="vx" type="number" placeholder="x" class="w-14 px-2 py-1 rounded bg-slate-900 text-white"><input id="vy" type="number" placeholder="y" class="w-14 px-2 py-1 rounded bg-slate-900 text-white"><input id="vz" type="number" placeholder="z" class="w-14 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const x=+vx.value||0,y=+vy.value||0,z=+vz.value||0; o90.textContent='|u| = '+Math.hypot(x,y,z).toFixed(3);" class="px-3 py-1 rounded bg-sky-600 text-white font-bold">Tính độ dài</button></div><div id="o90" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 91) {
+            p.innerHTML = h + `<input type="number" placeholder="Nhập độ (vd: 180)" oninput="const d=+this.value||0; o91.textContent=d+'° = '+(d*Math.PI/180).toFixed(4)+' rad';" class="px-2.5 py-1 rounded bg-slate-900 text-white"><div id="o91" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 96) {
+            p.innerHTML = h + `<textarea rows="2" placeholder="Dán đoạn văn để kiểm tra từ lặp..." oninput="const m={}; this.value.toLowerCase().split(/\\s+/).forEach(w=>{if(w.length>2)m[w]=(m[w]||0)+1}); o96.textContent='Từ lặp nhiều: '+Object.entries(m).filter(e=>e[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>e[0]+'('+e[1]+')').join(', ');" class="w-full p-2 rounded bg-slate-900 text-white"></textarea><div id="o96" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 97) {
+            p.innerHTML = h + `<div class="flex gap-2"><input id="q97t" type="number" placeholder="Tổng tiền" class="w-28 px-2 py-1 rounded bg-slate-900 text-white"><input id="q97n" type="number" placeholder="Số người" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const t=+q97t.value,n=+q97n.value; o97.textContent=n>0?'Mỗi người: '+Math.round(t/n).toLocaleString('vi-VN')+' đ':'Nhập số người > 0';" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Chia</button></div><div id="o97" class="font-bold text-amber-300 mt-1"></div>`;
+          } else if (id === 98) {
+            p.innerHTML = h + `<div class="flex gap-2 mb-2"><input id="wfS" placeholder="Tên Wifi" class="px-2 py-1 rounded bg-slate-900 text-white"><input id="wfP" placeholder="Mật khẩu" class="px-2 py-1 rounded bg-slate-900 text-white"><button onclick="wfImg.src='https://api.qrserver.com/v1/create-qr-code/?size=140x140&data='+encodeURIComponent('WIFI:T:WPA;S:'+wfS.value+';P:'+wfP.value+';;'); wfImg.classList.remove('hidden');" class="px-3 py-1 rounded bg-sky-600 text-white font-bold">Tạo QR</button></div><img id="wfImg" class="hidden w-32 h-32 bg-white p-1 rounded">`;
+          } else if (id === 99) {
+            p.innerHTML = h + `<div class="flex items-center gap-2"><span id="swD" class="text-lg font-mono font-bold text-white">0.0s</span><button onclick="if(!window._swI){window._swT=0;window._swI=setInterval(()=>{window._swT+=0.1;swD.textContent=window._swT.toFixed(1)+'s';},100);}" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">▶</button><button onclick="clearInterval(window._swI);window._swI=null;" class="px-2.5 py-1 rounded bg-rose-600 text-white font-bold">⏹</button></div>`;
+          } else if (id === 100) {
             const syms = ["²","³","√","∫","∑","π","Δ","α","β","⇒","⇔","≤","≥","≠","∞"];
-            p.innerHTML = `<div class="font-extrabold text-amber-300">🏅 Ký tự Toán học (bấm để copy)</div><div class="flex flex-wrap gap-1.5">${syms.map(s=>`<button onclick="navigator.clipboard?.writeText('${s}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-sky-600 font-bold text-white">${s}</button>`).join("")}</div>`;
-            return;
+            p.innerHTML = h + `<div class="flex flex-wrap gap-1.5">${syms.map(s=>`<button onclick="navigator.clipboard?.writeText('${s}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-sky-600 font-bold text-white">${s}</button>`).join("")}</div>`;
+          } else {
+            p.innerHTML = h + `<div class="text-slate-200">${item[2]}</div>`;
           }
-          p.innerHTML = `<div class="font-extrabold text-cyan-300">${item[0]}. ${item[1]}</div><div class="text-slate-200">${item[2]} — Đã kích hoạt sẵn sàng sử dụng!</div>`;
         }
       };
     })();

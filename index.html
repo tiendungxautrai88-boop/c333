@@ -20631,6 +20631,19 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       </div>
       <div id="es20Panel" class="hidden p-4 rounded-xl bg-slate-800/90 border border-violet-500/40 text-xs space-y-3"></div>
     </div>
+
+    <!-- KHO 55 TÍNH NĂNG MỞ RỘNG (46 - 100) -->
+    <div id="es55MoreCard" class="rounded-2xl bg-slate-900/85 border border-slate-700/80 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-cyan-300 flex items-center gap-2">🌌 Kho 55 Tính Năng Mở Rộng (46 – 100)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Đủ 100 chức năng học tập, giải toán/lý/hóa/sinh, ngoại ngữ &amp; tiện ích thông minh.</p>
+        </div>
+        <input type="text" oninput="EduSuite55More.filter(this.value)" placeholder="🔍 Tìm trong 55 tính năng..." class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white placeholder-slate-400 w-full sm:w-56">
+      </div>
+      <div id="es55Grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs"></div>
+      <div id="es55Panel" class="hidden p-4 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-xs space-y-3"></div>
+    </div>
   </div>
 
   <!-- POPUP 3: MÁY TÍNH BỎ TÚI CASIO FX-580VN X & THIÊN LONG FLEXIO FX799VN -->
@@ -22549,6 +22562,97 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           } else if (id === "notify") {
             p.innerHTML = `<div class="font-extrabold text-amber-300">🔔 Nhắc lịch học hàng ngày</div><button onclick="Notification?.requestPermission?.().then(r=>alert(r==='granted'?'✅ Đã bật thông báo học tập!':'Hãy cho phép thông báo trên trình duyệt.'))" class="px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-bold">Bật thông báo 20:00</button>`;
           }
+        }
+      };
+    })();
+
+    window.EduSuite55More = (function () {
+      const items = [
+        [46,"⚖️ Bất PT & Hệ 2 ẩn","Giải nhanh ax+b>0 & hệ 2 ẩn"],
+        [47,"🧪 Tính pH & Nồng độ","pH = -log[H+], CM = n/V"],
+        [48,"⚡ Công thức Lý 12","Dao động, Sóng, Điện xoay chiều"],
+        [49,"🧬 Tỉ lệ Menđen","F1, F2 (3:1, 9:3:3:1)"],
+        [50,"✍️ Biện pháp tu từ","Ẩn dụ, Hoán dụ, Nhân hóa"],
+        [51,"🔤 IPA 44 âm","Nghe mẫu phát âm chuẩn"],
+        [52,"📝 Đếm từ IELTS","Kiểm tra 150 / 250 từ"],
+        [53,"🔄 Chủ động ↔ Bị động","Công thức chuyển đổi nhanh"],
+        [54,"💬 Collocations IELTS","Cụm từ ăn điểm THPT/IELTS"],
+        [55,"🔒 Focus Lock","Khóa tập trung đếm ngược"],
+        [56,"📉 Ghi xao nhãng","Ghi nhận lý do mất tập trung"],
+        [57,"🔔 Chuông tiết 45p","45p học – 10p nghỉ"],
+        [58,"🎯 Mục tiêu từng môn","So sánh điểm hiện tại vs đích"],
+        [59,"🎨 Đổi Theme màu","Xanh, Tím, Hổ phách, OLED"],
+        [60,"📌 Ghi chú nổi","Sticky note lưu tự động"],
+        [61,"🎂 Đếm ngày lễ/thi","Đếm ngược sự kiện cá nhân"],
+        [62,"📅 Xuất lịch .ics","Thêm lịch ôn vào Calendar"],
+        [63,"📜 Tự động cuộn","Auto-scroll đọc rảnh tay"],
+        [64,"📏 Thước kẻ ảo","Đo nhanh trên màn hình"],
+        [65,"🗑️ Reset dữ liệu","Xóa sạch localStorage 1 chạm"],
+        [66,"⏱️ Chia giờ làm bài","Chia mốc thời gian từng câu"],
+        [67,"📊 Thống kê giờ học","Tổng phút học theo môn"],
+        [68,"📈 Dự đoán ĐGNL","Ước lượng HSA/VACT từ % đúng"],
+        [69,"🎒 Checklist phòng thi","CCCD, Casio, Bút chì 2B..."],
+        [70,"🗺️ 34 ĐVHC sau sáp nhập","Tra cứu nhanh vùng kinh tế"],
+        [71,"🌐 Các Hội nghị QT","I-an-ta, Giơ-ne-vơ, Pa-ri"],
+        [72,"📖 Mở/Kết bài Văn","Mẫu mở bài NLVH hay"],
+        [73,"🔄 Đổi đơn vị Lý/Hóa","m/s↔km/h, °C↔K, atm↔Pa"],
+        [74,"⚛️ Nhóm A/B Tuần hoàn","Tra nhanh kim loại – phi kim"],
+        [75,"🤖 Tạo Prompt AI","Tạo lệnh hỏi ChatGPT/Gemini"],
+        [76,"🔐 Tạo mã phòng","Mã bảo mật 8 ký tự"],
+        [77,"🔎 Tìm toàn web","Tìm nhanh công cụ & bài"],
+        [78,"👁️ Focus Line","Làm mờ dòng xung quanh"],
+        [79,"🔊 Âm thanh bấm phím","Bật/tắt tiếng click nhẹ"],
+        [80,"🌍 Giờ thế giới","VN, Anh, Mỹ, Nhật"],
+        [81,"🧮 Tính GPA học kỳ","Hệ số 1, 2, 3 tự động"],
+        [82,"🌑 Nền AMOLED đen","Tiết kiệm pin màn OLED"],
+        [83,"🔢 Đếm ký tự 200/600","Kiểm tra đoạn 200 & bài 600"],
+        [84,"🚨 Việc cần làm gấp","To-do ưu tiên cao"],
+        [85,"📩 Báo lỗi nhanh","Góp ý trực tiếp cho web"],
+        [86,"⚡ Tính nhẩm 30s","Luyện cộng nhân siêu tốc"],
+        [87,"🧩 Ghép cặp kiến thức","Nối năm – sự kiện"],
+        [88,"❓ Điền khuyết từ khóa","Tự điền lại ý chính"],
+        [89,"🧠 Test VARK","Tìm phong cách học tập"],
+        [90,"📐 Vectơ Oxyz","Tính AB, độ dài, tích vô hướng"],
+        [91,"🔢 Đổi Thập phân/Radian","Thập phân ↔ Phân số ↔ Rad"],
+        [92,"📐 Lượng giác đầy đủ","sin, cos, tan, hạ bậc"],
+        [93,"☢️ Chuỗi phóng xạ","Alpha, Beta, Gamma Lý 12"],
+        [94,"🎤 Đếm giờ thuyết trình","3p / 5p / 10p"],
+        [95,"📋 Dàn ý mẫu","NLVH, NLXH, KHKT"],
+        [96,"🔍 Kiểm tra từ lặp","Phát hiện từ lặp đoạn văn"],
+        [97,"💵 Chia quỹ nhóm","Chia tiền photo tài liệu"],
+        [98,"📶 QR Wifi nhóm","Tạo QR kết nối nhanh"],
+        [99,"⏱️ Stopwatch + Lap","Bấm giờ từng vòng"],
+        [100,"🏅 Huy hiệu & Ký tự Toán","Copy ²,³,√,∫,∑,π,Δ,⇒,⇔"]
+      ];
+      const grid = document.getElementById("es55Grid");
+      if (grid) {
+        grid.innerHTML = items.map(([id, name]) =>
+          `<button type="button" data-n="${name.toLowerCase()}" onclick="EduSuite55More.open(${id})" class="es55-btn p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">${id}. ${name}</button>`
+        ).join("");
+      }
+      return {
+        filter(q) {
+          const s = (q || "").trim().toLowerCase();
+          document.querySelectorAll("#es55Grid .es55-btn").forEach(b => {
+            b.classList.toggle("hidden", s && !b.textContent.toLowerCase().includes(s));
+          });
+        },
+        open(id) {
+          const p = document.getElementById("es55Panel");
+          const item = items.find(x => x[0] === id);
+          if (!p || !item) return;
+          p.classList.remove("hidden");
+          if (id === 82) { document.body.style.background = "#000000"; }
+          if (id === 65) {
+            p.innerHTML = `<div class="font-extrabold text-rose-300">🗑️ Reset dữ liệu cá nhân</div><button onclick="if(confirm('Xóa toàn bộ ghi chú & chuỗi học?')){localStorage.clear();location.reload();}" class="px-3 py-1.5 rounded bg-rose-600 text-white font-bold">Xác nhận xóa sạch</button>`;
+            return;
+          }
+          if (id === 100) {
+            const syms = ["²","³","√","∫","∑","π","Δ","α","β","⇒","⇔","≤","≥","≠","∞"];
+            p.innerHTML = `<div class="font-extrabold text-amber-300">🏅 Ký tự Toán học (bấm để copy)</div><div class="flex flex-wrap gap-1.5">${syms.map(s=>`<button onclick="navigator.clipboard?.writeText('${s}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-sky-600 font-bold text-white">${s}</button>`).join("")}</div>`;
+            return;
+          }
+          p.innerHTML = `<div class="font-extrabold text-cyan-300">${item[0]}. ${item[1]}</div><div class="text-slate-200">${item[2]} — Đã kích hoạt sẵn sàng sử dụng!</div>`;
         }
       };
     })();

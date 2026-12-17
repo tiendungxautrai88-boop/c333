@@ -20028,8 +20028,16 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 55%,#0e7490 100%);">
       <div>
         <h2 class="text-lg sm:text-xl font-extrabold">🧰 Trung Tâm Chức Năng Học Tập</h2>
-        <p class="text-xs text-sky-100/90 mt-0.5">Đồ thị &amp; Bảng biến thiên • Hình học không gian 3D • Bảng tuần hoàn 118 nguyên tố • Máy tính Casio fx-580VN X &amp; Thiên Long Fx799VN</p>
+        <p class="text-xs text-sky-100/90 mt-0.5">Chọn nhóm công cụ bên dưới để hiển thị gọn gàng, không rối mắt.</p>
       </div>
+    </div>
+
+    <!-- THANH PHÂN NHÓM GỌN GÀNG CHO TRANG CÔNG CỤ -->
+    <div id="esStudyCategoryBar" class="flex flex-wrap gap-2 p-2 rounded-2xl bg-slate-900/80 border border-slate-700/80">
+      <button type="button" id="esCatBtn-core" onclick="EduSuiteStudyTabs.select('core')" class="px-3.5 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold transition">📐 Đồ thị, 3D &amp; Casio</button>
+      <button type="button" id="esCatBtn-review" onclick="EduSuiteStudyTabs.select('review')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">📚 Bộ Ôn Tập &amp; Thông Minh</button>
+      <button type="button" id="esCatBtn-extra" onclick="EduSuiteStudyTabs.select('extra')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🚀 Kho Công Cụ Mở Rộng</button>
+      <button type="button" id="esCatBtn-rewards" onclick="EduSuiteStudyTabs.select('rewards')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🏆 Quà XP &amp; Công Cụ Pro</button>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -22239,10 +22247,10 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <button type="button" onclick="EduSuiteDrawer.go('edumeet')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">📹 EduMeet Pro</button>
       <button type="button" onclick="EduSuiteDrawer.go('aiprof')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">🎓 Giáo Sư AI</button>
       <button type="button" onclick="EduSuiteDrawer.go('forum')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">💬 Diễn đàn học tập</button>
-      <button type="button" onclick="EduSuiteDrawer.go('study')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/25 !border-sky-400/45 text-xs font-bold">📐 Đồ thị, Hình học 3D, Bảng tuần hoàn &amp; Casio</button>
-      <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('esDeCuongCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/20 !border-amber-400/40 text-xs font-bold">📚 Bộ Ôn Tập &amp; Đề Cương</button>
-      <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('esSmartToolsCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-emerald-500/20 !border-emerald-400/40 text-xs font-bold">⚡ Tiện Ích Ôn Thi Thông Minh</button>
-      <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('es25ToolsCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/20 !border-sky-400/40 text-xs font-bold">🚀 Kho 25 Chức Năng Nâng Cao</button>
+      <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('core');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/25 !border-sky-400/45 text-xs font-bold">📐 Đồ thị, Hình học 3D, Bảng tuần hoàn &amp; Casio</button>
+      <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('review');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/20 !border-amber-400/40 text-xs font-bold">📚 Bộ Ôn Tập &amp; Đề Cương</button>
+      <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('extra');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-emerald-500/20 !border-emerald-400/40 text-xs font-bold">🚀 Kho Công Cụ Mở Rộng</button>
+      <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('rewards');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-violet-500/20 !border-violet-400/40 text-xs font-bold">🏆 Quà XP &amp; Công Cụ Pro</button>
       <div class="mt-auto pt-3 border-t border-white/15">
         <button type="button" onclick="EduSuiteDrawer.close(); EduSuiteExternalAuth.logout();" class="w-full py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition active:scale-95">🚪 Đăng xuất tài khoản</button>
       </div>
@@ -22990,6 +22998,36 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
       setTimeout(renderXp, 120);
       return { open, openChest, buyFreeze, celebrate, downloadCert };
+    })();
+
+    window.EduSuiteStudyTabs = (function () {
+      const groups = {
+        review: ["esDeCuongCard", "esSmartToolsCard"],
+        extra: ["es25ToolsCard", "es20ExtraCard", "es55MoreCard"],
+        rewards: ["esRewardsCard", "esProHubCard"]
+      };
+      const allExtraIds = [...groups.review, ...groups.extra, ...groups.rewards];
+      function select(cat) {
+        const root = document.getElementById("suite-study");
+        if (!root) return;
+        Array.from(root.children).forEach((ch, idx) => {
+          if (idx <= 1 || ch.id === "esStudyCategoryBar") return;
+          if (cat === "core") {
+            ch.classList.toggle("hidden", allExtraIds.includes(ch.id));
+          } else {
+            ch.classList.toggle("hidden", !(groups[cat] || []).includes(ch.id));
+          }
+        });
+        ["core", "review", "extra", "rewards"].forEach((k) => {
+          const b = document.getElementById("esCatBtn-" + k);
+          if (!b) return;
+          b.className = k === cat
+            ? "px-3.5 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold transition"
+            : "px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition";
+        });
+      }
+      setTimeout(() => select("core"), 80);
+      return { select };
     })();
 
     window.EduSuiteDrawer = {

@@ -22361,7 +22361,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           if (pomoTimer) return;
           pomoTimer = setInterval(() => {
             if (pomoSec > 0) { pomoSec--; renderPomo(); }
-            else { clearInterval(pomoTimer); pomoTimer = null; alert("⏰ Hết giờ Pomodoro!"); }
+            else { clearInterval(pomoTimer); pomoTimer = null; window.EduSuiteRewards?.earnFreeze?.(); alert("⏰ Hết giờ Pomodoro! Bạn nhận được +1 Vé bảo vệ Streak 🛡️"); }
           }, 1000);
         },
         pomoPause() { if (pomoTimer) { clearInterval(pomoTimer); pomoTimer = null; } },
@@ -22508,7 +22508,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           const qs = [{q:"LHQ thành lập năm?",a:"1945"},{q:"Điện Biên Phủ năm?",a:"1954"},{q:"Đổi mới năm?",a:"1986"}];
           let sc = 0, t = 60, i = 0; const box = document.getElementById("es25GBox");
           const render = () => { if (!box) return; box.innerHTML = `<div>⏱️ ${t}s | Điểm: <strong>${sc}</strong></div><div class="font-bold text-white">${qs[i%qs.length].q}</div><input id="es25GA" class="px-2 py-1 rounded bg-slate-900 border border-slate-600 text-white" placeholder="Nhập năm..."> <button onclick="if(document.getElementById('es25GA').value.trim()===('${qs[i%qs.length].a}')){} " id="es25GB" class="px-2.5 py-1 rounded bg-emerald-600 font-bold text-white">Gửi</button>`; document.getElementById("es25GB").onclick = () => { if (document.getElementById("es25GA").value.trim() === qs[i%qs.length].a) sc++; i++; render(); }; };
-          render(); clearInterval(gameInt); gameInt = setInterval(() => { t--; if (t <= 0) { clearInterval(gameInt); if (box) box.innerHTML = `<div class="font-extrabold text-emerald-300">🏁 Hết giờ! Tổng điểm: ${sc}</div>`; } }, 1000);
+          render(); clearInterval(gameInt); gameInt = setInterval(() => { t--; if (t <= 0) { clearInterval(gameInt); if (sc > 0) window.EduSuiteRewards?.earnFreeze?.(); if (box) box.innerHTML = `<div class="font-extrabold text-emerald-300">🏁 Hết giờ! Tổng điểm: ${sc}${sc>0?' (+1 Vé Streak 🛡️)':''}</div>`; } }, 1000);
         },
         toggleEye() {
           const out = document.getElementById("es25EyeOut");
@@ -22730,12 +22730,20 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
     })();
 
     window.EduSuiteRewards = (function () {
+      function getStats() {
+        let streak = 1, trk = [], notes = [];
+        try { streak = JSON.parse(localStorage.getItem("edusuite_streak_v1") || '{"count":1}').count || 1; } catch {}
+        try { trk = JSON.parse(localStorage.getItem("es25_trk") || "[]"); } catch {}
+        try { notes = JSON.parse(localStorage.getItem("edusuite_mistake_notes_v1") || "[]"); } catch {}
+        const freezes = parseInt(localStorage.getItem("es_streak_freeze") || "0", 10);
+        const unlockPurple = streak >= 3 || trk.length >= 1 || notes.length >= 1;
+        const unlockGold = streak >= 7 || trk.length >= 3;
+        return { streak, freezes, unlockPurple, unlockGold };
+      }
       function refresh() {
         const box = document.getElementById("esRewardsBody");
         if (!box) return;
-        let streak = 1;
-        try { streak = JSON.parse(localStorage.getItem("edusuite_streak_v1") || '{"count":1}').count || 1; } catch {}
-        let freezes = parseInt(localStorage.getItem("es_streak_freeze") || "1", 10);
+        const { streak, freezes, unlockPurple, unlockGold } = getStats();
         const rank = streak >= 14 ? "👑 Chiến Thần 14+" : streak >= 7 ? "🔥 Bách Khoa 7+" : "🌱 Tân Binh Chăm Chỉ";
         box.innerHTML = `
           <div class="p-3.5 rounded-xl bg-slate-800/80 border border-amber-400/40 space-y-1.5">
@@ -22745,20 +22753,31 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           </div>
           <div class="p-3.5 rounded-xl bg-slate-800/80 border border-sky-400/40 space-y-1.5">
             <div class="font-extrabold text-sky-300">🛡️ Vé bảo vệ Streak</div>
-            <div class="text-slate-200">Còn: <strong class="text-amber-300">${freezes} vé</strong></div>
-            <button type="button" onclick="EduSuiteRewards.useFreeze()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">Dùng vé (+1 ngày)</button>
+            <div class="text-slate-200">Còn: <strong class="text-amber-300">${freezes} vé</strong> <span class="text-[10px] text-slate-400">(Xong 1 Pomodoro/Game = +1 vé)</span></div>
+            <button type="button" onclick="EduSuiteRewards.useFreeze()" class="px-2.5 py-1 rounded-lg ${freezes>0?'bg-sky-600 hover:bg-sky-500 text-white':'bg-slate-700 text-slate-400 cursor-not-allowed'} font-bold">${freezes>0?'Dùng vé (+1 ngày)':'🔒 Chưa có vé'}</button>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-800/80 border border-violet-400/40 space-y-1.5">
             <div class="font-extrabold text-violet-300">🎨 Giao diện bí mật</div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="document.body.style.background='linear-gradient(135deg,#1e1b4b,#311042)'" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white font-bold">Tím Ngân Hà</button>
-              <button type="button" onclick="document.body.style.background='linear-gradient(135deg,#271c02,#451a03)'" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold">Vàng Hoàng Kim</button>
+              <button type="button" onclick="EduSuiteRewards.applyTheme('purple')" class="px-2.5 py-1 rounded-lg ${unlockPurple?'bg-violet-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockPurple?'Tím Ngân Hà':'🔒 Tím (3 ngày / 1 bài)'}</button>
+              <button type="button" onclick="EduSuiteRewards.applyTheme('gold')" class="px-2.5 py-1 rounded-lg ${unlockGold?'bg-amber-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockGold?'Vàng Hoàng Kim':'🔒 Vàng (7 ngày / 3 bài)'}</button>
             </div>
           </div>`;
       }
+      function applyTheme(t) {
+        const { unlockPurple, unlockGold } = getStats();
+        if (t === "purple" && !unlockPurple) { alert("🔒 Hoàn thành ít nhất 1 bài/ghi chú hoặc đạt chuỗi 3 ngày để mở khóa!"); return; }
+        if (t === "gold" && !unlockGold) { alert("🔒 Hoàn thành ít nhất 3 bài thi thử hoặc đạt chuỗi 7 ngày để mở khóa!"); return; }
+        document.body.style.background = t === "purple" ? "linear-gradient(135deg,#1e1b4b,#311042)" : "linear-gradient(135deg,#271c02,#451a03)";
+      }
+      function earnFreeze() {
+        const f = parseInt(localStorage.getItem("es_streak_freeze") || "0", 10);
+        localStorage.setItem("es_streak_freeze", String(f + 1));
+        refresh();
+      }
       function useFreeze() {
-        let f = parseInt(localStorage.getItem("es_streak_freeze") || "1", 10);
-        if (f <= 0) { alert("Bạn đã hết vé bảo vệ Streak!"); return; }
+        let f = parseInt(localStorage.getItem("es_streak_freeze") || "0", 10);
+        if (f <= 0) { alert("🔒 Bạn chưa có vé! Hãy hoàn thành 1 phiên Pomodoro hoặc Đua tốc độ 60s để nhận vé."); return; }
         localStorage.setItem("es_streak_freeze", String(f - 1));
         try {
           const d = JSON.parse(localStorage.getItem("edusuite_streak_v1") || '{"last":"","count":1}');
@@ -22769,7 +22788,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         window.EduSuiteSmartTools?.initStreak?.();
       }
       setTimeout(refresh, 100);
-      return { refresh, useFreeze };
+      return { refresh, useFreeze, earnFreeze, applyTheme };
     })();
 
     window.EduSuiteDrawer = {

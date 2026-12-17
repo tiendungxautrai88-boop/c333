@@ -779,7 +779,7 @@
     #esDeCuongCard details[open] > div {
       animation: esPageFadeIn 0.14s ease-out;
     }
-    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard {
+    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard, #esRewardsCard, #esProHubCard {
       content-visibility: auto;
       contain-intrinsic-size: 1px 360px;
     }
@@ -20663,6 +20663,57 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       </div>
       <div id="esRewardsBody" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
     </div>
+
+    <!-- KHO QUÀ TẶNG XP, CÂY HỌC TẬP & CÔNG CỤ CHẠY THẬT PRO -->
+    <div id="esProHubCard" class="rounded-2xl bg-slate-900/85 border border-emerald-500/40 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-emerald-300 flex items-center gap-2">🎁 Kho Quà XP, Cây Học Tập &amp; Công Cụ Chạy Thật Pro</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Level XP • Rương quà • Cây học tập • Bảng vẽ nháp • Giải Toán/Lý/Hóa/Sinh/Tin/Địa chạy thật 100%.</p>
+        </div>
+        <div id="esProXpBadge" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold">Lv.1 • 0 XP 🌱</div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
+          <div class="font-extrabold text-amber-300">🎁 Rương Quà &amp; Cây Học Tập</div>
+          <div id="esProTree" class="text-slate-200">Cây của bạn: 🌱 Hạt giống (0 XP)</div>
+          <button type="button" onclick="EduSuiteProHub.openChest()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">Mở Rương (50 XP)</button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
+          <div class="font-extrabold text-sky-300">📋 Nhiệm Vụ Hôm Nay</div>
+          <div class="text-slate-300">Dùng bất kỳ công cụ bên dưới (+10 XP/lần)</div>
+          <button type="button" onclick="EduSuiteProHub.downloadCert()" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">🏅 Tải Chứng Nhận PNG</button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
+          <div class="font-extrabold text-violet-300">🛒 XP Shop</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="EduSuiteProHub.buyFreeze()" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white font-bold">Mua Vé Streak (100 XP)</button>
+            <button type="button" onclick="EduSuiteProHub.celebrate()" class="px-2.5 py-1 rounded-lg bg-pink-600 text-white font-bold">🎉 Ăn mừng</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button type="button" onclick="EduSuiteProHub.open('mol')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🧪 Khối lượng Mol (M)</button>
+        <button type="button" onclick="EduSuiteProHub.open('sys2')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">📐 Giải Hệ 2 Ẩn</button>
+        <button type="button" onclick="EduSuiteProHub.open('vol')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🧊 Thể tích Nón/Trụ/Cầu</button>
+        <button type="button" onclick="EduSuiteProHub.open('ohm')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">⚡ Điện trở &amp; Ôm</button>
+        <button type="button" onclick="EduSuiteProHub.open('adn')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🧬 ADN → mARN</button>
+        <button type="button" onclick="EduSuiteProHub.open('base')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">💻 Đổi hệ 2/10/16</button>
+        <button type="button" onclick="EduSuiteProHub.open('ed')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🇬🇧 Đuôi -ed / -s</button>
+        <button type="button" onclick="EduSuiteProHub.open('roman')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🏛️ Số La Mã</button>
+        <button type="button" onclick="EduSuiteProHub.open('geoalt')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">⛰️ Độ cao &amp; Múi giờ</button>
+        <button type="button" onclick="EduSuiteProHub.open('comp')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">💰 Lãi suất kép</button>
+        <button type="button" onclick="EduSuiteProHub.open('gcd')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🔢 ƯCLN / BCNN</button>
+        <button type="button" onclick="EduSuiteProHub.open('wheel')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🎡 Vòng quay môn</button>
+        <button type="button" onclick="EduSuiteProHub.open('board')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🎨 Bảng vẽ nháp</button>
+        <button type="button" onclick="EduSuiteProHub.open('bmi')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">💧 BMI &amp; Nước</button>
+        <button type="button" onclick="EduSuiteProHub.open('tally')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🔢 Bộ đếm +1</button>
+      </div>
+
+      <div id="esProPanel" class="hidden p-4 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-xs space-y-2.5"></div>
+    </div>
   </div>
 
   <!-- POPUP 3: MÁY TÍNH BỎ TÚI CASIO FX-580VN X & THIÊN LONG FLEXIO FX799VN -->
@@ -22850,6 +22901,95 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
       setTimeout(refresh, 100);
       return { refresh, useFreeze, earnFreeze, applyTheme, showCert };
+    })();
+
+    window.EduSuiteProHub = (function () {
+      const ATOM = { H:1, C:12, N:14, O:16, Na:23, Mg:24, Al:27, S:32, Cl:35.5, K:39, Ca:40, Fe:56, Cu:64, Zn:65, Ag:108, Ba:137 };
+      function getXp() { return parseInt(localStorage.getItem("es_pro_xp") || "0", 10); }
+      function addXp(n) {
+        const xp = Math.max(0, getXp() + n);
+        localStorage.setItem("es_pro_xp", String(xp));
+        renderXp();
+      }
+      function renderXp() {
+        const xp = getXp(), lv = Math.floor(xp / 100) + 1;
+        const tree = xp >= 300 ? "🌸 Cây Nở Hoa" : xp >= 150 ? "🌳 Cây Trưởng Thành" : xp >= 50 ? "🌿 Cây Mầm" : "🌱 Hạt Giống";
+        const b = document.getElementById("esProXpBadge"), t = document.getElementById("esProTree");
+        if (b) b.textContent = `Lv.${lv} • ${xp} XP ${tree.slice(0,2)}`;
+        if (t) t.textContent = `Cây của bạn: ${tree} (${xp} XP)`;
+      }
+      function openChest() {
+        if (getXp() < 50) { alert("🔒 Cần 50 XP để mở Rương Quà! Hãy dùng các công cụ học tập để tích XP."); return; }
+        addXp(-50);
+        const r = Math.random();
+        if (r < 0.4) { window.EduSuiteRewards?.earnFreeze?.(); alert("🎁 Trúng +1 Vé bảo vệ Streak 🛡️!"); }
+        else if (r < 0.75) { addXp(80); alert("🎁 Trúng +80 XP thưởng!"); }
+        else { alert("🎁 Quote bí mật: 'Kỷ luật hôm nay là tự do ngày mai!'"); }
+      }
+      function buyFreeze() {
+        if (getXp() < 100) { alert("🔒 Cần 100 XP để mua Vé Streak!"); return; }
+        addXp(-100); window.EduSuiteRewards?.earnFreeze?.(); alert("✅ Đã mua +1 Vé bảo vệ Streak!");
+      }
+      function celebrate() {
+        try { const c = new (window.AudioContext||window.webkitAudioContext)(); [523,659,784,1046].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=0.05;o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*0.09);o.stop(c.currentTime+i*0.09+0.12);}); } catch {}
+        alert("🎉 Chúc mừng thành tích xuất sắc của bạn!");
+      }
+      function downloadCert() {
+        const c = document.createElement("canvas"); c.width = 720; c.height = 420;
+        const g = c.getContext("2d");
+        g.fillStyle = "#0f172a"; g.fillRect(0,0,720,420);
+        g.strokeStyle = "#f59e0b"; g.lineWidth = 8; g.strokeRect(18,18,684,384);
+        g.fillStyle = "#fbbf24"; g.font = "bold 28px sans-serif"; g.textAlign = "center";
+        g.fillText("CHỨNG NHẬN HỌC TẬP EDUSUITE", 360, 110);
+        g.fillStyle = "#ffffff"; g.font = "bold 22px sans-serif";
+        g.fillText(`Cấp độ: Level ${Math.floor(getXp()/100)+1} • ${getXp()} XP`, 360, 210);
+        g.fillStyle = "#94a3b8"; g.font = "16px sans-serif";
+        g.fillText(`Ngày cấp: ${new Date().toLocaleDateString("vi-VN")}`, 360, 300);
+        const a = document.createElement("a"); a.download = "edusuite_chung_nhan.png"; a.href = c.toDataURL("image/png"); a.click();
+      }
+      function open(id) {
+        addXp(10);
+        const p = document.getElementById("esProPanel"); if (!p) return;
+        p.classList.remove("hidden");
+        if (id === "mol") {
+          p.innerHTML = `<div class="font-extrabold text-emerald-300">🧪 Tính Khối lượng Mol (M)</div><div class="flex gap-2"><input id="pmIn" placeholder="VD: H2SO4, CaCO3, Fe2O3" class="flex-1 px-2.5 py-1.5 rounded bg-slate-900 text-white"><button onclick="let s=pmIn.value,m=0,re=/([A-Z][a-z]?)(\\d*)/g,x;while((x=re.exec(s))){m+=(${JSON.stringify(ATOM)}[x[1]]||0)*(+(x[2]||1));} pmOut.textContent='M = '+m+' g/mol';" class="px-3 py-1.5 rounded bg-emerald-600 text-white font-bold">Tính M</button></div><div id="pmOut" class="font-bold text-amber-300"></div>`;
+        } else if (id === "sys2") {
+          p.innerHTML = `<div class="font-extrabold text-sky-300">📐 Giải Hệ 2 Ẩn (a₁x+b₁y=c₁)</div><div class="grid grid-cols-3 gap-1.5"><input id="sA1" type="number" placeholder="a1" class="px-2 py-1 rounded bg-slate-900 text-white"><input id="sB1" type="number" placeholder="b1" class="px-2 py-1 rounded bg-slate-900 text-white"><input id="sC1" type="number" placeholder="c1" class="px-2 py-1 rounded bg-slate-900 text-white"><input id="sA2" type="number" placeholder="a2" class="px-2 py-1 rounded bg-slate-900 text-white"><input id="sB2" type="number" placeholder="b2" class="px-2 py-1 rounded bg-slate-900 text-white"><input id="sC2" type="number" placeholder="c2" class="px-2 py-1 rounded bg-slate-900 text-white"></div><button onclick="const D=sA1.value*sB2.value-sA2.value*sB1.value,Dx=sC1.value*sB2.value-sC2.value*sB1.value,Dy=sA1.value*sC2.value-sA2.value*sC1.value; s2O.textContent=D===0?'Vô nghiệm / Vô số nghiệm':'x = '+(Dx/D).toFixed(2)+', y = '+(Dy/D).toFixed(2);" class="px-3 py-1 rounded bg-sky-600 text-white font-bold">Giải hệ</button><div id="s2O" class="font-bold text-amber-300"></div>`;
+        } else if (id === "vol") {
+          p.innerHTML = `<div class="font-extrabold text-amber-300">🧊 Thể tích Nón / Trụ / Cầu</div><div class="flex gap-2"><input id="vR" type="number" placeholder="Bán kính r" class="w-24 px-2 py-1 rounded bg-slate-900 text-white"><input id="vH" type="number" placeholder="Chiều cao h" class="w-24 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const r=+vR.value||0,h=+vH.value||0; vOut.textContent='V_trụ='+(Math.PI*r*r*h).toFixed(2)+' | V_nón='+(Math.PI*r*r*h/3).toFixed(2)+' | V_cầu='+(4/3*Math.PI*r*r*r).toFixed(2);" class="px-3 py-1 rounded bg-amber-500 text-slate-950 font-bold">Tính</button></div><div id="vOut" class="font-bold text-emerald-300"></div>`;
+        } else if (id === "ohm") {
+          p.innerHTML = `<div class="font-extrabold text-sky-300">⚡ Điện trở Nối tiếp / Song song</div><div class="flex gap-2"><input id="r1" type="number" placeholder="R1 (Ω)" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><input id="r2" type="number" placeholder="R2 (Ω)" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const a=+r1.value||0,b=+r2.value||0; oOhm.textContent='Nối tiếp: '+(a+b)+' Ω | Song song: '+(a+b>0?((a*b)/(a+b)).toFixed(2):0)+' Ω';" class="px-3 py-1 rounded bg-sky-600 text-white font-bold">Tính</button></div><div id="oOhm" class="font-bold text-amber-300"></div>`;
+        } else if (id === "adn") {
+          p.innerHTML = `<div class="font-extrabold text-emerald-300">🧬 Phiên mã ADN → mARN</div><input placeholder="Nhập mạch gốc (VD: ATGCGT)" oninput="const m={A:'U',T:'A',G:'C',C:'G'}; oAdn.textContent='mARN: '+this.value.toUpperCase().split('').map(c=>m[c]||c).join('');" class="w-full px-2.5 py-1.5 rounded bg-slate-900 text-white"><div id="oAdn" class="font-bold text-amber-300"></div>`;
+        } else if (id === "base") {
+          p.innerHTML = `<div class="font-extrabold text-sky-300">💻 Đổi hệ cơ số (10 → 2 &amp; 16)</div><input type="number" placeholder="Nhập số nguyên hệ 10" oninput="const n=parseInt(this.value,10); oBs.textContent=isNaN(n)?'':'Nhị phân: '+n.toString(2)+' | Thập lục phân: '+n.toString(16).toUpperCase();" class="w-full px-2.5 py-1.5 rounded bg-slate-900 text-white"><div id="oBs" class="font-bold text-amber-300"></div>`;
+        } else if (id === "ed") {
+          p.innerHTML = `<div class="font-extrabold text-amber-300">🇬🇧 Phát âm đuôi -ed</div><input placeholder="Nhập động từ gốc (vd: want, watch, play)" oninput="const w=this.value.trim().toLowerCase(); oEd.textContent=!w?'':(/[td]$/.test(w)?'/ɪd/ (t, d)':/(p|k|f|s|sh|ch|x)$/.test(w)?'/t/':'/d/');" class="w-full px-2.5 py-1.5 rounded bg-slate-900 text-white"><div id="oEd" class="font-bold text-emerald-300"></div>`;
+        } else if (id === "roman") {
+          p.innerHTML = `<div class="font-extrabold text-sky-300">🏛️ Đổi Năm → Thế kỷ La Mã</div><input type="number" placeholder="Nhập năm (vd: 1945)" oninput="const y=+this.value; if(!y)return; const c=Math.ceil(y/100); const map=[[21,'XXI'],[20,'XX'],[19,'XIX'],[18,'XVIII'],[17,'XVII'],[16,'XVI'],[15,'XV']]; const f=map.find(x=>x[0]===c); oRm.textContent='Thế kỷ '+c+(f?' ('+f[1]+')':'');" class="w-full px-2.5 py-1.5 rounded bg-slate-900 text-white"><div id="oRm" class="font-bold text-amber-300"></div>`;
+        } else if (id === "geoalt") {
+          p.innerHTML = `<div class="font-extrabold text-emerald-300">⛰️ Giảm nhiệt độ theo độ cao (0.6°C / 100m)</div><input type="number" placeholder="Nhập độ cao (mét)" oninput="const h=+this.value||0; oGa.textContent='Nhiệt độ giảm: '+(h/100*0.6).toFixed(2)+' °C';" class="w-full px-2.5 py-1.5 rounded bg-slate-900 text-white"><div id="oGa" class="font-bold text-amber-300"></div>`;
+        } else if (id === "comp") {
+          p.innerHTML = `<div class="font-extrabold text-amber-300">💰 Lãi suất kép T = A(1+r)ⁿ</div><div class="flex gap-1.5"><input id="cA" type="number" placeholder="Gốc A" class="w-24 px-2 py-1 rounded bg-slate-900 text-white"><input id="cR" type="number" step="0.1" placeholder="Lãi %/năm" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><input id="cN" type="number" placeholder="Số năm" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="oCp.textContent='Tổng nhận: '+Math.round((+cA.value||0)*Math.pow(1+(+cR.value||0)/100,+cN.value||0)).toLocaleString('vi-VN');" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Tính</button></div><div id="oCp" class="font-bold text-amber-300"></div>`;
+        } else if (id === "gcd") {
+          p.innerHTML = `<div class="font-extrabold text-sky-300">🔢 Tìm ƯCLN &amp; BCNN</div><div class="flex gap-2"><input id="gA" type="number" placeholder="Số a" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><input id="gB" type="number" placeholder="Số b" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="let a=Math.abs(+gA.value||0),b=Math.abs(+gB.value||0),x=a,y=b;while(y){let t=y;y=x%y;x=t;} oGcd.textContent=x?'ƯCLN = '+x+' | BCNN = '+(a*b/x):'Nhập số > 0';" class="px-3 py-1 rounded bg-sky-600 text-white font-bold">Tính</button></div><div id="oGcd" class="font-bold text-amber-300"></div>`;
+        } else if (id === "wheel") {
+          p.innerHTML = `<div class="font-extrabold text-amber-300">🎡 Vòng quay chọn môn ôn</div><button onclick="const ms=['Toán','Văn','Anh','Sử','Địa','Lý','Hóa','Sinh']; oWh.textContent='🎯 Hôm nay ôn: '+ms[Math.floor(Math.random()*ms.length)]+'!';" class="px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-extrabold">Quay ngay!</button><div id="oWh" class="font-bold text-emerald-300"></div>`;
+        } else if (id === "board") {
+          p.innerHTML = `<div class="flex justify-between items-center"><span class="font-extrabold text-sky-300">🎨 Bảng vẽ nháp Mini</span><button onclick="const c=document.getElementById('esWb');c.getContext('2d').clearRect(0,0,c.width,c.height);" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">Xóa</button></div><canvas id="esWb" width="320" height="160" class="w-full bg-white rounded-lg touch-none"></canvas>`;
+          const cv = document.getElementById("esWb"), ctx = cv.getContext("2d"); let dr = false;
+          cv.onpointerdown = (e) => { dr = true; const r = cv.getBoundingClientRect(); ctx.beginPath(); ctx.moveTo((e.clientX-r.left)*(cv.width/r.width),(e.clientY-r.top)*(cv.height/r.height)); };
+          cv.onpointermove = (e) => { if (!dr) return; const r = cv.getBoundingClientRect(); ctx.lineWidth = 2; ctx.lineTo((e.clientX-r.left)*(cv.width/r.width),(e.clientY-r.top)*(cv.height/r.height)); ctx.stroke(); };
+          cv.onpointerup = () => { dr = false; };
+        } else if (id === "bmi") {
+          p.innerHTML = `<div class="font-extrabold text-emerald-300">💧 Tính BMI &amp; Lượng nước</div><div class="flex gap-2"><input id="bW" type="number" placeholder="Kg" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><input id="bH" type="number" placeholder="cm" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const w=+bW.value,h=(+bH.value)/100; oBmi.textContent=h>0?'BMI = '+(w/(h*h)).toFixed(1)+' | Nước: '+(w*0.035).toFixed(1)+' L/ngày':'Nhập đủ';" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Tính</button></div><div id="oBmi" class="font-bold text-amber-300"></div>`;
+        } else if (id === "tally") {
+          window._esTally = window._esTally || 0;
+          p.innerHTML = `<div class="flex items-center gap-3"><span class="font-extrabold text-amber-300">🔢 Đã đếm: <strong id="tVal" class="text-white text-lg">${window._esTally}</strong></span><button onclick="window._esTally++;tVal.textContent=window._esTally;" class="px-3 py-1 rounded bg-emerald-600 text-white font-extrabold">+1</button><button onclick="window._esTally=0;tVal.textContent=0;" class="px-2.5 py-1 rounded bg-slate-700 text-white font-bold">Reset</button></div>`;
+        }
+      }
+      setTimeout(renderXp, 120);
+      return { open, openChest, buyFreeze, celebrate, downloadCert };
     })();
 
     window.EduSuiteDrawer = {

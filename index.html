@@ -20651,6 +20651,18 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <div id="es55Grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs"></div>
       <div id="es55Panel" class="hidden p-4 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-xs space-y-3"></div>
     </div>
+
+    <!-- HỆ THỐNG PHẦN THƯỞNG & DANH HIỆU XUẤT SẮC -->
+    <div id="esRewardsCard" class="rounded-2xl bg-slate-900/85 border border-amber-500/40 p-4 sm:p-5 text-slate-100 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">🏆 Phần Thưởng &amp; Danh Hiệu Xuất Sắc</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Tự động mở khóa huy hiệu, vé bảo vệ chuỗi học &amp; giao diện VIP khi đạt thành tích.</p>
+        </div>
+        <button type="button" onclick="EduSuiteRewards.refresh()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">🔄 Cập nhật thành tích</button>
+      </div>
+      <div id="esRewardsBody" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+    </div>
   </div>
 
   <!-- POPUP 3: MÁY TÍNH BỎ TÚI CASIO FX-580VN X & THIÊN LONG FLEXIO FX799VN -->
@@ -22715,6 +22727,49 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           }
         }
       };
+    })();
+
+    window.EduSuiteRewards = (function () {
+      function refresh() {
+        const box = document.getElementById("esRewardsBody");
+        if (!box) return;
+        let streak = 1;
+        try { streak = JSON.parse(localStorage.getItem("edusuite_streak_v1") || '{"count":1}').count || 1; } catch {}
+        let freezes = parseInt(localStorage.getItem("es_streak_freeze") || "1", 10);
+        const rank = streak >= 14 ? "👑 Chiến Thần 14+" : streak >= 7 ? "🔥 Bách Khoa 7+" : "🌱 Tân Binh Chăm Chỉ";
+        box.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-slate-800/80 border border-amber-400/40 space-y-1.5">
+            <div class="font-extrabold text-amber-300">🎖️ Danh hiệu hiện tại</div>
+            <div class="text-sm font-extrabold text-white">${rank}</div>
+            <div class="text-slate-300">Chuỗi học: <strong>${streak} ngày</strong></div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-800/80 border border-sky-400/40 space-y-1.5">
+            <div class="font-extrabold text-sky-300">🛡️ Vé bảo vệ Streak</div>
+            <div class="text-slate-200">Còn: <strong class="text-amber-300">${freezes} vé</strong></div>
+            <button type="button" onclick="EduSuiteRewards.useFreeze()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">Dùng vé (+1 ngày)</button>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-800/80 border border-violet-400/40 space-y-1.5">
+            <div class="font-extrabold text-violet-300">🎨 Giao diện bí mật</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="document.body.style.background='linear-gradient(135deg,#1e1b4b,#311042)'" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white font-bold">Tím Ngân Hà</button>
+              <button type="button" onclick="document.body.style.background='linear-gradient(135deg,#271c02,#451a03)'" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold">Vàng Hoàng Kim</button>
+            </div>
+          </div>`;
+      }
+      function useFreeze() {
+        let f = parseInt(localStorage.getItem("es_streak_freeze") || "1", 10);
+        if (f <= 0) { alert("Bạn đã hết vé bảo vệ Streak!"); return; }
+        localStorage.setItem("es_streak_freeze", String(f - 1));
+        try {
+          const d = JSON.parse(localStorage.getItem("edusuite_streak_v1") || '{"last":"","count":1}');
+          d.count = (d.count || 1) + 1;
+          localStorage.setItem("edusuite_streak_v1", JSON.stringify(d));
+        } catch {}
+        refresh();
+        window.EduSuiteSmartTools?.initStreak?.();
+      }
+      setTimeout(refresh, 100);
+      return { refresh, useFreeze };
     })();
 
     window.EduSuiteDrawer = {

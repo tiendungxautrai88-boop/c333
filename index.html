@@ -780,6 +780,11 @@
       animation: esPageFadeIn 0.14s ease-out;
     }
     @media (max-width: 768px) {
+      html, body {
+        scroll-behavior: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+      }
       #edusuite3DBgCanvas {
         display: none !important;
       }
@@ -790,8 +795,16 @@
       .es-drawer-glass {
         background: rgba(15, 23, 42, 0.96) !important;
       }
-      [id^="suite-"]:not(.hidden), #esDeCuongCard details[open] > div {
+      [id^="suite-"]:not(.hidden) {
         animation: none !important;
+        transform: translateZ(0);
+        will-change: scroll-position;
+      }
+      #esDeCuongCard details[open] > div {
+        animation: none !important;
+      }
+      .shadow-xl, .shadow-lg, .shadow-md {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
       }
       * {
         transition-duration: 0.08s !important;

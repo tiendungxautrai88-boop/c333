@@ -20442,6 +20442,82 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         </div>
       </div>
     </div>
+
+    <!-- TIỆN ÍCH ÔN THI THÔNG MINH (FLASHCARD, POMODORO, TÍNH ĐỊA LÍ, SỔ LỖI SAI) -->
+    <div id="esSmartToolsCard" class="rounded-2xl bg-slate-900/85 border border-slate-700/80 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
+      <div class="border-b border-slate-700/80 pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-sky-300 flex items-center gap-2">⚡ Tiện Ích Ôn Thi Thông Minh</h3>
+        <p class="text-xs text-slate-400 mt-0.5">Flashcard ôn nhanh • Pomodoro &amp; Đếm ngược ngày thi • Tính nhanh Địa lí • Sổ tay lỗi sai.</p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="esSmartTab1Btn" onclick="EduSuiteSmartTools.switchTab(1)" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold transition">🃏 Flashcard</button>
+        <button type="button" id="esSmartTab2Btn" onclick="EduSuiteSmartTools.switchTab(2)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">⏱️ Pomodoro &amp; Đếm ngược</button>
+        <button type="button" id="esSmartTab3Btn" onclick="EduSuiteSmartTools.switchTab(3)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🧮 Tính nhanh Địa lí</button>
+        <button type="button" id="esSmartTab4Btn" onclick="EduSuiteSmartTools.switchTab(4)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">📒 Sổ tay lỗi sai</button>
+      </div>
+
+      <!-- TAB 1: FLASHCARD -->
+      <div id="esSmartTab1" class="space-y-3 text-xs">
+        <div onclick="EduSuiteSmartTools.flipCard()" class="cursor-pointer select-none p-5 rounded-2xl bg-slate-800/90 border border-sky-500/40 text-center space-y-2 min-h-[120px] flex flex-col items-center justify-center">
+          <div id="esFcBadge" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Thẻ 1 / 8 • Bấm để lật đáp án</div>
+          <div id="esFcText" class="text-sm sm:text-base font-bold text-white">Liên Hợp Quốc chính thức thành lập vào ngày tháng năm nào?</div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="EduSuiteSmartTools.prevCard()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">◀ Trước</button>
+          <button type="button" onclick="EduSuiteSmartTools.flipCard()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 font-extrabold text-white">🔄 Lật thẻ</button>
+          <button type="button" onclick="EduSuiteSmartTools.nextCard()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">Sau ▶</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: POMODORO & ĐẾM NGƯỢC -->
+      <div id="esSmartTab2" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-4 rounded-xl bg-slate-800/80 border border-slate-700 text-center space-y-3">
+          <div class="font-extrabold text-amber-300">⏱️ Đồng hồ Pomodoro</div>
+          <div id="esPomoDisplay" class="text-3xl font-mono font-extrabold text-white tracking-wider">25:00</div>
+          <div class="flex justify-center gap-2">
+            <button type="button" onclick="EduSuiteSmartTools.pomoStart()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white">▶ Bắt đầu</button>
+            <button type="button" onclick="EduSuiteSmartTools.pomoPause()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold">⏸ Tạm dừng</button>
+            <button type="button" onclick="EduSuiteSmartTools.pomoReset(25)" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 font-bold">25p</button>
+            <button type="button" onclick="EduSuiteSmartTools.pomoReset(5)" class="px-3 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-600 font-bold">5p nghỉ</button>
+          </div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-800/80 border border-slate-700 space-y-3">
+          <div class="font-extrabold text-sky-300">📅 Đếm ngược ngày thi</div>
+          <input id="esExamDateInput" type="date" value="2026-06-26" onchange="EduSuiteSmartTools.updateCountdown()" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white text-xs">
+          <div id="esCountdownResult" class="p-3 rounded-lg bg-slate-900/80 text-center font-extrabold text-amber-300 text-sm">Chọn ngày thi để đếm ngược</div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TÍNH NHANH ĐỊA LÍ -->
+      <div id="esSmartTab3" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+          <div class="font-extrabold text-emerald-300">📦 Xuất nhập khẩu (XNK)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="esGeoXk" type="number" step="any" placeholder="Xuất khẩu" oninput="EduSuiteSmartTools.calcGeo()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+            <input id="esGeoNk" type="number" step="any" placeholder="Nhập khẩu" oninput="EduSuiteSmartTools.calcGeo()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          </div>
+          <div id="esGeoXnkOut" class="text-slate-300">Nhập Xuất khẩu &amp; Nhập khẩu để tính Tổng kim ngạch, Cán cân, Tỉ trọng.</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+          <div class="font-extrabold text-sky-300">👥 Mật độ dân số</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="esGeoPop" type="number" step="any" placeholder="Số dân (người)" oninput="EduSuiteSmartTools.calcGeo()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+            <input id="esGeoArea" type="number" step="any" placeholder="Diện tích (km²)" oninput="EduSuiteSmartTools.calcGeo()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          </div>
+          <div id="esGeoPopOut" class="text-slate-300">Nhập Số dân &amp; Diện tích để tính mật độ (người/km²).</div>
+        </div>
+      </div>
+
+      <!-- TAB 4: SỔ TAY LỖI SAI -->
+      <div id="esSmartTab4" class="hidden space-y-3 text-xs">
+        <div class="flex gap-2">
+          <input id="esMistakeInput" type="text" placeholder="Ghi chú câu sai / công thức hay quên..." class="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
+          <button type="button" onclick="EduSuiteSmartTools.addMistake()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">+ Lưu</button>
+        </div>
+        <div id="esMistakeList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+      </div>
+    </div>
   </div>
 
   <!-- POPUP 3: MÁY TÍNH BỎ TÚI CASIO FX-580VN X & THIÊN LONG FLEXIO FX799VN -->
@@ -21969,6 +22045,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <button type="button" onclick="EduSuiteDrawer.go('forum')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">💬 Diễn đàn học tập</button>
       <button type="button" onclick="EduSuiteDrawer.go('study')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/25 !border-sky-400/45 text-xs font-bold">📐 Đồ thị, Hình học 3D, Bảng tuần hoàn &amp; Casio</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('esDeCuongCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/20 !border-amber-400/40 text-xs font-bold">📚 Bộ Ôn Tập &amp; Đề Cương</button>
+      <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('esSmartToolsCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-emerald-500/20 !border-emerald-400/40 text-xs font-bold">⚡ Tiện Ích Ôn Thi Thông Minh</button>
       <div class="mt-auto pt-3 border-t border-white/15">
         <button type="button" onclick="EduSuiteDrawer.close(); EduSuiteExternalAuth.logout();" class="w-full py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition active:scale-95">🚪 Đăng xuất tài khoản</button>
       </div>
@@ -22000,6 +22077,117 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         });
       }
     };
+
+    window.EduSuiteSmartTools = (function () {
+      const cards = [
+        { q: "Liên Hợp Quốc chính thức thành lập vào ngày tháng năm nào?", a: "24/10/1945 (Hiến chương có hiệu lực)." },
+        { q: "Liên bang CHXHCN Xô viết thành lập ngày nào?", a: "30/12/1922 (gồm Nga, U-crai-na, Bê-lô-rút-xi-a, Ngoại Cáp-ca-dơ)." },
+        { q: "Việt Nam gia nhập ASEAN vào ngày tháng năm nào?", a: "28/7/1995 (thành viên thứ 7)." },
+        { q: "Công thức tính Tỉ lệ gia tăng dân số tự nhiên (%)?", a: "(Tỉ suất sinh − Tỉ suất tử) / 10." },
+        { q: "Công thức tính Cán cân xuất nhập khẩu?", a: "Xuất khẩu − Nhập khẩu (>0: Xuất siêu; <0: Nhập siêu)." },
+        { q: "Công thức tính Cự li vận chuyển trung bình (km)?", a: "Khối lượng luân chuyển (tấn.km) / Khối lượng vận chuyển (tấn)." },
+        { q: "Chiến dịch Điện Biên Phủ toàn thắng vào ngày nào?", a: "7/5/1954 → Hiệp định Giơ-ne-vơ (21/7/1954)." },
+        { q: "Đại hội nào khởi xướng công cuộc Đổi mới ở Việt Nam?", a: "Đại hội VI của Đảng (12/1986)." }
+      ];
+      let idx = 0, flipped = false, pomoSec = 1500, pomoTimer = null;
+      const STORAGE_KEY = "edusuite_mistake_notes_v1";
+
+      function renderCard() {
+        const badge = document.getElementById("esFcBadge");
+        const txt = document.getElementById("esFcText");
+        if (!badge || !txt) return;
+        badge.textContent = `Thẻ ${idx + 1} / ${cards.length} • ${flipped ? "ĐÁP ÁN" : "CÂU HỎI (Bấm để lật)"}`;
+        txt.textContent = flipped ? cards[idx].a : cards[idx].q;
+        txt.className = flipped ? "text-sm sm:text-base font-extrabold text-emerald-300" : "text-sm sm:text-base font-bold text-white";
+      }
+      function renderPomo() {
+        const el = document.getElementById("esPomoDisplay");
+        if (!el) return;
+        const m = String(Math.floor(pomoSec / 60)).padStart(2, "0");
+        const s = String(pomoSec % 60).padStart(2, "0");
+        el.textContent = `${m}:${s}`;
+      }
+      function renderMistakes() {
+        const list = document.getElementById("esMistakeList");
+        if (!list) return;
+        let items = [];
+        try { items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch {}
+        if (!items.length) {
+          list.innerHTML = '<div class="text-slate-400 italic">Chưa có ghi chú lỗi sai nào.</div>';
+          return;
+        }
+        list.innerHTML = items.map((t, i) => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-800/80 border border-slate-700"><span class="text-slate-200">${String(t).replace(/</g,"&lt;")}</span><button type="button" onclick="EduSuiteSmartTools.delMistake(${i})" class="px-2 py-0.5 rounded bg-rose-600/80 text-white text-[10px] font-bold">Xóa</button></div>`).join("");
+      }
+
+      return {
+        switchTab(tab) {
+          [1, 2, 3, 4].forEach((n) => {
+            const p = document.getElementById("esSmartTab" + n);
+            const b = document.getElementById("esSmartTab" + n + "Btn");
+            const active = n === tab;
+            if (p) p.classList.toggle("hidden", !active);
+            if (b) b.className = active
+              ? "px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold transition"
+              : "px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition";
+          });
+          if (tab === 2) this.updateCountdown();
+          if (tab === 4) renderMistakes();
+        },
+        flipCard() { flipped = !flipped; renderCard(); },
+        nextCard() { idx = (idx + 1) % cards.length; flipped = false; renderCard(); },
+        prevCard() { idx = (idx - 1 + cards.length) % cards.length; flipped = false; renderCard(); },
+        pomoStart() {
+          if (pomoTimer) return;
+          pomoTimer = setInterval(() => {
+            if (pomoSec > 0) { pomoSec--; renderPomo(); }
+            else { clearInterval(pomoTimer); pomoTimer = null; alert("⏰ Hết giờ Pomodoro!"); }
+          }, 1000);
+        },
+        pomoPause() { if (pomoTimer) { clearInterval(pomoTimer); pomoTimer = null; } },
+        pomoReset(min) { this.pomoPause(); pomoSec = min * 60; renderPomo(); },
+        updateCountdown() {
+          const inp = document.getElementById("esExamDateInput");
+          const out = document.getElementById("esCountdownResult");
+          if (!inp || !out || !inp.value) return;
+          const diff = Math.ceil((new Date(inp.value) - new Date()) / 86400000);
+          out.textContent = diff >= 0 ? `Còn ${diff} ngày đến kỳ thi 🎯` : `Đã qua ${Math.abs(diff)} ngày`;
+        },
+        calcGeo() {
+          const xk = parseFloat(document.getElementById("esGeoXk")?.value);
+          const nk = parseFloat(document.getElementById("esGeoNk")?.value);
+          const xOut = document.getElementById("esGeoXnkOut");
+          if (xOut && !isNaN(xk) && !isNaN(nk)) {
+            const sum = xk + nk, bal = xk - nk;
+            const pct = sum > 0 ? ((xk / sum) * 100).toFixed(2) : "0";
+            xOut.innerHTML = `• Tổng kim ngạch: <strong>${sum.toFixed(2)}</strong><br>• Cán cân: <strong>${bal.toFixed(2)}</strong> (${bal >= 0 ? "Xuất siêu" : "Nhập siêu"})<br>• Tỉ trọng XK: <strong>${pct}%</strong>`;
+          }
+          const pop = parseFloat(document.getElementById("esGeoPop")?.value);
+          const area = parseFloat(document.getElementById("esGeoArea")?.value);
+          const pOut = document.getElementById("esGeoPopOut");
+          if (pOut && !isNaN(pop) && !isNaN(area) && area > 0) {
+            pOut.innerHTML = `• Mật độ dân số: <strong>${(pop / area).toFixed(1)} người/km²</strong>`;
+          }
+        },
+        addMistake() {
+          const inp = document.getElementById("esMistakeInput");
+          const val = (inp?.value || "").trim();
+          if (!val) return;
+          let items = [];
+          try { items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch {}
+          items.unshift(val);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 50))); } catch {}
+          inp.value = "";
+          renderMistakes();
+        },
+        delMistake(i) {
+          let items = [];
+          try { items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch {}
+          items.splice(i, 1);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
+          renderMistakes();
+        }
+      };
+    })();
 
     window.EduSuiteDrawer = {
       handleTopToolsClick() {

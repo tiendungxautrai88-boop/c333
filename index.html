@@ -780,9 +780,21 @@
       animation: esPageFadeIn 0.14s ease-out;
     }
     @media (max-width: 768px) {
-      .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .es-drawer-glass {
-        -webkit-backdrop-filter: blur(8px) !important;
-        backdrop-filter: blur(8px) !important;
+      #edusuite3DBgCanvas {
+        display: none !important;
+      }
+      .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .es-drawer-glass {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+      .es-drawer-glass {
+        background: rgba(15, 23, 42, 0.96) !important;
+      }
+      [id^="suite-"]:not(.hidden), #esDeCuongCard details[open] > div {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.08s !important;
       }
     }
   </style>

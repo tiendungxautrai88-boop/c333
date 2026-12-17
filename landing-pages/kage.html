@@ -926,7 +926,14 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
     <a class="nav-link" href="#account" data-cursor onclick="event.preventDefault(); window.parent?.EduSuiteExternalAuth?.openModal?.()" style="height:auto;overflow:visible;padding:4px 6px;font-size:11px;letter-spacing:0.04em;white-space:nowrap;">👤 Tài khoản</a>
     <a class="nav-link" href="#tools" data-cursor onclick="event.preventDefault(); window.parent?.EduSuiteDrawer?.handleTopToolsClick?.()" style="height:auto;overflow:visible;padding:4px 6px;font-size:11px;letter-spacing:0.04em;white-space:nowrap;">🧰 Công cụ</a>
   </nav>
-  <button class="nav-burger" aria-label="Menu" data-cursor onclick="window.parent?.EduSuiteDrawer?.handleTopToolsClick?.()"><i></i><i></i></button>
+  <button class="nav-burger" aria-label="Menu" data-cursor onclick="event.stopPropagation(); window.parent?.EduSuiteDrawer?.handleTopToolsClick?.()"><i></i><i></i></button>
+  <style>
+    html { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+    .sec { contain: layout style; }
+    @media (max-width: 960px) {
+      #navlinks, #navlinks.open, .nav-links.open { display: none !important; }
+    }
+  </style>
 </header>
 
 <div class="page" id="top">

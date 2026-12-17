@@ -779,7 +779,7 @@
     #esDeCuongCard details[open] > div {
       animation: esPageFadeIn 0.14s ease-out;
     }
-    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard, #esRewardsCard, #esProHubCard {
+    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard, #esRewardsCard, #esProHubCard, #esMusicCard {
       content-visibility: auto;
       contain-intrinsic-size: 1px 360px;
     }
@@ -20722,6 +20722,37 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
       <div id="esProPanel" class="hidden p-4 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-xs space-y-2.5"></div>
     </div>
+
+    <!-- TRÌNH PHÁT NHẠC TẬP TRUNG MỞ KHÓA THEO CẤP ĐỘ & THÀNH TÍCH -->
+    <div id="esMusicCard" class="rounded-2xl bg-slate-900/85 border border-pink-500/40 p-4 sm:p-5 text-slate-100 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-pink-300 flex items-center gap-2">🎵 Trình Phát Nhạc Tập Trung (Theo Cấp Độ)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Lên cấp XP để mở khóa thêm nhạc nền học bài và tăng giới hạn thêm nhạc cá nhân.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span id="esMusicLvBadge" class="px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-400/40 text-pink-200 font-extrabold">Lv.1 • Slot thêm: 0/1</span>
+          <button type="button" onclick="EduSuiteMusic.stop()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">⏹ Dừng</button>
+        </div>
+      </div>
+
+      <div id="esMusicTracks" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs"></div>
+
+      <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-extrabold text-sky-300">➕ Thêm nhạc của bạn (MP3 / Link audio)</span>
+          <span id="esMusicSlotInfo" class="text-[11px] text-slate-400">Lv.1: 1 bài • Lv.2: 3 bài • Lv.3: 6 bài • Lv.5+: Không giới hạn</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input id="esMusicNameIn" type="text" placeholder="Tên bài hát..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          <input id="esMusicUrlIn" type="text" placeholder="Dán link .mp3 (hoặc chọn file)" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          <label class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold cursor-pointer">📁 File<input type="file" accept="audio/*" class="hidden" onchange="EduSuiteMusic.addFile(this)"></label>
+          <button type="button" onclick="EduSuiteMusic.addCustomUrl()" class="px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-extrabold">+ Thêm</button>
+        </div>
+        <div id="esCustomTracks" class="space-y-1.5"></div>
+        <audio id="esCustomAudio" controls class="w-full hidden mt-1"></audio>
+      </div>
+    </div>
   </div>
 
   <!-- POPUP 3: MÁY TÍNH BỎ TÚI CASIO FX-580VN X & THIÊN LONG FLEXIO FX799VN -->
@@ -22918,6 +22949,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const xp = Math.max(0, getXp() + n);
         localStorage.setItem("es_pro_xp", String(xp));
         renderXp();
+        window.EduSuiteMusic?.render?.();
       }
       function renderXp() {
         const xp = getXp(), lv = Math.floor(xp / 100) + 1;
@@ -23000,11 +23032,106 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       return { open, openChest, buyFreeze, celebrate, downloadCert };
     })();
 
+    window.EduSuiteMusic = (function () {
+      const PRESETS = [
+        { id: "rain", name: "🌧️ Mưa Rơi Tập Trung", lv: 1, freq: 0, type: "noise" },
+        { id: "ocean", name: "🌊 Sóng Biển Dịu", lv: 1, freq: 140, type: "sine" },
+        { id: "piano", name: "🎹 Ambient Piano Chậm", lv: 2, freq: 261.6, type: "triangle" },
+        { id: "cafe", name: "☕ Quán Cà Phê Nhẹ", lv: 2, freq: 0, type: "brown" },
+        { id: "alpha", name: "🧠 Sóng Alpha 432Hz", lv: 3, freq: 432, type: "sine" },
+        { id: "space", name: "🌌 Không Gian Vũ Trụ", lv: 3, freq: 174, type: "sine" },
+        { id: "lofi", name: "🔥 Lo-fi Chill Beat", lv: 5, freq: 220, type: "triangle" },
+        { id: "royal", name: "👑 Giai Điệu Chiến Thắng", lv: 5, freq: 528, type: "sine" }
+      ];
+      let ctx = null, node = null, customList = [];
+      try { customList = JSON.parse(localStorage.getItem("es_custom_music_v1") || "[]"); } catch {}
+
+      function getLv() {
+        const xp = parseInt(localStorage.getItem("es_pro_xp") || "0", 10);
+        return Math.floor(xp / 100) + 1;
+      }
+      function maxSlots(lv) { return lv >= 5 ? 99 : lv >= 3 ? 6 : lv >= 2 ? 3 : 1; }
+      function stop() {
+        if (node) { try { node.stop(); } catch {} node = null; }
+        const au = document.getElementById("esCustomAudio");
+        if (au) { au.pause(); }
+      }
+      function playPreset(id) {
+        const lv = getLv(), tr = PRESETS.find(x => x.id === id);
+        if (!tr) return;
+        if (lv < tr.lv) { alert(`🔒 Cần đạt Level ${tr.lv} (${(tr.lv-1)*100} XP) để mở khóa bài "${tr.name}"!`); return; }
+        stop();
+        try {
+          ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+          const g = ctx.createGain(); g.gain.value = 0.05; g.connect(ctx.destination);
+          if (tr.type === "noise" || tr.type === "brown") {
+            const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+            const d = buf.getChannelData(0); let last = 0;
+            for (let i = 0; i < d.length; i++) {
+              const w = Math.random() * 2 - 1;
+              d[i] = tr.type === "brown" ? (last = (last + 0.02 * w) / 1.02) * 2.5 : w * 0.6;
+            }
+            node = ctx.createBufferSource(); node.buffer = buf; node.loop = true; node.connect(g); node.start();
+          } else {
+            node = ctx.createOscillator(); node.type = tr.type; node.frequency.value = tr.freq; node.connect(g); node.start();
+          }
+        } catch {}
+      }
+      function render() {
+        const lv = getLv(), max = maxSlots(lv);
+        const badge = document.getElementById("esMusicLvBadge");
+        if (badge) badge.textContent = `Lv.${lv} • Slot thêm: ${customList.length}/${max === 99 ? "∞" : max}`;
+        const grid = document.getElementById("esMusicTracks");
+        if (grid) {
+          grid.innerHTML = PRESETS.map(t => {
+            const ok = lv >= t.lv;
+            return `<button type="button" onclick="EduSuiteMusic.playPreset('${t.id}')" class="p-2.5 rounded-xl border text-left font-bold transition ${ok ? 'bg-slate-800 hover:bg-pink-600/30 border-pink-500/40 text-white' : 'bg-slate-900/60 border-slate-800 text-slate-500'}">${ok ? '▶' : '🔒 Lv.'+t.lv} ${t.name}</button>`;
+          }).join("");
+        }
+        const cBox = document.getElementById("esCustomTracks");
+        if (cBox) {
+          cBox.innerHTML = customList.map((c, i) => `<div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700"><span class="truncate text-slate-200 font-bold">🎶 ${String(c.name).replace(/</g,"&lt;")}</span><div class="flex gap-1.5"><button type="button" onclick="EduSuiteMusic.playCustom(${i})" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">▶</button><button type="button" onclick="EduSuiteMusic.delCustom(${i})" class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">✕</button></div></div>`).join("");
+        }
+      }
+      function addCustomUrl() {
+        const lv = getLv(), max = maxSlots(lv);
+        if (customList.length >= max) { alert(`🔒 Level ${lv} chỉ thêm tối đa ${max} bài. Hãy tích XP lên cấp để mở thêm slot!`); return; }
+        const name = (document.getElementById("esMusicNameIn")?.value || "Nhạc cá nhân").trim();
+        const url = (document.getElementById("esMusicUrlIn")?.value || "").trim();
+        if (!url) { alert("Hãy dán link .mp3 hoặc chọn file từ máy!"); return; }
+        customList.push({ name, url });
+        try { localStorage.setItem("es_custom_music_v1", JSON.stringify(customList)); } catch {}
+        document.getElementById("esMusicNameIn").value = "";
+        document.getElementById("esMusicUrlIn").value = "";
+        render();
+      }
+      function addFile(inp) {
+        const lv = getLv(), max = maxSlots(lv);
+        if (customList.length >= max) { alert(`🔒 Level ${lv} chỉ thêm tối đa ${max} bài. Hãy lên cấp để mở thêm!`); return; }
+        const f = inp.files?.[0]; if (!f) return;
+        customList.push({ name: f.name, url: URL.createObjectURL(f) });
+        render();
+      }
+      function playCustom(i) {
+        stop();
+        const au = document.getElementById("esCustomAudio");
+        if (!au || !customList[i]) return;
+        au.src = customList[i].url; au.classList.remove("hidden"); au.play().catch(()=>{});
+      }
+      function delCustom(i) {
+        customList.splice(i, 1);
+        try { localStorage.setItem("es_custom_music_v1", JSON.stringify(customList)); } catch {}
+        render();
+      }
+      setTimeout(render, 150);
+      return { render, playPreset, stop, addCustomUrl, addFile, playCustom, delCustom };
+    })();
+
     window.EduSuiteStudyTabs = (function () {
       const groups = {
         review: ["esDeCuongCard", "esSmartToolsCard"],
         extra: ["es25ToolsCard", "es20ExtraCard", "es55MoreCard"],
-        rewards: ["esRewardsCard", "esProHubCard"]
+        rewards: ["esRewardsCard", "esProHubCard", "esMusicCard"]
       };
       const allExtraIds = [...groups.review, ...groups.extra, ...groups.rewards];
       function select(cat) {

@@ -21914,10 +21914,12 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <button type="button" onclick="EduSuiteDrawer.go('polyguard')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">🌐 PolyGuard đa ngữ</button>
       <button type="button" onclick="EduSuiteDrawer.go('edumeet')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">📹 EduMeet Pro</button>
       <button type="button" onclick="EduSuiteDrawer.go('aiprof')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">🎓 Giáo Sư AI</button>
+      <button type="button" onclick="EduSuiteDrawer.go('forum')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">💬 Diễn đàn học tập</button>
       <button type="button" onclick="EduSuiteDrawer.go('study')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/25 !border-sky-400/45 text-xs font-bold">📐 Đồ thị, Hình học 3D, Bảng tuần hoàn &amp; Casio</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('esDeCuongCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/20 !border-amber-400/40 text-xs font-bold">📚 Bộ Ôn Tập &amp; Đề Cương</button>
       <div class="mt-auto pt-3 border-t border-white/15">
         <button type="button" onclick="EduSuiteDrawer.close(); EduSuiteExternalAuth.logout();" class="w-full py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition active:scale-95">🚪 Đăng xuất tài khoản</button>
+      </div>
     </div>
   </div>
 
@@ -21958,7 +21960,10 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       },
       toggle() {
         const d = document.getElementById("esQuickDrawer");
-        if (d) d.classList.toggle("hidden");
+        if (d) {
+          if (d.parentElement !== document.body) document.body.appendChild(d);
+          d.classList.toggle("hidden");
+        }
       },
       close() {
         const d = document.getElementById("esQuickDrawer");

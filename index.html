@@ -22722,6 +22722,54 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           } else if (id === 100) {
             const syms = ["²","³","√","∫","∑","π","Δ","α","β","⇒","⇔","≤","≥","≠","∞"];
             p.innerHTML = h + `<div class="flex flex-wrap gap-1.5">${syms.map(s=>`<button onclick="navigator.clipboard?.writeText('${s}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-sky-600 font-bold text-white">${s}</button>`).join("")}</div>`;
+          } else if (id === 48) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>Dao động:</strong> x = A·cos(ωt+φ), T = 2π/ω, v_max = ωA, a_max = ω²A</div><div>• <strong>Sóng cơ:</strong> λ = v·T = v/f</div><div>• <strong>Điện xoay chiều:</strong> Z = √(R² + (Z_L − Z_C)²), P = UI·cosφ</div><div>• <strong>Hạt nhân:</strong> E = Δm·c², N = N₀·2^(-t/T)</div></div>`;
+          } else if (id === 49) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>Aa × Aa:</strong> KG 1AA : 2Aa : 1aa | KH 3 Trội : 1 Lặn</div><div>• <strong>Aa × aa (lai phân tích):</strong> 1Aa : 1aa (1 : 1)</div><div>• <strong>AaBb × AaBb (PLĐL):</strong> KH 9 : 3 : 3 : 1</div></div>`;
+          } else if (id === 50) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>Ẩn dụ:</strong> Gọi tên sự vật A bằng B dựa trên nét tương đồng.</div><div>• <strong>Hoán dụ:</strong> Gọi tên A bằng B dựa trên quan hệ gần gũi.</div><div>• <strong>Nhân hóa:</strong> Gán đặc điểm con người cho vật.</div><div>• <strong>Điệp ngữ:</strong> Lặp từ/cụm từ để nhấn mạnh cảm xúc.</div></div>`;
+          } else if (id === 53) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>HTĐ:</strong> S + V(s/es) → O + am/is/are + V3/ed</div><div>• <strong>QKĐ:</strong> S + V2/ed → O + was/were + V3/ed</div><div>• <strong>HTHT:</strong> S + have/has + V3 → O + have/has been + V3</div><div>• <strong>Modal:</strong> S + can/must + V → O + can/must be + V3</div></div>`;
+          } else if (id === 54) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>make a decision</strong> (quyết định) | <strong>take responsibility</strong> (chịu trách nhiệm)</div><div>• <strong>play a crucial role in</strong> (đóng vai trò quan trọng) | <strong>bridge the gap</strong> (thu hẹp khoảng cách)</div></div>`;
+          } else if (id === 55 || id === 57 || id === 94) {
+            const mins = id === 57 ? [45, 10] : id === 94 ? [3, 5, 10] : [15, 30, 60];
+            p.innerHTML = h + `<div class="flex flex-wrap items-center gap-2"><span id="t55D" class="text-lg font-mono font-extrabold text-amber-300">${mins[0]}:00</span>${mins.map(m=>`<button onclick="clearInterval(window._t55I);let s=${m}*60;t55D.textContent='${m}:00';window._t55I=setInterval(()=>{if(s>0){s--;t55D.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}else{clearInterval(window._t55I);alert('🔔 Hết giờ ${m} phút!');}},1000);" class="px-2.5 py-1 rounded bg-sky-600 text-white font-bold">▶ ${m}p</button>`).join("")}<button onclick="clearInterval(window._t55I)" class="px-2.5 py-1 rounded bg-rose-600 text-white font-bold">⏹</button></div>`;
+          } else if (id === 58 || id === 67) {
+            const k = "es55_sub_" + id;
+            p.innerHTML = h + `<div class="flex gap-2"><input id="i58" placeholder="VD: Toán 9.0 | Văn 8.5 | Sử 9.5" value="${(localStorage.getItem(k)||"").replace(/"/g,"&quot;")}" oninput="localStorage.setItem('${k}',this.value)" class="flex-1 px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-white"></div><div class="text-slate-400 mt-1">Tự động lưu trên trình duyệt.</div>`;
+          } else if (id === 61) {
+            p.innerHTML = h + `<div class="flex gap-2 items-center"><input type="date" onchange="const d=Math.ceil((new Date(this.value)-new Date())/86400000); o61.textContent=d>=0?'Còn '+d+' ngày':'Đã qua '+Math.abs(d)+' ngày';" class="px-2.5 py-1 rounded bg-slate-900 text-white"><span id="o61" class="font-bold text-amber-300">Chọn ngày</span></div>`;
+          } else if (id === 64) {
+            p.innerHTML = h + `<div class="w-full h-10 rounded bg-amber-200 text-slate-900 font-mono text-[10px] flex justify-between items-end px-2 pb-1 border border-amber-400"><span>0cm</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span><span>14cm</span></div>`;
+          } else if (id === 70) {
+            p.innerHTML = h + `<div class="text-slate-200 space-y-1"><div>• <strong>Cả nước sau NQ 202/2025/QH15:</strong> 34 đơn vị hành chính cấp tỉnh (6 TP trực thuộc TW + 28 tỉnh).</div><div>• <strong>6 vùng kinh tế:</strong> TD&MNBB, ĐBSH, Bắc Trung Bộ & DHMT, Tây Nguyên, Đông Nam Bộ, ĐBSCL.</div></div>`;
+          } else if (id === 71) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>I-an-ta (2/1945):</strong> Hình thành Trật tự 2 cực.</div><div>• <strong>Giơ-ne-vơ (21/7/1954):</strong> Chấm dứt chiến tranh Pháp ở Đông Dương.</div><div>• <strong>Pa-ri (27/1/1973):</strong> Mỹ rút quân khỏi Việt Nam.</div><div>• <strong>Băng Cốc (8/8/1967):</strong> Thành lập ASEAN.</div></div>`;
+          } else if (id === 72 || id === 95) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>Mở bài NLVH:</strong> Dẫn dắt đề tài/nhận định → Giới thiệu tác giả, tác phẩm → Nêu vấn đề nghị luận.</div><div>• <strong>Dàn ý NLXH:</strong> Giải thích → Phân tích &amp; Dẫn chứng → Phản đề → Bài học nhận thức &amp; hành động.</div></div>`;
+          } else if (id === 74) {
+            p.innerHTML = h + `<div class="text-slate-200">• <strong>Nhóm IA:</strong> Kim loại kiềm (Li, Na, K...) — hóa trị I.<br>• <strong>Nhóm VIIA:</strong> Halogen (F, Cl, Br, I) — phi kim mạnh.<br>• <strong>Nhóm VIIIA:</strong> Khí hiếm (He, Ne, Ar) — bền vững.</div>`;
+          } else if (id === 77) {
+            document.getElementById("esDeCuongSearch")?.focus();
+            p.innerHTML = h + `<div class="text-emerald-300 font-bold">✅ Đã đưa con trỏ vào ô Tìm kiếm Bộ Ôn Tập!</div>`;
+          } else if (id === 78) {
+            const c = document.getElementById("esDeCuongCard");
+            if (c) c.style.lineHeight = c.style.lineHeight === "2" ? "" : "2";
+            p.innerHTML = h + `<div class="text-emerald-300 font-bold">✅ Đã bật/tắt giãn dòng tập trung (Focus Line) cho Bộ Ôn Tập!</div>`;
+          } else if (id === 79) {
+            try { const ctx = new (window.AudioContext||window.webkitAudioContext)(); const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.value=620; g.gain.value=0.05; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.05); } catch {}
+            p.innerHTML = h + `<div class="text-emerald-300 font-bold">🔊 Đã phát thử âm thanh bấm phím nhẹ!</div>`;
+          } else if (id === 87) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>Chọn đúng năm của <strong>Chiến thắng Bạch Đằng (Ngô Quyền)</strong>:</div><div class="flex gap-2"><button onclick="o87.textContent='✅ Chính xác! Năm 938.'" class="px-3 py-1 rounded bg-slate-700 hover:bg-emerald-600 text-white font-bold">938</button><button onclick="o87.textContent='❌ Chưa đúng (981 là Lê Hoàn).'" class="px-3 py-1 rounded bg-slate-700 hover:bg-rose-600 text-white font-bold">981</button><button onclick="o87.textContent='❌ Chưa đúng (1288 là nhà Trần).'" class="px-3 py-1 rounded bg-slate-700 hover:bg-rose-600 text-white font-bold">1288</button></div><div id="o87" class="font-bold text-amber-300"></div></div>`;
+          } else if (id === 88) {
+            p.innerHTML = h + `<div>Điền từ còn thiếu: <em>"Đại hội VI (12/1986) khởi xướng đường lối ______."</em></div><input placeholder="Nhập 2 từ..." oninput="o88.textContent=this.value.trim().toLowerCase()==='đổi mới'?'✅ Chính xác!':''" class="mt-1 px-2.5 py-1 rounded bg-slate-900 text-white"><div id="o88" class="font-bold text-emerald-300 mt-1"></div>`;
+          } else if (id === 89) {
+            p.innerHTML = h + `<div class="flex flex-wrap gap-2"><button onclick="o89.textContent='🎨 Visual: Bạn hợp học qua Mindmap, màu sắc, bảng biểu.'" class="px-2.5 py-1 rounded bg-sky-700 text-white font-bold">Thích nhìn sơ đồ</button><button onclick="o89.textContent='🎧 Auditory: Bạn hợp dùng nút 🔊 Nghe đọc &amp; ghi âm.'" class="px-2.5 py-1 rounded bg-emerald-700 text-white font-bold">Thích nghe giảng</button><button onclick="o89.textContent='✍️ Read/Write: Bạn hợp ghi chép Sổ tay lỗi sai.'" class="px-2.5 py-1 rounded bg-amber-700 text-white font-bold">Thích ghi chép</button></div><div id="o89" class="text-amber-300 font-bold mt-1"></div>`;
+          } else if (id === 92) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• sin²x + cos²x = 1 | 1 + tan²x = 1/cos²x</div><div>• sin2x = 2sinx·cosx | cos2x = cos²x − sin²x = 2cos²x − 1</div><div>• cos²x = (1 + cos2x)/2 | sin²x = (1 − cos2x)/2</div></div>`;
+          } else if (id === 93) {
+            p.innerHTML = h + `<div class="space-y-1 text-slate-200"><div>• <strong>Phóng xạ α (⁴₂He):</strong> Z giảm 2, A giảm 4.</div><div>• <strong>Phóng xạ β⁻ (⁰₋₁e):</strong> Z tăng 1, A không đổi.</div><div>• <strong>Phóng xạ β⁺ (⁰₊₁e):</strong> Z giảm 1, A không đổi.</div><div>• <strong>Phóng xạ γ:</strong> Sóng điện từ, Z &amp; A không đổi.</div></div>`;
           } else {
             p.innerHTML = h + `<div class="text-slate-200">${item[2]}</div>`;
           }

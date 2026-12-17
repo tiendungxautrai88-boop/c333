@@ -779,6 +779,13 @@
     #esDeCuongCard details[open] > div {
       animation: esPageFadeIn 0.14s ease-out;
     }
+    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard {
+      content-visibility: auto;
+      contain-intrinsic-size: 1px 360px;
+    }
+    #es25Grid, #es55Grid, #es20ExtraCard .grid {
+      contain: layout style;
+    }
     @media (max-width: 768px) {
       html, body {
         scroll-behavior: auto !important;

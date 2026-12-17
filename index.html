@@ -2662,7 +2662,10 @@
       if (subQuick) subQuick.classList.toggle("hidden", appName === "home");
       ["home", "eduguard", "learning", "edumeet", "forum", "ielts", "polyguard", "aiprof", "study", "kage"].forEach(n => {
         const el = document.getElementById(`suite-${n}`);
-        if (el) el.classList.toggle("hidden", n !== appName);
+        if (el) {
+          if (el.parentElement !== document.body) document.body.appendChild(el);
+          el.classList.toggle("hidden", n !== appName);
+        }
       });
       if (alreadyActive && appName === "eduguard" && typeof switchEgTab === "function") {
         switchEgTab("manage");

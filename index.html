@@ -759,6 +759,33 @@
       border-color: rgba(255, 255, 255, 0.24) !important;
     }
   </style>
+  <style id="esPerfSmoothStyle">
+    button, a, summary, input, select, textarea {
+      touch-action: manipulation;
+    }
+    [id^="suite-"]:not(.hidden) {
+      contain: layout style;
+      animation: esPageFadeIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes esPageFadeIn {
+      from { opacity: 0.75; transform: translate3d(0, 6px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    #esQuickDrawer .es-drawer-glass {
+      will-change: transform;
+      transform: translateZ(0);
+      -webkit-overflow-scrolling: touch;
+    }
+    #esDeCuongCard details[open] > div {
+      animation: esPageFadeIn 0.14s ease-out;
+    }
+    @media (max-width: 768px) {
+      .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .es-drawer-glass {
+        -webkit-backdrop-filter: blur(8px) !important;
+        backdrop-filter: blur(8px) !important;
+      }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <canvas id="edusuite3DBgCanvas" aria-hidden="true"></canvas>

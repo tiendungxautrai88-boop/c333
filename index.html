@@ -20721,6 +20721,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         <button type="button" onclick="EduSuiteProHub.open('board')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🎨 Bảng vẽ nháp</button>
         <button type="button" onclick="EduSuiteProHub.open('bmi')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">💧 BMI &amp; Nước</button>
         <button type="button" onclick="EduSuiteProHub.open('tally')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold">🔢 Bộ đếm +1</button>
+        <button type="button" onclick="EduSuiteProHub.open('stats')" class="px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 border border-sky-500/50 text-white font-bold">📊 Xác suất &amp; Thống kê</button>
       </div>
 
       <div id="esProPanel" class="hidden p-4 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-xs space-y-2.5"></div>
@@ -23052,6 +23053,19 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         } else if (id === "tally") {
           window._esTally = window._esTally || 0;
           p.innerHTML = `<div class="flex items-center gap-3"><span class="font-extrabold text-amber-300">🔢 Đã đếm: <strong id="tVal" class="text-white text-lg">${window._esTally}</strong></span><button onclick="window._esTally++;tVal.textContent=window._esTally;" class="px-3 py-1 rounded bg-emerald-600 text-white font-extrabold">+1</button><button onclick="window._esTally=0;tVal.textContent=0;" class="px-2.5 py-1 rounded bg-slate-700 text-white font-bold">Reset</button></div>`;
+        } else if (id === "stats") {
+          p.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <div class="font-extrabold text-sky-300">📊 Thống kê mẫu số liệu</div>
+              <input id="stIn" placeholder="VD: 7, 8, 8.5, 9, 10" oninput="const a=this.value.split(/[,\\s]+/).map(Number).filter(x=>!isNaN(x)).sort((x,y)=>x-y); if(!a.length){stOut.textContent='';return;} const n=a.length, mean=a.reduce((s,x)=>s+x,0)/n, med=n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2, v=a.reduce((s,x)=>s+(x-mean)**2,0)/n; stOut.innerHTML='n='+n+' | TB(x̄)=<strong>'+mean.toFixed(3)+'</strong> | Trung vị=<strong>'+med.toFixed(3)+'</strong><br>Phương sai(s²)='+v.toFixed(3)+' | Độ lệch chuẩn(s)=<strong>'+Math.sqrt(v).toFixed(3)+'</strong><br>Min='+a[0]+' | Max='+a[n-1]+' | Khoảng R='+(a[n-1]-a[0]).toFixed(2);" class="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-white">
+              <div id="stOut" class="text-amber-300 font-bold"></div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="font-extrabold text-emerald-300">🎲 Xác suất nhị thức P(X=k)</div>
+              <div class="flex gap-1.5"><input id="bnN" type="number" placeholder="n" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="bnK" type="number" placeholder="k" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="bnP" type="number" step="0.01" placeholder="p (0..1)" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const n=+bnN.value,k=+bnK.value,pr=+bnP.value; if(k<0||k>n||pr<0||pr>1||n>20){bnOut.textContent='0≤k≤n≤20, 0≤p≤1';return;} const f=x=>{let r=1;for(let i=2;i<=x;i++)r*=i;return r;}; const c=f(n)/(f(k)*f(n-k)), ans=c*Math.pow(pr,k)*Math.pow(1-pr,n-k); bnOut.innerHTML='P(X='+k+') = <strong>'+(ans*100).toFixed(2)+'%</strong> ('+ans.toFixed(4)+') | E(X)='+(n*pr).toFixed(2);" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Tính</button></div>
+              <div id="bnOut" class="text-amber-300 font-bold"></div>
+            </div>
+          </div>`;
         }
       }
       setTimeout(renderXp, 120);

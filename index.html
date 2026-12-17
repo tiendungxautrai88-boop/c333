@@ -4646,6 +4646,7 @@
         });
 
         const score10 = Number(((totalCredit / Math.max(1, qs.length)) * 10).toFixed(2));
+        window.EduSuiteProHub?.awardExamXp?.(score10);
         const accuracyPercent = Number(((totalCredit / Math.max(1, qs.length)) * 100).toFixed(1));
         const correctDisplay = Number(totalCredit.toFixed(2));
         const subRecord = {
@@ -8505,6 +8506,7 @@
 
       const totalQ = Math.max(1, exam.questions.length);
       const score10 = Number(((totalPoints / totalQ) * 10).toFixed(2));
+      window.EduSuiteProHub?.awardExamXp?.(score10);
       const accuracyPct = Math.round((totalPoints / totalQ) * 100);
       const result = {
         attemptId: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -20742,7 +20744,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-extrabold text-sky-300">➕ Thêm nhạc của bạn (MP3 / Link audio)</span>
-          <span id="esMusicSlotInfo" class="text-[11px] text-slate-400">Lv.1: 1 bài • Lv.2: 3 bài • Lv.3: 6 bài • Lv.5+: Không giới hạn</span>
+          <span id="esMusicSlotInfo" class="text-[11px] text-slate-400">Lv.1: 2 • Lv.2: 5 • Lv.3: 10 • Lv.4: 15 • MAX Lv.5: 20 bài (Reset Thứ 2 hàng tuần)</span>
         </div>
         <div class="flex flex-wrap gap-2">
           <input id="esMusicNameIn" type="text" placeholder="Tên bài hát..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
@@ -22945,19 +22947,42 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
     window.EduSuiteProHub = (function () {
       const ATOM = { H:1, C:12, N:14, O:16, Na:23, Mg:24, Al:27, S:32, Cl:35.5, K:39, Ca:40, Fe:56, Cu:64, Zn:65, Ag:108, Ba:137 };
-      function getXp() { return parseInt(localStorage.getItem("es_pro_xp") || "0", 10); }
+      function getWeekKey() {
+        const d = new Date();
+        const day = (d.getDay() + 6) % 7;
+        d.setDate(d.getDate() - day);
+        return d.toISOString().slice(0, 10);
+      }
+      function checkWeeklyReset() {
+        const wk = getWeekKey();
+        if (localStorage.getItem("es_xp_week_key") !== wk) {
+          localStorage.setItem("es_xp_week_key", wk);
+          localStorage.setItem("es_pro_xp", "0");
+        }
+      }
+      checkWeeklyReset();
+      function getXp() { checkWeeklyReset(); return parseInt(localStorage.getItem("es_pro_xp") || "0", 10); }
+      function getLevel(xp) { return xp >= 700 ? 5 : xp >= 450 ? 4 : xp >= 250 ? 3 : xp >= 100 ? 2 : 1; }
+      function awardExamXp(score10) {
+        const s = parseFloat(score10) || 0;
+        const gain = s >= 9.5 ? 300 : s >= 8.5 ? 180 : s >= 7.0 ? 100 : s >= 5.0 ? 50 : 20;
+        addXp(gain);
+        if (typeof showToast === "function") showToast(`🎉 Hoàn thành bài thi (${s}đ) → +${gain} XP!`, "success");
+        return gain;
+      }
       function addXp(n) {
         const xp = Math.max(0, getXp() + n);
         localStorage.setItem("es_pro_xp", String(xp));
         renderXp();
         window.EduSuiteMusic?.render?.();
+        window.EduSuiteRewards?.refresh?.();
       }
       function renderXp() {
-        const xp = getXp(), lv = Math.floor(xp / 100) + 1;
-        const tree = xp >= 300 ? "🌸 Cây Nở Hoa" : xp >= 150 ? "🌳 Cây Trưởng Thành" : xp >= 50 ? "🌿 Cây Mầm" : "🌱 Hạt Giống";
+        const xp = getXp(), lv = getLevel(xp);
+        const tree = lv >= 5 ? "🌸 Cây Nở Hoa (MAX)" : lv >= 4 ? "🌳 Cây Trưởng Thành" : lv >= 2 ? "🌿 Cây Mầm" : "🌱 Hạt Giống";
         const b = document.getElementById("esProXpBadge"), t = document.getElementById("esProTree");
-        if (b) b.textContent = `Lv.${lv} • ${xp} XP ${tree.slice(0,2)}`;
-        if (t) t.textContent = `Cây của bạn: ${tree} (${xp} XP)`;
+        if (b) b.textContent = `${lv === 5 ? "MAX " : ""}Lv.${lv} • ${xp} XP ${tree.slice(0,2)}`;
+        if (t) t.textContent = `Cây của bạn: ${tree} (${xp} XP • Reset Thứ 2)`;
       }
       function openChest() {
         if (getXp() < 50) { alert("🔒 Cần 50 XP để mở Rương Quà! Hãy dùng các công cụ học tập để tích XP."); return; }
@@ -23030,7 +23055,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         }
       }
       setTimeout(renderXp, 120);
-      return { open, openChest, buyFreeze, celebrate, downloadCert };
+      return { open, openChest, buyFreeze, celebrate, downloadCert, awardExamXp, getLevel, getXp };
     })();
 
     window.EduSuiteMusic = (function () {
@@ -23048,10 +23073,10 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       try { customList = JSON.parse(localStorage.getItem("es_custom_music_v1") || "[]"); } catch {}
 
       function getLv() {
-        const xp = parseInt(localStorage.getItem("es_pro_xp") || "0", 10);
-        return Math.floor(xp / 100) + 1;
+        const xp = window.EduSuiteProHub?.getXp ? window.EduSuiteProHub.getXp() : parseInt(localStorage.getItem("es_pro_xp") || "0", 10);
+        return window.EduSuiteProHub?.getLevel ? window.EduSuiteProHub.getLevel(xp) : (xp >= 700 ? 5 : xp >= 450 ? 4 : xp >= 250 ? 3 : xp >= 100 ? 2 : 1);
       }
-      function maxSlots(lv) { return lv >= 5 ? 99 : lv >= 3 ? 6 : lv >= 2 ? 3 : 1; }
+      function maxSlots(lv) { return lv >= 5 ? 20 : lv === 4 ? 15 : lv === 3 ? 10 : lv === 2 ? 5 : 2; }
       function stop() {
         if (node) { try { node.stop(); } catch {} node = null; }
         const au = document.getElementById("esCustomAudio");
@@ -23081,7 +23106,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       function render() {
         const lv = getLv(), max = maxSlots(lv);
         const badge = document.getElementById("esMusicLvBadge");
-        if (badge) badge.textContent = `Lv.${lv} • Slot thêm: ${customList.length}/${max === 99 ? "∞" : max}`;
+        if (badge) badge.textContent = `${lv === 5 ? "MAX " : ""}Lv.${lv} • Nhạc: ${customList.length}/${max}`;
         const grid = document.getElementById("esMusicTracks");
         if (grid) {
           grid.innerHTML = PRESETS.map(t => {

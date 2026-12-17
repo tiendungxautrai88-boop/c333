@@ -20222,8 +20222,10 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <h3 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">📚 Bộ Ôn Tập &amp; Đề Cương</h3>
           <p class="text-xs text-slate-400 mt-0.5">Tổng hợp Lịch Sử 10–11–12, Địa Lí (Công thức, Đổi đơn vị, Sau sáp nhập, Đúng/Sai) &amp; Kho HSA/VACT.</p>
         </div>
-        <div class="relative w-full sm:w-64">
-          <input id="esDeCuongSearch" type="text" oninput="EduSuiteDeCuong.filter(this.value)" placeholder="🔍 Tìm bài, công thức, sự kiện..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="esTtsBtn" onclick="EduSuiteSmartTools.toggleSpeak()" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition">🔊 Nghe đọc</button>
+          <button type="button" id="esSepiaBtn" onclick="EduSuiteSmartTools.toggleReadingMode()" class="px-2.5 py-1.5 rounded-xl bg-amber-600/80 hover:bg-amber-500 text-white text-[11px] font-bold transition">🌙 Giấy ấm</button>
+          <input id="esDeCuongSearch" type="text" oninput="EduSuiteDeCuong.filter(this.value)" placeholder="🔍 Tìm bài, công thức..." class="w-44 sm:w-52 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400">
         </div>
       </div>
 
@@ -20445,9 +20447,12 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
     <!-- TIỆN ÍCH ÔN THI THÔNG MINH (FLASHCARD, POMODORO, TÍNH ĐỊA LÍ, SỔ LỖI SAI) -->
     <div id="esSmartToolsCard" class="rounded-2xl bg-slate-900/85 border border-slate-700/80 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
-      <div class="border-b border-slate-700/80 pb-3">
-        <h3 class="text-base sm:text-lg font-extrabold text-sky-300 flex items-center gap-2">⚡ Tiện Ích Ôn Thi Thông Minh</h3>
-        <p class="text-xs text-slate-400 mt-0.5">Flashcard ôn nhanh • Pomodoro &amp; Đếm ngược ngày thi • Tính nhanh Địa lí • Sổ tay lỗi sai.</p>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-sky-300 flex items-center gap-2">⚡ Tiện Ích Ôn Thi Thông Minh</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Flashcard • Pomodoro • Tính Địa lí • Sổ lỗi sai • Điểm ĐH • Mã QR.</p>
+        </div>
+        <div id="esStreakBadge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold">🔥 Chuỗi học: 1 ngày</div>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -20455,6 +20460,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         <button type="button" id="esSmartTab2Btn" onclick="EduSuiteSmartTools.switchTab(2)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">⏱️ Pomodoro &amp; Đếm ngược</button>
         <button type="button" id="esSmartTab3Btn" onclick="EduSuiteSmartTools.switchTab(3)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🧮 Tính nhanh Địa lí</button>
         <button type="button" id="esSmartTab4Btn" onclick="EduSuiteSmartTools.switchTab(4)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">📒 Sổ tay lỗi sai</button>
+        <button type="button" id="esSmartTab5Btn" onclick="EduSuiteSmartTools.switchTab(5)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🎓 Tính điểm ĐH</button>
+        <button type="button" id="esSmartTab6Btn" onclick="EduSuiteSmartTools.switchTab(6)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">📱 Chia sẻ QR</button>
       </div>
 
       <!-- TAB 1: FLASHCARD -->
@@ -20516,6 +20523,38 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <button type="button" onclick="EduSuiteSmartTools.addMistake()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">+ Lưu</button>
         </div>
         <div id="esMistakeList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <!-- TAB 5: TÍNH ĐIỂM XÉT TUYỂN ĐẠI HỌC -->
+      <div id="esSmartTab5" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+          <div class="font-extrabold text-amber-300">🎓 Tổ hợp 3 môn + Ưu tiên</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="esUniM1" type="number" step="0.25" max="10" placeholder="Môn 1" oninput="EduSuiteSmartTools.calcUni()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+            <input id="esUniM2" type="number" step="0.25" max="10" placeholder="Môn 2" oninput="EduSuiteSmartTools.calcUni()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+            <input id="esUniM3" type="number" step="0.25" max="10" placeholder="Môn 3" oninput="EduSuiteSmartTools.calcUni()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+            <input id="esUniUt" type="number" step="0.25" max="2.75" value="0" placeholder="Ưu tiên" oninput="EduSuiteSmartTools.calcUni()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          </div>
+          <div id="esUniOut" class="text-slate-300">Nhập điểm 3 môn (thang 10) để tính tổng điểm xét tuyển.</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+          <div class="font-extrabold text-sky-300">📊 Quy đổi HSA (150) / VACT (1200)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="esUniHsa" type="number" max="150" placeholder="Điểm HSA /150" oninput="EduSuiteSmartTools.calcUni()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+            <input id="esUniVact" type="number" max="1200" placeholder="Điểm VACT /1200" oninput="EduSuiteSmartTools.calcUni()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          </div>
+          <div id="esUniConvOut" class="text-slate-300">Nhập điểm HSA hoặc VACT để quy đổi tương đương thang 30.</div>
+        </div>
+      </div>
+
+      <!-- TAB 6: CHIA SẺ QR / LINK NHANH -->
+      <div id="esSmartTab6" class="hidden flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs">
+        <img id="esQrImg" alt="QR EduSuite" class="w-32 h-32 rounded-xl bg-white p-1.5" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://tiendungxautrai88-boop.github.io/c333/">
+        <div class="flex-1 space-y-2 w-full">
+          <div class="font-extrabold text-emerald-300">📱 Tạo mã QR chia sẻ nhanh</div>
+          <input id="esQrInput" type="text" value="https://tiendungxautrai88-boop.github.io/c333/" placeholder="Dán link phòng thi, EduMeet hoặc ghi chú..." oninput="EduSuiteSmartTools.updateQr()" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white text-xs">
+          <button type="button" onclick="EduSuiteSmartTools.copyQrLink()" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">📋 Sao chép link</button>
+        </div>
       </div>
     </div>
   </div>
@@ -22121,7 +22160,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
       return {
         switchTab(tab) {
-          [1, 2, 3, 4].forEach((n) => {
+          [1, 2, 3, 4, 5, 6].forEach((n) => {
             const p = document.getElementById("esSmartTab" + n);
             const b = document.getElementById("esSmartTab" + n + "Btn");
             const active = n === tab;
@@ -22132,6 +22171,81 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           });
           if (tab === 2) this.updateCountdown();
           if (tab === 4) renderMistakes();
+          if (tab === 6) this.updateQr();
+        },
+        toggleSpeak() {
+          if (!("speechSynthesis" in window)) { alert("Trình duyệt không hỗ trợ đọc giọng nói."); return; }
+          const btn = document.getElementById("esTtsBtn");
+          if (window.speechSynthesis.speaking) {
+            window.speechSynthesis.cancel();
+            if (btn) btn.textContent = "🔊 Nghe đọc";
+            return;
+          }
+          const card = document.getElementById("esDeCuongCard");
+          const activeTab = card ? card.querySelector('[id^="esDeCuongTab"]:not(.hidden)') : null;
+          const text = (activeTab ? activeTab.innerText : "").slice(0, 2500);
+          if (!text) return;
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "vi-VN";
+          u.onend = () => { if (btn) btn.textContent = "🔊 Nghe đọc"; };
+          window.speechSynthesis.speak(u);
+          if (btn) btn.textContent = "⏹ Dừng đọc";
+        },
+        toggleReadingMode() {
+          const card = document.getElementById("esDeCuongCard");
+          const btn = document.getElementById("esSepiaBtn");
+          if (!card) return;
+          const isWarm = card.dataset.warm === "1";
+          card.dataset.warm = isWarm ? "0" : "1";
+          card.style.filter = isWarm ? "" : "sepia(0.28) contrast(0.95)";
+          if (btn) btn.textContent = isWarm ? "🌙 Giấy ấm" : "☀️ Mặc định";
+        },
+        calcUni() {
+          const m1 = parseFloat(document.getElementById("esUniM1")?.value);
+          const m2 = parseFloat(document.getElementById("esUniM2")?.value);
+          const m3 = parseFloat(document.getElementById("esUniM3")?.value);
+          const ut = parseFloat(document.getElementById("esUniUt")?.value) || 0;
+          const out = document.getElementById("esUniOut");
+          if (out && !isNaN(m1) && !isNaN(m2) && !isNaN(m3)) {
+            const raw = m1 + m2 + m3;
+            const effUt = raw >= 22.5 ? ((30 - raw) / 7.5) * ut : ut;
+            out.innerHTML = `• Điểm 3 môn: <strong>${raw.toFixed(2)}</strong><br>• Tổng xét tuyển (quy chế mới): <strong class="text-amber-300">${(raw + effUt).toFixed(2)} / 30</strong>`;
+          }
+          const hsa = parseFloat(document.getElementById("esUniHsa")?.value);
+          const vact = parseFloat(document.getElementById("esUniVact")?.value);
+          const cOut = document.getElementById("esUniConvOut");
+          if (cOut) {
+            const parts = [];
+            if (!isNaN(hsa)) parts.push(`HSA ${hsa}/150 ≈ <strong class="text-sky-300">${((hsa / 150) * 30).toFixed(2)} / 30</strong>`);
+            if (!isNaN(vact)) parts.push(`VACT ${vact}/1200 ≈ <strong class="text-emerald-300">${((vact / 1200) * 30).toFixed(2)} / 30</strong>`);
+            if (parts.length) cOut.innerHTML = parts.join("<br>");
+          }
+        },
+        updateQr() {
+          const inp = document.getElementById("esQrInput");
+          const img = document.getElementById("esQrImg");
+          if (!inp || !img) return;
+          const url = encodeURIComponent((inp.value || window.location.href).trim());
+          img.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${url}`;
+        },
+        copyQrLink() {
+          const val = (document.getElementById("esQrInput")?.value || window.location.href).trim();
+          if (navigator.clipboard) navigator.clipboard.writeText(val);
+          if (typeof showToast === "function") showToast("Đã sao chép link chia sẻ!", "success");
+        },
+        initStreak() {
+          try {
+            const today = new Date().toISOString().slice(0, 10);
+            const data = JSON.parse(localStorage.getItem("edusuite_streak_v1") || '{"last":"","count":0}');
+            if (data.last !== today) {
+              const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+              data.count = data.last === yesterday ? (data.count || 0) + 1 : 1;
+              data.last = today;
+              localStorage.setItem("edusuite_streak_v1", JSON.stringify(data));
+            }
+            const b = document.getElementById("esStreakBadge");
+            if (b) b.textContent = `🔥 Chuỗi học: ${data.count} ngày`;
+          } catch {}
         },
         flipCard() { flipped = !flipped; renderCard(); },
         nextCard() { idx = (idx + 1) % cards.length; flipped = false; renderCard(); },
@@ -22188,6 +22302,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         }
       };
     })();
+    window.EduSuiteSmartTools.initStreak();
 
     window.EduSuiteDrawer = {
       handleTopToolsClick() {

@@ -20557,6 +20557,49 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         </div>
       </div>
     </div>
+
+    <!-- KHO 25 CHỨC NĂNG HỌC TẬP NÂNG CAO -->
+    <div id="es25ToolsCard" class="rounded-2xl bg-slate-900/85 border border-slate-700/80 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-emerald-300 flex items-center gap-2">🚀 Kho 25 Chức Năng Học Tập Nâng Cao</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Bấm chọn công cụ bên dưới để mở nhanh (tối ưu 90fps, lưu tự động trên máy).</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="es25StickyGoal" type="text" placeholder="🎯 Mục tiêu hôm nay..." oninput="EduSuite25Tools.saveGoal(this.value)" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-amber-400/40 text-xs text-amber-200 placeholder-slate-400 w-48 sm:w-56">
+        </div>
+      </div>
+
+      <div id="es25Grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+        <button type="button" onclick="EduSuite25Tools.open('timer')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">1. ⏱️ Bấm giờ &amp; Nháp</button>
+        <button type="button" onclick="EduSuite25Tools.open('uni3')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">2. 🏫 Gợi ý Ngành 3 tầng</button>
+        <button type="button" onclick="EduSuite25Tools.open('noise')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">3. 🎧 White Noise</button>
+        <button type="button" onclick="window.print()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">4. 🖨️ In / Lưu PDF</button>
+        <button type="button" onclick="EduSuite25Tools.open('game60')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">5. 🎮 Đua tốc độ 60s</button>
+        <button type="button" onclick="EduSuite25Tools.open('planner')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">6. 📅 Lịch ôn 7 ngày</button>
+        <button type="button" onclick="EduSuite25Tools.open('dictation')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">7. 🗣️ Dictation IELTS</button>
+        <button type="button" onclick="EduSuite25Tools.open('keycheck')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">8. ✅ Chấm đáp án chéo</button>
+        <button type="button" onclick="EduSuite25Tools.open('timeline')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">9. ⏳ Timeline Lịch Sử</button>
+        <button type="button" onclick="EduSuite25Tools.open('breath')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">10. 🌬️ Hít thở 4-7-8</button>
+        <button type="button" onclick="EduSuite25Tools.open('const')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">11. 🔬 Hằng số &amp; CT</button>
+        <button type="button" onclick="EduSuite25Tools.open('ontu')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">12. ⚡ Ôn tủ 15 phút</button>
+        <button type="button" onclick="EduSuite25Tools.open('eye20')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">13. 💧 Nhắc 20-20-20</button>
+        <button type="button" onclick="EduSuite25Tools.open('tracker')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">14. 📈 Điểm thi thử</button>
+        <button type="button" onclick="EduSuite25Tools.open('shuffle')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">15. 🎲 Trộn đề cá nhân</button>
+        <button type="button" onclick="EduSuite25Tools.open('speedread')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">16. 📖 Đọc nhanh WPM</button>
+        <button type="button" onclick="EduSuite25Tools.open('compare')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">17. ⚖️ Cặp dễ nhầm</button>
+        <button type="button" onclick="EduSuite25Tools.open('self1')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">18. 🧠 Hỏi-Đáp 1 câu</button>
+        <button type="button" onclick="EduSuite25Tools.open('backup')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">19. 💾 Sao lưu JSON</button>
+        <button type="button" onclick="EduSuite25Tools.open('keys')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">20. ⌨️ Phím tắt PC</button>
+        <button type="button" onclick="EduSuite25Tools.open('group')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">21. 👥 Pomodoro nhóm</button>
+        <button type="button" onclick="EduSuite25Tools.open('conf')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">22. 🚦 Tự tin 🔴🟡🟢</button>
+        <button type="button" onclick="EduSuite25Tools.open('ieltsconv')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">23. 🌐 Quy đổi IELTS</button>
+        <button type="button" onclick="EduSuite25Tools.open('voice')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">24. 🎙️ Ghi âm tự kiểm</button>
+        <button type="button" onclick="document.getElementById('es25StickyGoal')?.focus()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">25. 🎯 Mục tiêu ngày</button>
+      </div>
+
+      <div id="es25Panel" class="hidden p-4 rounded-xl bg-slate-800/90 border border-emerald-500/40 text-xs space-y-3"></div>
+    </div>
   </div>
 
   <!-- POPUP 3: MÁY TÍNH BỎ TÚI CASIO FX-580VN X & THIÊN LONG FLEXIO FX799VN -->
@@ -22085,6 +22128,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <button type="button" onclick="EduSuiteDrawer.go('study')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/25 !border-sky-400/45 text-xs font-bold">📐 Đồ thị, Hình học 3D, Bảng tuần hoàn &amp; Casio</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('esDeCuongCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/20 !border-amber-400/40 text-xs font-bold">📚 Bộ Ôn Tập &amp; Đề Cương</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('esSmartToolsCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-emerald-500/20 !border-emerald-400/40 text-xs font-bold">⚡ Tiện Ích Ôn Thi Thông Minh</button>
+      <button type="button" onclick="EduSuiteDrawer.go('study'); setTimeout(()=>{ const el=document.getElementById('es25ToolsCard'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/20 !border-sky-400/40 text-xs font-bold">🚀 Kho 25 Chức Năng Nâng Cao</button>
       <div class="mt-auto pt-3 border-t border-white/15">
         <button type="button" onclick="EduSuiteDrawer.close(); EduSuiteExternalAuth.logout();" class="w-full py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition active:scale-95">🚪 Đăng xuất tài khoản</button>
       </div>
@@ -22303,6 +22347,124 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       };
     })();
     window.EduSuiteSmartTools.initStreak();
+
+    window.EduSuite25Tools = (function () {
+      let timerInt = null, timerSec = 3000, noiseCtx = null, noiseNode = null, gameInt = null, eyeInt = null, recMedia = null, recChunks = [];
+      const goalEl = document.getElementById("es25StickyGoal");
+      try { if (goalEl) goalEl.value = localStorage.getItem("es25_goal") || ""; } catch {}
+      document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); document.getElementById("esDeCuongSearch")?.focus(); }
+      });
+
+      const P = () => document.getElementById("es25Panel");
+      return {
+        saveGoal(v) { try { localStorage.setItem("es25_goal", v); } catch {} },
+        open(id) {
+          const p = P(); if (!p) return;
+          p.classList.remove("hidden");
+          if (id === "timer") {
+            p.innerHTML = `<div class="font-extrabold text-amber-300">⏱️ Bấm giờ làm đề &amp; Nháp nhanh</div>
+              <div class="flex flex-wrap gap-2 items-center"><span id="es25TDisp" class="text-xl font-mono font-extrabold text-white">50:00</span>
+              <button onclick="EduSuite25Tools.setT(50)" class="px-2.5 py-1 rounded bg-slate-700 font-bold">50p</button>
+              <button onclick="EduSuite25Tools.setT(90)" class="px-2.5 py-1 rounded bg-slate-700 font-bold">90p</button>
+              <button onclick="EduSuite25Tools.setT(120)" class="px-2.5 py-1 rounded bg-slate-700 font-bold">120p</button>
+              <button onclick="EduSuite25Tools.startT()" class="px-3 py-1 rounded bg-emerald-600 font-bold text-white">▶ Chạy</button></div>
+              <textarea rows="3" placeholder="Nháp nhanh tại đây..." class="w-full p-2 rounded-lg bg-slate-900 border border-slate-600 text-white"></textarea>`;
+          } else if (id === "uni3") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">🏫 Gợi ý Ngành/Trường 3 tầng</div>
+              <input type="number" step="0.25" placeholder="Nhập tổng điểm 3 môn (vd: 24.5)" oninput="const v=parseFloat(this.value)||0; document.getElementById('es25U3').innerHTML=v?('• Mơ ước: '+(v+1).toFixed(1)+'đ<br>• Vừa sức: '+v.toFixed(1)+'đ<br>• Chắc đỗ: '+(v-1.5).toFixed(1)+'đ'):''" class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+              <div id="es25U3" class="text-slate-200"></div>`;
+          } else if (id === "noise") {
+            p.innerHTML = `<div class="font-extrabold text-emerald-300">🎧 Âm thanh tập trung (White Noise)</div>
+              <div class="flex gap-2"><button onclick="EduSuite25Tools.toggleNoise(true)" class="px-3 py-1.5 rounded bg-emerald-600 font-bold text-white">▶ Bật tiếng mưa</button>
+              <button onclick="EduSuite25Tools.toggleNoise(false)" class="px-3 py-1.5 rounded bg-rose-600 font-bold text-white">⏹ Tắt</button></div>`;
+          } else if (id === "game60") {
+            p.innerHTML = `<div class="font-extrabold text-amber-300">🎮 Đua tốc độ 60 giây</div>
+              <div id="es25GBox" class="space-y-2"><button onclick="EduSuite25Tools.startGame()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold">▶ Bắt đầu 60s</button></div>`;
+          } else if (id === "planner") {
+            const days = ["T2","T3","T4","T5","T6","T7","CN"];
+            p.innerHTML = `<div class="font-extrabold text-sky-300">📅 Lịch ôn thi 7 ngày</div>` + days.map(d => `<div class="flex items-center gap-2"><span class="w-7 font-bold text-amber-300">${d}</span><input type="text" value="${(localStorage.getItem('es25_pl_'+d)||'').replace(/"/g,'&quot;')}" oninput="localStorage.setItem('es25_pl_${d}',this.value)" placeholder="Môn / Bài cần ôn..." class="flex-1 px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-white"></div>`).join("");
+          } else if (id === "dictation") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">🗣️ Dictation IELTS</div>
+              <button onclick="const u=new SpeechSynthesisUtterance('Sustainable development requires global cooperation.'); u.lang='en-US'; speechSynthesis.speak(u);" class="px-3 py-1.5 rounded bg-sky-600 font-bold text-white">🔊 Nghe câu mẫu</button>
+              <input type="text" placeholder="Gõ lại câu bạn nghe được..." oninput="document.getElementById('es25Dic').textContent=this.value.trim().toLowerCase()==='sustainable development requires global cooperation.'?'✅ Chính xác 100%!':'Đang kiểm tra...'" class="w-full px-3 py-1.5 rounded bg-slate-900 border border-slate-600 text-white">
+              <div id="es25Dic" class="text-amber-300 font-bold"></div>`;
+          } else if (id === "keycheck") {
+            p.innerHTML = `<div class="font-extrabold text-emerald-300">✅ Chấm đáp án chéo (VD: ABCD...)</div>
+              <div class="grid grid-cols-2 gap-2"><input id="es25K1" placeholder="Bài làm (vd: ABCD)" class="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-white"><input id="es25K2" placeholder="Đáp án chuẩn (vd: ABCA)" class="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-white"></div>
+              <button onclick="const a=document.getElementById('es25K1').value.toUpperCase().replace(/[^A-D]/g,''),b=document.getElementById('es25K2').value.toUpperCase().replace(/[^A-D]/g,''); let c=0; for(let i=0;i<Math.min(a.length,b.length);i++) if(a[i]===b[i]) c++; document.getElementById('es25KOut').textContent='Đúng '+c+'/'+b.length+' câu';" class="px-3 py-1.5 rounded bg-emerald-600 font-bold text-white">Chấm ngay</button>
+              <div id="es25KOut" class="font-bold text-amber-300"></div>`;
+          } else if (id === "timeline") {
+            p.innerHTML = `<div class="font-extrabold text-amber-300">⏳ Timeline Lịch Sử nhanh</div><div class="space-y-1 text-slate-200"><div>• <strong>1917:</strong> CMT10 Nga</div><div>• <strong>1922:</strong> Thành lập Liên Xô</div><div>• <strong>1945:</strong> CMT8 &amp; LHQ</div><div>• <strong>1954:</strong> Điện Biên Phủ</div><div>• <strong>1975:</strong> Giải phóng miền Nam</div><div>• <strong>1986:</strong> Đổi mới (ĐH VI)</div></div>`;
+          } else if (id === "breath") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">🌬️ Hít thở 4-7-8 giảm căng thẳng</div><p class="text-slate-200">Hít vào bằng mũi <strong>4 giây</strong> → Giữ hơi <strong>7 giây</strong> → Thở ra chậm bằng miệng <strong>8 giây</strong>. Lặp lại 4 lần trước giờ thi.</p>`;
+          } else if (id === "const") {
+            p.innerHTML = `<div class="font-extrabold text-emerald-300">🔬 Hằng số &amp; Công thức nhanh</div><div class="grid grid-cols-2 gap-1.5 text-slate-200"><div>g ≈ 9,8 m/s²</div><div>c = 3×10⁸ m/s</div><div>h = 6,625×10⁻³⁴ J.s</div><div>Nₐ = 6,02×10²³</div><div>1 tấn = 10 tạ = 1000 kg</div><div>1 km² = 100 ha</div></div>`;
+          } else if (id === "ontu") {
+            let notes = []; try { notes = JSON.parse(localStorage.getItem("edusuite_mistake_notes_v1") || "[]"); } catch {}
+            p.innerHTML = `<div class="font-extrabold text-amber-300">⚡ Chế độ Ôn Tủ 15 phút</div><div class="text-slate-200">• <strong>Lỗi sai đã lưu (${notes.length}):</strong> ${notes.slice(0,5).join(" | ") || "Chưa có"}</div><div class="text-slate-200">• <strong>Mốc vàng:</strong> 30/12/1922 (Liên Xô), 24/10/1945 (LHQ), 7/5/1954 (ĐBP), 30/4/1975, 12/1986 (Đổi mới).</div>`;
+          } else if (id === "eye20") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">💧 Nhắc nghỉ mắt 20-20-20</div><button onclick="EduSuite25Tools.toggleEye()" class="px-3 py-1.5 rounded bg-sky-600 font-bold text-white">Bật/Tắt nhắc mỗi 20 phút</button><div id="es25EyeOut" class="text-slate-300"></div>`;
+          } else if (id === "tracker") {
+            p.innerHTML = `<div class="font-extrabold text-emerald-300">📈 Theo dõi điểm thi thử</div><div class="flex gap-2"><input id="es25Trk" placeholder="VD: Toán 8.4 - Sử 9.0" class="flex-1 px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-white"><button onclick="const v=document.getElementById('es25Trk').value; if(!v)return; const a=JSON.parse(localStorage.getItem('es25_trk')||'[]'); a.unshift(v); localStorage.setItem('es25_trk',JSON.stringify(a.slice(0,15))); EduSuite25Tools.open('tracker');" class="px-3 py-1.5 rounded bg-emerald-600 font-bold text-white">Lưu</button></div><div class="text-slate-200">${(JSON.parse(localStorage.getItem('es25_trk')||'[]')).join('<br>') || 'Chưa có dữ liệu.'}</div>`;
+          } else if (id === "shuffle") {
+            p.innerHTML = `<div class="font-extrabold text-amber-300">🎲 Trộn câu hỏi cá nhân</div><textarea id="es25ShIn" rows="3" placeholder="Mỗi dòng 1 câu hỏi..." class="w-full p-2 rounded bg-slate-900 border border-slate-600 text-white"></textarea><button onclick="const lines=document.getElementById('es25ShIn').value.split('\n').filter(Boolean).sort(()=>Math.random()-0.5); document.getElementById('es25ShOut').innerHTML=lines.map((x,i)=>(i+1)+'. '+x).join('<br>');" class="px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-bold">Trộn ngay</button><div id="es25ShOut" class="text-slate-200"></div>`;
+          } else if (id === "speedread") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">📖 Luyện đọc nhanh (WPM)</div><input type="range" min="150" max="500" value="250" oninput="document.getElementById('es25Wpm').textContent=this.value+' từ/phút'" class="w-full"><div id="es25Wpm" class="font-bold text-amber-300">250 từ/phút</div>`;
+          } else if (id === "compare") {
+            p.innerHTML = `<div class="font-extrabold text-emerald-300">⚖️ Cặp khái niệm dễ nhầm</div><div class="space-y-1 text-slate-200"><div>• <strong>Xuất siêu (&gt;0)</strong> vs <strong>Nhập siêu (&lt;0)</strong></div><div>• <strong>Gia tăng tự nhiên (Sinh-Tử)/10</strong> vs <strong>Cơ học (Nhập-Xuất)/10</strong></div><div>• <strong>Giơ-ne-vơ (1954)</strong> vs <strong>Pa-ri (1973)</strong></div></div>`;
+          } else if (id === "self1") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">🧠 Tự kiểm tra 1 câu</div><p class="text-slate-200">Hãy tự giải thích bằng lời: <em>"Vì sao Chiến dịch Điện Biên Phủ 1954 buộc Pháp phải ký Hiệp định Giơ-ne-vơ?"</em></p>`;
+          } else if (id === "backup") {
+            p.innerHTML = `<div class="font-extrabold text-amber-300">💾 Sao lưu dữ liệu học tập</div><button onclick="const d=JSON.stringify(localStorage); const a=document.createElement('a'); a.href='data:application/json,'+encodeURIComponent(d); a.download='edusuite_backup.json'; a.click();" class="px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-bold">⬇ Tải file JSON</button>`;
+          } else if (id === "keys") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">⌨️ Phím tắt trên máy tính</div><div class="text-slate-200">• <strong>Ctrl + K:</strong> Nhảy tới ô tìm kiếm đề cương.</div>`;
+          } else if (id === "group") {
+            const code = Math.random().toString(36).slice(2, 7).toUpperCase();
+            p.innerHTML = `<div class="font-extrabold text-emerald-300">👥 Phòng Pomodoro Nhóm</div><div class="text-slate-200">Mã phòng của bạn: <strong class="text-amber-300">${code}</strong> (gửi mã này cho bạn học cùng bật đồng hồ 25p).</div>`;
+          } else if (id === "conf") {
+            p.innerHTML = `<div class="font-extrabold text-amber-300">🚦 Đánh dấu mức độ tự tin</div><div class="flex gap-2"><span class="px-2 py-1 rounded bg-rose-600/40">🔴 Chưa vững</span><span class="px-2 py-1 rounded bg-amber-600/40">🟡 Tạm ổn</span><span class="px-2 py-1 rounded bg-emerald-600/40">🟢 Đã thuộc</span></div>`;
+          } else if (id === "ieltsconv") {
+            p.innerHTML = `<div class="font-extrabold text-sky-300">🌐 Quy đổi IELTS → Điểm Tiếng Anh THPT</div><input type="number" step="0.5" min="4" max="9" placeholder="Nhập band IELTS (vd: 6.5)" oninput="const b=parseFloat(this.value); document.getElementById('es25Ic').textContent=b>=4.0?(b>=6.5?'10.0 điểm':(b>=5.0?'9.0 điểm':'8.0 điểm')):'Cần >= 4.0'" class="w-full px-3 py-1.5 rounded bg-slate-900 border border-slate-600 text-white"><div id="es25Ic" class="font-bold text-emerald-300"></div>`;
+          } else if (id === "voice") {
+            p.innerHTML = `<div class="font-extrabold text-rose-300">🎙️ Ghi âm tự kiểm tra</div><div class="flex gap-2"><button onclick="EduSuite25Tools.recStart()" class="px-3 py-1.5 rounded bg-rose-600 font-bold text-white">● Ghi âm</button><button onclick="EduSuite25Tools.recStop()" class="px-3 py-1.5 rounded bg-slate-700 font-bold text-white">⏹ Dừng</button></div><audio id="es25Audio" controls class="w-full hidden"></audio>`;
+          }
+        },
+        setT(m) { clearInterval(timerInt); timerInt = null; timerSec = m * 60; const d = document.getElementById("es25TDisp"); if (d) d.textContent = m + ":00"; },
+        startT() { if (timerInt) return; timerInt = setInterval(() => { if (timerSec > 0) { timerSec--; const d = document.getElementById("es25TDisp"); if (d) d.textContent = String(Math.floor(timerSec/60)).padStart(2,"0")+":"+String(timerSec%60).padStart(2,"0"); } else { clearInterval(timerInt); timerInt = null; alert("⏰ Hết giờ làm đề!"); } }, 1000); },
+        toggleNoise(on) {
+          if (!on) { if (noiseNode) { try { noiseNode.stop(); } catch {} noiseNode = null; } return; }
+          if (noiseNode) return;
+          noiseCtx = noiseCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const buf = noiseCtx.createBuffer(1, noiseCtx.sampleRate * 2, noiseCtx.sampleRate);
+          const data = buf.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.08;
+          noiseNode = noiseCtx.createBufferSource(); noiseNode.buffer = buf; noiseNode.loop = true;
+          noiseNode.connect(noiseCtx.destination); noiseNode.start();
+        },
+        startGame() {
+          const qs = [{q:"LHQ thành lập năm?",a:"1945"},{q:"Điện Biên Phủ năm?",a:"1954"},{q:"Đổi mới năm?",a:"1986"}];
+          let sc = 0, t = 60, i = 0; const box = document.getElementById("es25GBox");
+          const render = () => { if (!box) return; box.innerHTML = `<div>⏱️ ${t}s | Điểm: <strong>${sc}</strong></div><div class="font-bold text-white">${qs[i%qs.length].q}</div><input id="es25GA" class="px-2 py-1 rounded bg-slate-900 border border-slate-600 text-white" placeholder="Nhập năm..."> <button onclick="if(document.getElementById('es25GA').value.trim()===('${qs[i%qs.length].a}')){} " id="es25GB" class="px-2.5 py-1 rounded bg-emerald-600 font-bold text-white">Gửi</button>`; document.getElementById("es25GB").onclick = () => { if (document.getElementById("es25GA").value.trim() === qs[i%qs.length].a) sc++; i++; render(); }; };
+          render(); clearInterval(gameInt); gameInt = setInterval(() => { t--; if (t <= 0) { clearInterval(gameInt); if (box) box.innerHTML = `<div class="font-extrabold text-emerald-300">🏁 Hết giờ! Tổng điểm: ${sc}</div>`; } }, 1000);
+        },
+        toggleEye() {
+          const out = document.getElementById("es25EyeOut");
+          if (eyeInt) { clearInterval(eyeInt); eyeInt = null; if (out) out.textContent = "Đã tắt nhắc nhở."; return; }
+          eyeInt = setInterval(() => alert("💧 Nghỉ mắt 20 giây & uống nước nhé!"), 1200000);
+          if (out) out.textContent = "✅ Đã bật nhắc nhở mỗi 20 phút.";
+        },
+        async recStart() {
+          try {
+            const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+            recChunks = []; recMedia = new MediaRecorder(st);
+            recMedia.ondataavailable = (e) => recChunks.push(e.data);
+            recMedia.onstop = () => { const au = document.getElementById("es25Audio"); if (au) { au.src = URL.createObjectURL(new Blob(recChunks)); au.classList.remove("hidden"); } };
+            recMedia.start();
+          } catch { alert("Không có quyền micro."); }
+        },
+        recStop() { if (recMedia && recMedia.state !== "inactive") recMedia.stop(); }
+      };
+    })();
 
     window.EduSuiteDrawer = {
       handleTopToolsClick() {

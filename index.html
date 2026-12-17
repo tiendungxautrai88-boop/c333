@@ -22587,61 +22587,51 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
     window.EduSuite55More = (function () {
       const items = [
-        [46,"⚖️ Bất PT & Hệ 2 ẩn","Giải nhanh ax+b>0 & hệ 2 ẩn"],
-        [47,"🧪 Tính pH & Nồng độ","pH = -log[H+], CM = n/V"],
+        [46,"⚖️ Bất PT bậc nhất","Giải nhanh ax+b>0"],
+        [47,"🧪 Tính pH dung dịch","pH = -log[H+]"],
         [48,"⚡ Công thức Lý 12","Dao động, Sóng, Điện xoay chiều"],
         [49,"🧬 Tỉ lệ Menđen","F1, F2 (3:1, 9:3:3:1)"],
         [50,"✍️ Biện pháp tu từ","Ẩn dụ, Hoán dụ, Nhân hóa"],
-        [51,"🔤 IPA 44 âm","Nghe mẫu phát âm chuẩn"],
-        [52,"📝 Đếm từ IELTS","Kiểm tra 150 / 250 từ"],
+        [51,"🔤 Nghe phát âm IPA","Nghe mẫu phát âm chuẩn"],
+        [52,"📝 Đếm từ IELTS / Văn","Kiểm tra 150 / 250 / 600 từ"],
         [53,"🔄 Chủ động ↔ Bị động","Công thức chuyển đổi nhanh"],
         [54,"💬 Collocations IELTS","Cụm từ ăn điểm THPT/IELTS"],
         [55,"🔒 Focus Lock","Khóa tập trung đếm ngược"],
-        [56,"📉 Ghi xao nhãng","Ghi nhận lý do mất tập trung"],
         [57,"🔔 Chuông tiết 45p","45p học – 10p nghỉ"],
-        [58,"🎯 Mục tiêu từng môn","So sánh điểm hiện tại vs đích"],
-        [59,"🎨 Đổi Theme màu","Xanh, Tím, Hổ phách, OLED"],
+        [59,"🎨 Đổi Theme màu","Xanh, Tím, AMOLED đen"],
         [60,"📌 Ghi chú nổi","Sticky note lưu tự động"],
         [61,"🎂 Đếm ngày lễ/thi","Đếm ngược sự kiện cá nhân"],
         [62,"📅 Xuất lịch .ics","Thêm lịch ôn vào Calendar"],
         [63,"📜 Tự động cuộn","Auto-scroll đọc rảnh tay"],
-        [64,"📏 Thước kẻ ảo","Đo nhanh trên màn hình"],
         [65,"🗑️ Reset dữ liệu","Xóa sạch localStorage 1 chạm"],
         [66,"⏱️ Chia giờ làm bài","Chia mốc thời gian từng câu"],
-        [67,"📊 Thống kê giờ học","Tổng phút học theo môn"],
         [68,"📈 Dự đoán ĐGNL","Ước lượng HSA/VACT từ % đúng"],
         [69,"🎒 Checklist phòng thi","CCCD, Casio, Bút chì 2B..."],
         [70,"🗺️ 34 ĐVHC sau sáp nhập","Tra cứu nhanh vùng kinh tế"],
         [71,"🌐 Các Hội nghị QT","I-an-ta, Giơ-ne-vơ, Pa-ri"],
-        [72,"📖 Mở/Kết bài Văn","Mẫu mở bài NLVH hay"],
-        [73,"🔄 Đổi đơn vị Lý/Hóa","m/s↔km/h, °C↔K, atm↔Pa"],
+        [72,"📖 Mở/Kết bài Văn","Mẫu NLVH & NLXH chuẩn"],
+        [73,"🔄 Đổi đơn vị Lý/Hóa","m/s↔km/h, °C↔K"],
         [74,"⚛️ Nhóm A/B Tuần hoàn","Tra nhanh kim loại – phi kim"],
         [75,"🤖 Tạo Prompt AI","Tạo lệnh hỏi ChatGPT/Gemini"],
         [76,"🔐 Tạo mã phòng","Mã bảo mật 8 ký tự"],
-        [77,"🔎 Tìm toàn web","Tìm nhanh công cụ & bài"],
-        [78,"👁️ Focus Line","Làm mờ dòng xung quanh"],
-        [79,"🔊 Âm thanh bấm phím","Bật/tắt tiếng click nhẹ"],
         [80,"🌍 Giờ thế giới","VN, Anh, Mỹ, Nhật"],
         [81,"🧮 Tính GPA học kỳ","Hệ số 1, 2, 3 tự động"],
         [82,"🌑 Nền AMOLED đen","Tiết kiệm pin màn OLED"],
-        [83,"🔢 Đếm ký tự 200/600","Kiểm tra đoạn 200 & bài 600"],
-        [84,"🚨 Việc cần làm gấp","To-do ưu tiên cao"],
-        [85,"📩 Báo lỗi nhanh","Góp ý trực tiếp cho web"],
-        [86,"⚡ Tính nhẩm 30s","Luyện cộng nhân siêu tốc"],
-        [87,"🧩 Ghép cặp kiến thức","Nối năm – sự kiện"],
+        [86,"⚡ Tính nhẩm nhanh","Luyện nhân siêu tốc"],
+        [87,"🧩 Trắc nghiệm Sử","Kiểm tra nhanh mốc năm"],
         [88,"❓ Điền khuyết từ khóa","Tự điền lại ý chính"],
         [89,"🧠 Test VARK","Tìm phong cách học tập"],
-        [90,"📐 Vectơ Oxyz","Tính AB, độ dài, tích vô hướng"],
-        [91,"🔢 Đổi Thập phân/Radian","Thập phân ↔ Phân số ↔ Rad"],
+        [90,"📐 Vectơ Oxyz","Tính độ dài |u|"],
+        [91,"🔢 Đổi Độ ↔ Radian","Chuyển đổi tức thì"],
         [92,"📐 Lượng giác đầy đủ","sin, cos, tan, hạ bậc"],
         [93,"☢️ Chuỗi phóng xạ","Alpha, Beta, Gamma Lý 12"],
         [94,"🎤 Đếm giờ thuyết trình","3p / 5p / 10p"],
-        [95,"📋 Dàn ý mẫu","NLVH, NLXH, KHKT"],
+        [95,"📋 Dàn ý mẫu Văn","NLVH & NLXH"],
         [96,"🔍 Kiểm tra từ lặp","Phát hiện từ lặp đoạn văn"],
         [97,"💵 Chia quỹ nhóm","Chia tiền photo tài liệu"],
         [98,"📶 QR Wifi nhóm","Tạo QR kết nối nhanh"],
-        [99,"⏱️ Stopwatch + Lap","Bấm giờ từng vòng"],
-        [100,"🏅 Huy hiệu & Ký tự Toán","Copy ²,³,√,∫,∑,π,Δ,⇒,⇔"]
+        [99,"⏱️ Stopwatch bấm giờ","Bấm giờ chính xác 0.1s"],
+        [100,"🏅 Copy Ký tự Toán","Copy ²,³,√,∫,∑,π,Δ,⇒,⇔"]
       ];
       const grid = document.getElementById("es55Grid");
       if (grid) {
@@ -22792,19 +22782,21 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         try { notes = JSON.parse(localStorage.getItem("edusuite_mistake_notes_v1") || "[]"); } catch {}
         const freezes = parseInt(localStorage.getItem("es_streak_freeze") || "0", 10);
         const unlockPurple = streak >= 3 || trk.length >= 1 || notes.length >= 1;
+        const unlockOcean = streak >= 5 || trk.length >= 2;
         const unlockGold = streak >= 7 || trk.length >= 3;
-        return { streak, freezes, unlockPurple, unlockGold };
+        const unlockCert = streak >= 10 || trk.length >= 5;
+        return { streak, freezes, trkCount: trk.length, unlockPurple, unlockOcean, unlockGold, unlockCert };
       }
       function refresh() {
         const box = document.getElementById("esRewardsBody");
         if (!box) return;
-        const { streak, freezes, unlockPurple, unlockGold } = getStats();
-        const rank = streak >= 14 ? "👑 Chiến Thần 14+" : streak >= 7 ? "🔥 Bách Khoa 7+" : "🌱 Tân Binh Chăm Chỉ";
+        const { streak, freezes, trkCount, unlockPurple, unlockOcean, unlockGold, unlockCert } = getStats();
+        const rank = streak >= 14 ? "👑 Chiến Thần 14+" : streak >= 7 ? "🔥 Bách Khoa 7+" : streak >= 3 ? "⚡ Học Bá 3+" : "🌱 Tân Binh Chăm Chỉ";
         box.innerHTML = `
           <div class="p-3.5 rounded-xl bg-slate-800/80 border border-amber-400/40 space-y-1.5">
-            <div class="font-extrabold text-amber-300">🎖️ Danh hiệu hiện tại</div>
+            <div class="font-extrabold text-amber-300">🎖️ Danh hiệu VIP</div>
             <div class="text-sm font-extrabold text-white">${rank}</div>
-            <div class="text-slate-300">Chuỗi học: <strong>${streak} ngày</strong></div>
+            <div class="text-slate-300">Chuỗi: <strong>${streak} ngày</strong> • Bài thi: <strong>${trkCount}</strong></div>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-800/80 border border-sky-400/40 space-y-1.5">
             <div class="font-extrabold text-sky-300">🛡️ Vé bảo vệ Streak</div>
@@ -22812,18 +22804,32 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             <button type="button" onclick="EduSuiteRewards.useFreeze()" class="px-2.5 py-1 rounded-lg ${freezes>0?'bg-sky-600 hover:bg-sky-500 text-white':'bg-slate-700 text-slate-400 cursor-not-allowed'} font-bold">${freezes>0?'Dùng vé (+1 ngày)':'🔒 Chưa có vé'}</button>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-800/80 border border-violet-400/40 space-y-1.5">
-            <div class="font-extrabold text-violet-300">🎨 Giao diện bí mật</div>
+            <div class="font-extrabold text-violet-300">🎨 Kho Giao diện Quà tặng</div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="EduSuiteRewards.applyTheme('purple')" class="px-2.5 py-1 rounded-lg ${unlockPurple?'bg-violet-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockPurple?'Tím Ngân Hà':'🔒 Tím (3 ngày / 1 bài)'}</button>
-              <button type="button" onclick="EduSuiteRewards.applyTheme('gold')" class="px-2.5 py-1 rounded-lg ${unlockGold?'bg-amber-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockGold?'Vàng Hoàng Kim':'🔒 Vàng (7 ngày / 3 bài)'}</button>
+              <button type="button" onclick="EduSuiteRewards.applyTheme('purple')" class="px-2 py-1 rounded-lg ${unlockPurple?'bg-violet-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockPurple?'Tím Ngân Hà':'🔒 Tím (3d/1b)'}</button>
+              <button type="button" onclick="EduSuiteRewards.applyTheme('ocean')" class="px-2 py-1 rounded-lg ${unlockOcean?'bg-cyan-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockOcean?'Xanh Đại Dương':'🔒 Xanh (5d/2b)'}</button>
+              <button type="button" onclick="EduSuiteRewards.applyTheme('gold')" class="px-2 py-1 rounded-lg ${unlockGold?'bg-amber-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockGold?'Vàng Hoàng Kim':'🔒 Vàng (7d/3b)'}</button>
             </div>
+          </div>
+          <div class="sm:col-span-3 p-3.5 rounded-xl bg-slate-800/80 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-emerald-300">🪪 Chứng Nhận Học Sinh Xuất Sắc (Quà Đặc Biệt)</div>
+              <div class="text-slate-300">${unlockCert ? '🎉 Đã mở khóa! Bạn đủ điều kiện nhận chứng nhận xuất sắc EduSuite.' : '🔒 Đạt chuỗi 10 ngày hoặc lưu đủ 5 bài thi thử để mở khóa.'}</div>
+            </div>
+            <button type="button" onclick="EduSuiteRewards.showCert()" class="px-3 py-1.5 rounded-lg ${unlockCert?'bg-emerald-600 text-white':'bg-slate-700 text-slate-400'} font-bold">${unlockCert?'🏅 Xem Chứng Nhận':'🔒 Đang khóa'}</button>
           </div>`;
       }
       function applyTheme(t) {
-        const { unlockPurple, unlockGold } = getStats();
-        if (t === "purple" && !unlockPurple) { alert("🔒 Hoàn thành ít nhất 1 bài/ghi chú hoặc đạt chuỗi 3 ngày để mở khóa!"); return; }
-        if (t === "gold" && !unlockGold) { alert("🔒 Hoàn thành ít nhất 3 bài thi thử hoặc đạt chuỗi 7 ngày để mở khóa!"); return; }
-        document.body.style.background = t === "purple" ? "linear-gradient(135deg,#1e1b4b,#311042)" : "linear-gradient(135deg,#271c02,#451a03)";
+        const { unlockPurple, unlockOcean, unlockGold } = getStats();
+        if (t === "purple" && !unlockPurple) { alert("🔒 Hoàn thành ít nhất 1 bài/ghi chú hoặc đạt chuỗi 3 ngày!"); return; }
+        if (t === "ocean" && !unlockOcean) { alert("🔒 Hoàn thành ít nhất 2 bài thi thử hoặc đạt chuỗi 5 ngày!"); return; }
+        if (t === "gold" && !unlockGold) { alert("🔒 Hoàn thành ít nhất 3 bài thi thử hoặc đạt chuỗi 7 ngày!"); return; }
+        document.body.style.background = t === "purple" ? "linear-gradient(135deg,#1e1b4b,#311042)" : t === "ocean" ? "linear-gradient(135deg,#082f49,#0f766e)" : "linear-gradient(135deg,#271c02,#451a03)";
+      }
+      function showCert() {
+        const { streak, trkCount, unlockCert } = getStats();
+        if (!unlockCert) { alert("🔒 Cần chuỗi 10 ngày hoặc 5 bài thi thử để mở khóa Chứng Nhận!"); return; }
+        alert(`🏅 CHỨNG NHẬN XUẤT SẮC EDUSUITE\nChúc mừng bạn đã đạt chuỗi ${streak} ngày học & ${trkCount} bài thi thử!\nNgày cấp: ${new Date().toLocaleDateString("vi-VN")}`);
       }
       function earnFreeze() {
         const f = parseInt(localStorage.getItem("es_streak_freeze") || "0", 10);
@@ -22843,7 +22849,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         window.EduSuiteSmartTools?.initStreak?.();
       }
       setTimeout(refresh, 100);
-      return { refresh, useFreeze, earnFreeze, applyTheme };
+      return { refresh, useFreeze, earnFreeze, applyTheme, showCert };
     })();
 
     window.EduSuiteDrawer = {

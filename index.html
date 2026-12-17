@@ -23056,14 +23056,21 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         } else if (id === "stats") {
           p.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
-              <div class="font-extrabold text-sky-300">📊 Thống kê mẫu số liệu</div>
-              <input id="stIn" placeholder="VD: 7, 8, 8.5, 9, 10" oninput="const a=this.value.split(/[,\\s]+/).map(Number).filter(x=>!isNaN(x)).sort((x,y)=>x-y); if(!a.length){stOut.textContent='';return;} const n=a.length, mean=a.reduce((s,x)=>s+x,0)/n, med=n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2, v=a.reduce((s,x)=>s+(x-mean)**2,0)/n; stOut.innerHTML='n='+n+' | TB(x̄)=<strong>'+mean.toFixed(3)+'</strong> | Trung vị=<strong>'+med.toFixed(3)+'</strong><br>Phương sai(s²)='+v.toFixed(3)+' | Độ lệch chuẩn(s)=<strong>'+Math.sqrt(v).toFixed(3)+'</strong><br>Min='+a[0]+' | Max='+a[n-1]+' | Khoảng R='+(a[n-1]-a[0]).toFixed(2);" class="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-white">
-              <div id="stOut" class="text-amber-300 font-bold"></div>
+              <div class="font-extrabold text-amber-300">🎯 Xác suất Toàn phần &amp; Bayes (TN THPT 2026)</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <input id="byPB" type="number" step="0.01" placeholder="P(B)" class="px-2 py-1 rounded bg-slate-900 text-white">
+                <input id="byPAB" type="number" step="0.01" placeholder="P(A|B)" class="px-2 py-1 rounded bg-slate-900 text-white">
+                <input id="byPAnB" type="number" step="0.01" placeholder="P(A|B̄)" class="px-2 py-1 rounded bg-slate-900 text-white">
+              </div>
+              <button onclick="const pb=+byPB.value,pab=+byPAB.value,panb=+byPAnB.value; if(pb<0||pb>1||pab<0||pab>1||panb<0||panb>1){byOut.textContent='Nhập xác suất trong [0; 1]';return;} const pnb=1-pb, pa=pb*pab+pnb*panb, pba=pa>0?(pb*pab)/pa:0; byOut.innerHTML='• P(B̄) = '+pnb.toFixed(4)+'<br>• <strong>Toàn phần P(A) = '+pa.toFixed(4)+'</strong> ('+(pa*100).toFixed(2)+'%)<br>• <strong>Bayes P(B|A) = '+pba.toFixed(4)+'</strong> ('+(pba*100).toFixed(2)+'%)';" class="px-3 py-1 rounded bg-amber-500 text-slate-950 font-extrabold">Tính Toàn phần &amp; Bayes</button>
+              <div id="byOut" class="text-emerald-300 font-bold"></div>
             </div>
             <div class="space-y-1.5">
-              <div class="font-extrabold text-emerald-300">🎲 Xác suất nhị thức P(X=k)</div>
-              <div class="flex gap-1.5"><input id="bnN" type="number" placeholder="n" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="bnK" type="number" placeholder="k" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="bnP" type="number" step="0.01" placeholder="p (0..1)" class="w-20 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const n=+bnN.value,k=+bnK.value,pr=+bnP.value; if(k<0||k>n||pr<0||pr>1||n>20){bnOut.textContent='0≤k≤n≤20, 0≤p≤1';return;} const f=x=>{let r=1;for(let i=2;i<=x;i++)r*=i;return r;}; const c=f(n)/(f(k)*f(n-k)), ans=c*Math.pow(pr,k)*Math.pow(1-pr,n-k); bnOut.innerHTML='P(X='+k+') = <strong>'+(ans*100).toFixed(2)+'%</strong> ('+ans.toFixed(4)+') | E(X)='+(n*pr).toFixed(2);" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Tính</button></div>
-              <div id="bnOut" class="text-amber-300 font-bold"></div>
+              <div class="font-extrabold text-sky-300">📊 Thống kê &amp; Xác suất nhị thức</div>
+              <input id="stIn" placeholder="Dãy số: 7, 8, 8.5, 9, 10" oninput="const a=this.value.split(/[,\\s]+/).map(Number).filter(x=>!isNaN(x)).sort((x,y)=>x-y); if(!a.length){stOut.textContent='';return;} const n=a.length, mean=a.reduce((s,x)=>s+x,0)/n, med=n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2, v=a.reduce((s,x)=>s+(x-mean)**2,0)/n; stOut.innerHTML='n='+n+' | TB(x̄)=<strong>'+mean.toFixed(3)+'</strong> | Trung vị=<strong>'+med.toFixed(3)+'</strong> | s²='+v.toFixed(3)+' | s=<strong>'+Math.sqrt(v).toFixed(3)+'</strong>';" class="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-600 text-white">
+              <div id="stOut" class="text-amber-300 font-bold"></div>
+              <div class="flex gap-1.5 pt-1"><input id="bnN" type="number" placeholder="n" class="w-14 px-2 py-1 rounded bg-slate-900 text-white"><input id="bnK" type="number" placeholder="k" class="w-14 px-2 py-1 rounded bg-slate-900 text-white"><input id="bnP" type="number" step="0.01" placeholder="p" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const n=+bnN.value,k=+bnK.value,pr=+bnP.value; if(k<0||k>n||pr<0||pr>1||n>20){bnOut.textContent='0≤k≤n≤20';return;} const f=x=>{let r=1;for(let i=2;i<=x;i++)r*=i;return r;}; const c=f(n)/(f(k)*f(n-k)), ans=c*Math.pow(pr,k)*Math.pow(1-pr,n-k); bnOut.innerHTML='P(X='+k+')=<strong>'+(ans*100).toFixed(2)+'%</strong> | E(X)='+(n*pr).toFixed(2);" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Nhị thức</button></div>
+              <div id="bnOut" class="text-sky-300 font-bold"></div>
             </div>
           </div>`;
         }

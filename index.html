@@ -22992,7 +22992,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const wk = getWeekKey();
         if (localStorage.getItem("es_xp_week_key") !== wk) {
           localStorage.setItem("es_xp_week_key", wk);
-          localStorage.setItem("es_pro_xp", "0");
+          localStorage.removeItem("es_weekly_quests_done");
         }
       }
       checkWeeklyReset();
@@ -23225,7 +23225,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const wk = getWeekKey();
         let st = {};
         try { st = JSON.parse(localStorage.getItem("es_zodiac_pet_v1") || "{}"); } catch {}
-        if (st.wk !== wk) { st = { wk, dob: st.dob || "", lv: 1, exp: 0, food: 2, claimedXp: 0 }; save(st); }
+        if (st.wk !== wk) { st = { wk, dob: st.dob || "", lv: st.lv || 1, exp: st.exp || 0, food: 2, claimedXp: 0 }; save(st); }
         return st;
       }
       function save(st) { try { localStorage.setItem("es_zodiac_pet_v1", JSON.stringify(st)); } catch {} }
@@ -23333,7 +23333,11 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           }
         }, 50);
       }
-      function previewStage(lv) { previewLv = lv; draw3D(); }
+      function previewStage(lv) {
+        const st = load();
+        if (lv > 0 && st.lv < lv) { alert(`🔒 Bạn cần nâng cấp Linh Thú lên Lv.${lv} mới xem được mô hình cấp này!`); return; }
+        previewLv = lv; draw3D();
+      }
       function setDob(v) { const st = load(); st.dob = v; previewLv = 0; save(st); render(); draw3D(); }
       function claimFood() {
         const st = load();

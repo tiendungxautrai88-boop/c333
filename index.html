@@ -20691,6 +20691,21 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         <button type="button" onclick="EduSuiteZodiacPet.claimFood()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">🎁 Nhận thức ăn theo XP</button>
       </div>
       <div id="esPetView" class="p-4 rounded-xl bg-slate-800/85 border border-slate-700 text-xs space-y-2"></div>
+      <div class="flex flex-col sm:flex-row items-center gap-3 p-3 rounded-xl bg-slate-950/75 border border-amber-500/30">
+        <canvas id="esPet3DCanvas" width="280" height="190" class="rounded-xl touch-none cursor-grab active:cursor-grabbing bg-slate-950/90 border border-slate-800"></canvas>
+        <div class="flex-1 text-xs space-y-1.5 text-slate-300">
+          <div class="font-extrabold text-amber-300">✨ Mô Hình Linh Thú 3D (Kéo để xoay 360°)</div>
+          <div id="esPet3DInfo">Khi linh thú thăng cấp (Lv.15, Lv.40, Lv.70, Lv.100), hào quang 3D, cánh linh lực và màu sắc tiến hóa sẽ tự động thay đổi rực rỡ hơn!</div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" onclick="EduSuiteZodiacPet.previewStage(1)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-bold">🥚 Lv.1</button>
+            <button type="button" onclick="EduSuiteZodiacPet.previewStage(15)" class="px-2 py-1 rounded bg-emerald-800/70 hover:bg-emerald-700 text-[11px] font-bold">🌿 Lv.15</button>
+            <button type="button" onclick="EduSuiteZodiacPet.previewStage(40)" class="px-2 py-1 rounded bg-sky-800/70 hover:bg-sky-700 text-[11px] font-bold">⚡ Lv.40</button>
+            <button type="button" onclick="EduSuiteZodiacPet.previewStage(70)" class="px-2 py-1 rounded bg-rose-800/70 hover:bg-rose-700 text-[11px] font-bold">🔥 Lv.70</button>
+            <button type="button" onclick="EduSuiteZodiacPet.previewStage(100)" class="px-2 py-1 rounded bg-amber-600/80 hover:bg-amber-500 text-white text-[11px] font-bold">👑 Lv.100</button>
+            <button type="button" onclick="EduSuiteZodiacPet.previewStage(0)" class="px-2 py-1 rounded bg-violet-700 hover:bg-violet-600 text-white text-[11px] font-bold">🔄 Cấp hiện tại</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- KHO QUÀ TẶNG XP, CÂY HỌC TẬP & CÔNG CỤ CHẠY THẬT PRO -->
@@ -23232,14 +23247,91 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         </div>
         <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400" style="width:${pct}%"></div></div>`;
       }
-      function setDob(v) { const st = load(); st.dob = v; save(st); render(); }
+      let rotY = 0.4, rotX = 0.25, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0;
+      const COLORS = {
+        "Bạch Dương":["#fb7185","#f97316"],"Sư Tử":["#fbbf24","#ef4444"],"Nhân Mã":["#f59e0b","#ec4899"],
+        "Kim Ngưu":["#34d399","#10b981"],"Xử Nữ":["#a3e635","#2dd4bf"],"Ma Kết":["#fbbf24","#14b8a6"],
+        "Song Tử":["#38bdf8","#a855f7"],"Thiên Bình":["#60a5fa","#f472b6"],"Bảo Bình":["#22d3ee","#818cf8"],
+        "Cự Giải":["#38bdf8","#2dd4bf"],"Bọ Cạp":["#c084fc","#f43f5e"],"Song Ngư":["#818cf8","#34d399"]
+      };
+      function draw3D() {
+        const cv = document.getElementById("esPet3DCanvas");
+        const card = document.getElementById("esZodiacPetCard");
+        if (!cv || !card || card.classList.contains("hidden")) return;
+        const st = load(), z = getZodiac(st.dob);
+        const lv = previewLv || st.lv;
+        const [c1, c2] = COLORS[z?.sign || "Sư Tử"] || ["#38bdf8", "#a855f7"];
+        const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+        ctx.clearRect(0, 0, W, H);
+        const bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 110);
+        bg.addColorStop(0, burst > 0 ? "#fde04755" : c1 + "44");
+        bg.addColorStop(0.6, c2 + "22");
+        bg.addColorStop(1, "transparent");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        if (burst > 0) burst--;
+
+        // 3D Octahedron / Crystal Spirit Aura
+        const r = lv >= 100 ? 68 : lv >= 70 ? 60 : lv >= 40 ? 52 : lv >= 15 ? 44 : 36;
+        const pts = [[0,-r,0],[r,0,0],[0,0,r],[-r,0,0],[0,0,-r],[0,r,0]];
+        const cy1 = Math.cos(rotY), sy1 = Math.sin(rotY), cx1 = Math.cos(rotX), sx1 = Math.sin(rotX);
+        const proj = pts.map(([x,y,z0]) => {
+          const x1 = x * cy1 - z0 * sy1, z1 = x * sy1 + z0 * cy1;
+          const y2 = y * cx1 - z1 * sx1, z2 = y * sx1 + z1 * cx1;
+          const s = 220 / (220 + z2);
+          return [cx + x1 * s, cy + y2 * s];
+        });
+        const edges = [[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4],[1,2],[2,3],[3,4],[4,1]];
+        ctx.strokeStyle = c1; ctx.lineWidth = lv >= 40 ? 2.4 : 1.6;
+        ctx.beginPath();
+        edges.forEach(([a,b]) => { ctx.moveTo(proj[a][0], proj[a][1]); ctx.lineTo(proj[b][0], proj[b][1]); });
+        ctx.stroke();
+
+        // Orbiting 3D rings for evolved stages
+        const rings = lv >= 100 ? 3 : lv >= 40 ? 2 : lv >= 15 ? 1 : 0;
+        for (let k = 0; k < rings; k++) {
+          ctx.strokeStyle = k % 2 ? c2 : "#fde047";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, r + 14 + k * 9, (r + 14 + k * 9) * 0.34, rotY * (k % 2 ? -1 : 1) * 0.4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Center Spirit Icon
+        ctx.font = `${lv >= 70 ? 44 : 36}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        const icon = z ? z.pet.split(" ")[0] : "🥚";
+        ctx.fillText(icon, cx, cy);
+        ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#f8fafc";
+        ctx.fillText(`${z ? z.sign : "Chưa chọn cung"} • ${stage(lv)}`, cx, H - 14);
+      }
+      function init3D() {
+        const cv = document.getElementById("esPet3DCanvas");
+        if (cv && !cv.dataset.bound) {
+          cv.dataset.bound = "1";
+          cv.addEventListener("pointerdown", (e) => { drag = true; lx = e.clientX; ly = e.clientY; });
+          window.addEventListener("pointermove", (e) => {
+            if (!drag) return;
+            rotY += (e.clientX - lx) * 0.015; rotX += (e.clientY - ly) * 0.015;
+            lx = e.clientX; ly = e.clientY; draw3D();
+          });
+          window.addEventListener("pointerup", () => { drag = false; });
+        }
+        setInterval(() => {
+          const card = document.getElementById("esZodiacPetCard");
+          const study = document.getElementById("suite-study");
+          if (!drag && card && !card.classList.contains("hidden") && study && !study.classList.contains("hidden")) {
+            rotY += 0.03; draw3D();
+          }
+        }, 50);
+      }
+      function previewStage(lv) { previewLv = lv; draw3D(); }
+      function setDob(v) { const st = load(); st.dob = v; previewLv = 0; save(st); render(); draw3D(); }
       function claimFood() {
         const st = load();
         const xp = window.EduSuiteProHub?.getXp ? window.EduSuiteProHub.getXp() : parseInt(localStorage.getItem("es_pro_xp") || "0", 10);
         const diff = Math.floor((xp - (st.claimedXp || 0)) / 25);
         if (diff <= 0) { alert("Hãy làm thêm bài thi / dùng công cụ để tích thêm ít nhất 25 XP rồi nhận thức ăn nhé!"); return; }
         st.food += diff * 2; st.claimedXp = (st.claimedXp || 0) + diff * 25;
-        save(st); render();
+        save(st); render(); draw3D();
         alert(`🍖 Bạn vừa nhận +${diff * 2} Thức ăn cho Linh Thú!`);
       }
       function feed() {
@@ -23247,12 +23339,15 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (!st.dob) { alert("Hãy nhập ngày sinh trước để triệu hồi Linh Thú!"); return; }
         if (st.lv >= 100) { alert("👑 Linh Thú của bạn đã đạt MAX Cấp 100 tuần này!"); return; }
         if (st.food <= 0) { alert("Hết thức ăn 🍖! Hãy bấm 'Nhận thức ăn theo XP' sau khi làm bài."); return; }
+        const oldLv = st.lv;
         st.food -= 1; st.exp += 50;
         if (st.exp >= 100) { st.exp -= 100; st.lv = Math.min(100, st.lv + 1); }
-        save(st); render();
+        if (st.lv > oldLv) burst = 16;
+        previewLv = 0;
+        save(st); render(); draw3D();
       }
-      setTimeout(render, 140);
-      return { setDob, feed, claimFood, render };
+      setTimeout(() => { render(); init3D(); draw3D(); }, 160);
+      return { setDob, feed, claimFood, render, previewStage, draw3D };
     })();
 
     window.EduSuiteStudyTabs = (function () {

@@ -22885,18 +22885,37 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             b.classList.toggle("hidden", s && !b.textContent.toLowerCase().includes(s));
           });
         },
-        speakIpa(word) {
+        async speakIpa(word) {
+          const status = document.getElementById("es51Status");
+          if (status) status.textContent = "🔊 Đang phát âm từ: " + word + "...";
+          // 1. Try real MP3 from Dictionary API (works reliably on Android WebView/APK)
+          try {
+            const res = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word));
+            if (res.ok) {
+              const data = await res.json();
+              const phon = data?.[0]?.phonetics?.find(p => p.audio);
+              if (phon && phon.audio) {
+                const url = phon.audio.startsWith("//") ? "https:" + phon.audio : phon.audio;
+                const au = new Audio(url);
+                await au.play();
+                if (status) status.textContent = "✅ Đang phát chuẩn giọng bản xứ: " + word;
+                return;
+              }
+            }
+          } catch {}
+          // 2. Fallback to browser speechSynthesis
           try {
             if ("speechSynthesis" in window) {
               window.speechSynthesis.cancel();
               const u = new SpeechSynthesisUtterance(word);
               u.lang = "en-US";
-              u.rate = 0.9;
+              u.rate = 0.85;
               window.speechSynthesis.speak(u);
+              if (status) status.textContent = "🔊 Đang đọc: " + word;
               return;
             }
           } catch {}
-          alert("Phát âm mẫu: " + word);
+          if (status) status.textContent = "⚠️ Thiết bị không hỗ trợ phát âm trực tiếp cho: " + word;
         },
         open(id) {
           const p = document.getElementById("es55Panel");
@@ -22915,7 +22934,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
               ["/uː/","blue"],["/ɜː/","bird"],["/θ/","think"],["/ð/","this"],
               ["/ʃ/","she"],["/tʃ/","chair"],["/dʒ/","job"],["/ŋ/","sing"]
             ];
-            p.innerHTML = h + `<div class="text-slate-300 mb-2">Bấm vào từng âm IPA để nghe phát âm chuẩn (hỗ trợ cả Web &amp; App Android):</div><div class="flex flex-wrap gap-2">${ph.map(([s,w])=>`<button type="button" onclick="EduSuite55More.speakIpa('${w}')" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-sky-600 font-bold text-white">${s} · ${w} 🔊</button>`).join("")}</div>`;
+            p.innerHTML = h + `<div class="text-slate-300 mb-2">Bấm vào từng âm IPA để nghe phát âm chuẩn (MP3 bản xứ + Web Speech):</div><div class="flex flex-wrap gap-2">${ph.map(([s,w])=>`<button type="button" onclick="EduSuite55More.speakIpa('${w}')" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-sky-600 font-bold text-white">${s} · ${w} 🔊</button>`).join("")}</div><div id="es51Status" class="text-amber-300 font-bold mt-2">Chọn 1 âm bên trên để nghe...</div>`;
           } else if (id === 52 || id === 83) {
             p.innerHTML = h + `<textarea rows="3" placeholder="Dán đoạn văn / bài luận vào đây..." oninput="const w=this.value.trim()?this.value.trim().split(/\\s+/).length:0; o52.textContent='Số từ: '+w+' | Số ký tự: '+this.value.length+(w>=250?' (Đạt Task 2 ✅)':w>=150?' (Đạt Task 1 ✅)':'');" class="w-full p-2 rounded bg-slate-900 border border-slate-600 text-white"></textarea><div id="o52" class="font-bold text-amber-300 mt-1">Số từ: 0</div>`;
           } else if (id === 59) {

@@ -2497,8 +2497,16 @@
       syncTopNavPill(true);
       if (appName === "learning") LearningWorkspace.render();
       if (appName === "edumeet") EduMeetApp.initView();
-      if (appName === "ielts") loadEmbeddedSuite("iframe-ielts", "embed-ielts-html");
-      if (appName === "polyguard") loadEmbeddedSuite("iframe-polyguard", "embed-polyguard-html");
+      if (appName === "ielts") {
+        const fr = document.getElementById("iframe-ielts");
+        if (fr && !fr.getAttribute("srcdoc")) fr.dataset.loaded = "0";
+        loadEmbeddedSuite("iframe-ielts", "embed-ielts-html");
+      }
+      if (appName === "polyguard") {
+        const fr = document.getElementById("iframe-polyguard");
+        if (fr && !fr.getAttribute("srcdoc")) fr.dataset.loaded = "0";
+        loadEmbeddedSuite("iframe-polyguard", "embed-polyguard-html");
+      }
       if (appName === "aiprof" && window.AIProfessor) window.AIProfessor.init();
       if (appName === "study" && window.EduSuiteStudyTools) window.EduSuiteStudyTools.initPage();
       if (appName === "kage") {
@@ -8225,8 +8233,8 @@
   <!-- ===================================================================== -->
   <!-- SUITE 5: IELTS 12 TENSES MASTER & LISTENING STUDIO                    -->
   <!-- ===================================================================== -->
-  <div id="suite-ielts" class="hidden flex-1 flex flex-col">
-    <iframe id="iframe-ielts" title="IELTS 12 Tenses Master &amp; Listening Studio" class="w-full flex-1 border-0 min-h-[calc(100vh-57px)]" allow="microphone; autoplay"></iframe>
+  <div id="suite-ielts" class="hidden flex-1 flex flex-col" style="min-height:100vh;">
+    <iframe id="iframe-ielts" title="IELTS 12 Tenses Master &amp; Listening Studio" class="w-full flex-1 border-0" style="width:100%; min-height:100vh; height:100vh; display:block;" allow="microphone; autoplay"></iframe>
   </div>
 
   <!-- ===================================================================== -->
@@ -22877,19 +22885,39 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             b.classList.toggle("hidden", s && !b.textContent.toLowerCase().includes(s));
           });
         },
+        speakIpa(word) {
+          try {
+            if ("speechSynthesis" in window && window.speechSynthesis.getVoices().length > 0) {
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(word);
+              u.lang = "en-US";
+              window.speechSynthesis.speak(u);
+              return;
+            }
+          } catch {}
+          try {
+            const au = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&q=" + encodeURIComponent(word) + "&tl=en&client=tw-ob");
+            au.play().catch(() => {});
+          } catch {}
+        },
         open(id) {
           const p = document.getElementById("es55Panel");
           const item = items.find(x => x[0] === id);
           if (!p || !item) return;
           p.classList.remove("hidden");
+          setTimeout(() => p.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
           const h = `<div class="font-extrabold text-cyan-300 mb-2">${item[0]}. ${item[1]}</div>`;
           if (id === 46) {
             p.innerHTML = h + `<div class="flex gap-2"><input id="i46a" type="number" placeholder="a" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><input id="i46b" type="number" placeholder="b" class="w-16 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const a=+i46a.value,b=+i46b.value; o46.textContent=a===0?(b>0?'Luôn đúng':'Vô nghiệm'):(a>0?'x > '+(-b/a).toFixed(2):'x < '+(-b/a).toFixed(2));" class="px-3 py-1 rounded bg-cyan-600 text-white font-bold">Giải ax+b&gt;0</button></div><div id="o46" class="font-bold text-amber-300 mt-1"></div>`;
           } else if (id === 47) {
             p.innerHTML = h + `<div class="flex flex-wrap gap-2"><input id="i47h" type="number" step="any" placeholder="[H+] (vd: 0.001)" class="w-32 px-2 py-1 rounded bg-slate-900 text-white"><button onclick="const v=+i47h.value; o47.textContent=v>0?'pH = '+(-Math.log10(v)).toFixed(2):'Nhập [H+] > 0';" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold">Tính pH</button></div><div id="o47" class="font-bold text-amber-300 mt-1"></div>`;
           } else if (id === 51) {
-            const ph = [["/iː/","see"],["/æ/","cat"],["/θ/","think"],["/ʃ/","she"],["/tʃ/","chair"]];
-            p.innerHTML = h + `<div class="flex flex-wrap gap-2">${ph.map(([s,w])=>`<button onclick="const u=new SpeechSynthesisUtterance('${w}');u.lang='en-US';speechSynthesis.speak(u);" class="px-3 py-1.5 rounded bg-slate-700 hover:bg-sky-600 font-bold text-white">${s} (${w}) 🔊</button>`).join("")}</div>`;
+            const ph = [
+              ["/iː/","see"],["/ɪ/","sit"],["/æ/","cat"],["/ɑː/","car"],
+              ["/uː/","blue"],["/ɜː/","bird"],["/θ/","think"],["/ð/","this"],
+              ["/ʃ/","she"],["/tʃ/","chair"],["/dʒ/","job"],["/ŋ/","sing"]
+            ];
+            p.innerHTML = h + `<div class="text-slate-300 mb-2">Bấm vào từng âm IPA để nghe phát âm chuẩn (hỗ trợ cả Web &amp; App Android):</div><div class="flex flex-wrap gap-2">${ph.map(([s,w])=>`<button type="button" onclick="EduSuite55More.speakIpa('${w}')" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-sky-600 font-bold text-white">${s} · ${w} 🔊</button>`).join("")}</div>`;
           } else if (id === 52 || id === 83) {
             p.innerHTML = h + `<textarea rows="3" placeholder="Dán đoạn văn / bài luận vào đây..." oninput="const w=this.value.trim()?this.value.trim().split(/\\s+/).length:0; o52.textContent='Số từ: '+w+' | Số ký tự: '+this.value.length+(w>=250?' (Đạt Task 2 ✅)':w>=150?' (Đạt Task 1 ✅)':'');" class="w-full p-2 rounded bg-slate-900 border border-slate-600 text-white"></textarea><div id="o52" class="font-bold text-amber-300 mt-1">Số từ: 0</div>`;
           } else if (id === 59) {

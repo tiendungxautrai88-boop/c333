@@ -19973,15 +19973,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + audioEngineBootstrap) : (audioEngineBootstrap + html);
       html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, glass3DStyle + "</head>") : (glass3DStyle + html);
       html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, glass3DScript + "</body>") : (html + "\n</scr" + "ipt>\n" + glass3DScript);
-      try {
-        if (fr._blobUrl) URL.revokeObjectURL(fr._blobUrl);
-        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-        fr._blobUrl = URL.createObjectURL(blob);
-        fr.removeAttribute("srcdoc");
-        fr.src = fr._blobUrl;
-      } catch (_) {
-        fr.srcdoc = html;
-      }
+      fr.removeAttribute("src");
+      fr.srcdoc = html;
       fr.dataset.loaded = "1";
     }
   </script>

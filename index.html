@@ -779,7 +779,7 @@
     #esDeCuongCard details[open] > div {
       animation: esPageFadeIn 0.14s ease-out;
     }
-    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard, #esRewardsCard, #esProHubCard, #esMusicCard {
+    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard, #esRewardsCard, #esProHubCard, #esMusicCard, #esZodiacPetCard {
       content-visibility: auto;
       contain-intrinsic-size: 1px 360px;
     }
@@ -811,10 +811,10 @@
         animation: none !important;
       }
       .shadow-xl, .shadow-lg, .shadow-md {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+        box-shadow: none !important;
       }
       * {
-        transition-duration: 0.08s !important;
+        transition: none !important;
       }
     }
   </style>
@@ -20675,6 +20675,24 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <div id="esRewardsBody" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
     </div>
 
+    <!-- LINH THÚ 12 CUNG HOÀNG ĐẠO (CẤP 1 - 100, RESET MỖI TUẦN) -->
+    <div id="esZodiacPetCard" class="rounded-2xl bg-slate-900/85 border border-amber-500/40 p-4 sm:p-5 text-slate-100 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">🐉 Linh Thú 12 Cung Hoàng Đạo (Lv.1 – 100)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Nhập ngày sinh để triệu hồi Linh Thú theo cung hoàng đạo • Lên cấp nhận Thức ăn &amp; XP nâng cấp (Reset Thứ 2 hàng tuần).</p>
+        </div>
+        <span id="esPetBadge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold">Lv.1 / 100</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label class="text-slate-300 font-bold">Ngày sinh:</label>
+        <input id="esPetDob" type="date" onchange="EduSuiteZodiacPet.setDob(this.value)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white">
+        <button type="button" onclick="EduSuiteZodiacPet.feed()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">🍖 Cho ăn &amp; Nâng cấp</button>
+        <button type="button" onclick="EduSuiteZodiacPet.claimFood()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">🎁 Nhận thức ăn theo XP</button>
+      </div>
+      <div id="esPetView" class="p-4 rounded-xl bg-slate-800/85 border border-slate-700 text-xs space-y-2"></div>
+    </div>
+
     <!-- KHO QUÀ TẶNG XP, CÂY HỌC TẬP & CÔNG CỤ CHẠY THẬT PRO -->
     <div id="esProHubCard" class="rounded-2xl bg-slate-900/85 border border-emerald-500/40 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
@@ -23174,12 +23192,75 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       return { render, playPreset, stop, addCustomUrl, addFile, playCustom, delCustom };
     })();
 
+    window.EduSuiteZodiacPet = (function () {
+      const ZODIAC = [
+        ["Ma Kết","🐐 Thần Dương Núi Đá",1,19],["Bảo Bình","🐬 Thủy Long Ánh Sáng",2,18],["Song Ngư","🐉 Giao Long Biển Sâu",3,20],
+        ["Bạch Dương","🐏 Hỏa Dương Chiến Thần",4,19],["Kim Ngưu","🐂 Thần Ngưu Hoàng Kim",5,20],["Song Tử","🦋 Linh Điệp Phong Vân",6,20],
+        ["Cự Giải","🦀 Huyền Giáp Nguyệt Thần",7,22],["Sư Tử","🦁 Kim Sư Thái Dương",8,22],["Xử Nữ","🦄 Kỳ Lân Tinh Khiết",9,22],
+        ["Thiên Bình","🦢 Thiên Nga Cân Bằng",10,22],["Bọ Cạp","🦂 Hắc Hạt Minh Giới",11,21],["Nhân Mã","🐎 Thiên Mã Xạ Thủ",12,21],
+        ["Ma Kết","🐐 Thần Dương Núi Đá",12,31]
+      ];
+      function getWeekKey() {
+        const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+        return d.toISOString().slice(0, 10);
+      }
+      function load() {
+        const wk = getWeekKey();
+        let st = {};
+        try { st = JSON.parse(localStorage.getItem("es_zodiac_pet_v1") || "{}"); } catch {}
+        if (st.wk !== wk) { st = { wk, dob: st.dob || "", lv: 1, exp: 0, food: 2, claimedXp: 0 }; save(st); }
+        return st;
+      }
+      function save(st) { try { localStorage.setItem("es_zodiac_pet_v1", JSON.stringify(st)); } catch {} }
+      function getZodiac(dob) {
+        if (!dob) return null;
+        const p = dob.split("-"), m = +p[1], d = +p[2];
+        for (const z of ZODIAC) { if (m < z[2] || (m === z[2] && d <= z[3])) return { sign: z[0], pet: z[1] }; }
+        return { sign: "Ma Kết", pet: "🐐 Thần Dương Núi Đá" };
+      }
+      function stage(lv) { return lv >= 100 ? "👑 Chí Tôn (MAX 100)" : lv >= 70 ? "🔥 Thần Thú" : lv >= 40 ? "⚡ Trưởng Thành" : lv >= 15 ? "🌿 Thiếu Niên" : "🥚 Sơ Sinh"; }
+      function render() {
+        const st = load(), z = getZodiac(st.dob);
+        const inp = document.getElementById("esPetDob"); if (inp && st.dob) inp.value = st.dob;
+        const b = document.getElementById("esPetBadge"); if (b) b.textContent = `Lv.${st.lv} / 100 • 🍖 ${st.food}`;
+        const v = document.getElementById("esPetView"); if (!v) return;
+        if (!z) { v.innerHTML = `<div class="text-slate-300">Hãy chọn <strong>Ngày/Tháng/Năm sinh</strong> ở trên để triệu hồi Linh Thú 12 Cung Hoàng Đạo của riêng bạn!</div>`; return; }
+        const pct = Math.min(100, st.exp);
+        v.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+          <div><div class="text-base font-extrabold text-amber-300">${z.pet}</div><div class="text-slate-300">Cung: <strong>${z.sign}</strong> • Giai đoạn: <strong class="text-emerald-300">${stage(st.lv)}</strong></div></div>
+          <div class="text-right"><div class="font-extrabold text-sky-300">Cấp ${st.lv} / 100</div><div class="text-slate-400">Thức ăn: 🍖 ${st.food} • Reset Thứ 2</div></div>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400" style="width:${pct}%"></div></div>`;
+      }
+      function setDob(v) { const st = load(); st.dob = v; save(st); render(); }
+      function claimFood() {
+        const st = load();
+        const xp = window.EduSuiteProHub?.getXp ? window.EduSuiteProHub.getXp() : parseInt(localStorage.getItem("es_pro_xp") || "0", 10);
+        const diff = Math.floor((xp - (st.claimedXp || 0)) / 25);
+        if (diff <= 0) { alert("Hãy làm thêm bài thi / dùng công cụ để tích thêm ít nhất 25 XP rồi nhận thức ăn nhé!"); return; }
+        st.food += diff * 2; st.claimedXp = (st.claimedXp || 0) + diff * 25;
+        save(st); render();
+        alert(`🍖 Bạn vừa nhận +${diff * 2} Thức ăn cho Linh Thú!`);
+      }
+      function feed() {
+        const st = load();
+        if (!st.dob) { alert("Hãy nhập ngày sinh trước để triệu hồi Linh Thú!"); return; }
+        if (st.lv >= 100) { alert("👑 Linh Thú của bạn đã đạt MAX Cấp 100 tuần này!"); return; }
+        if (st.food <= 0) { alert("Hết thức ăn 🍖! Hãy bấm 'Nhận thức ăn theo XP' sau khi làm bài."); return; }
+        st.food -= 1; st.exp += 50;
+        if (st.exp >= 100) { st.exp -= 100; st.lv = Math.min(100, st.lv + 1); }
+        save(st); render();
+      }
+      setTimeout(render, 140);
+      return { setDob, feed, claimFood, render };
+    })();
+
     window.EduSuiteStudyTabs = (function () {
       const groups = {
         review: ["esDeCuongCard", "esSmartToolsCard"],
         extra: ["esProHubCard", "es25ToolsCard", "es20ExtraCard", "es55MoreCard"],
         music: ["esMusicCard"],
-        rewards: ["esRewardsCard"]
+        rewards: ["esRewardsCard", "esZodiacPetCard"]
       };
       const allExtraIds = [...groups.review, ...groups.extra, ...groups.music, ...groups.rewards];
       function select(cat) {

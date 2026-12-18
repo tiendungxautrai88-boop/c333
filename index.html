@@ -22887,18 +22887,16 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         },
         speakIpa(word) {
           try {
-            if ("speechSynthesis" in window && window.speechSynthesis.getVoices().length > 0) {
+            if ("speechSynthesis" in window) {
               window.speechSynthesis.cancel();
               const u = new SpeechSynthesisUtterance(word);
               u.lang = "en-US";
+              u.rate = 0.9;
               window.speechSynthesis.speak(u);
               return;
             }
           } catch {}
-          try {
-            const au = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&q=" + encodeURIComponent(word) + "&tl=en&client=tw-ob");
-            au.play().catch(() => {});
-          } catch {}
+          alert("Phát âm mẫu: " + word);
         },
         open(id) {
           const p = document.getElementById("es55Panel");

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edusuite-fast-v1';
+const CACHE_NAME = 'edusuite-fast-v2';
 const PRECACHE = ['./', './index.html', './landing-pages/kage.html'];
 
 self.addEventListener('install', (e) => {

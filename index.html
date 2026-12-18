@@ -21461,18 +21461,20 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
       // ---- ENGINE CASIO FX-580VN X ----
       function updateCasioScreen(res) {
-        document.getElementById("casioExpr").textContent = casioExpr || "0";
-        if (res !== undefined) document.getElementById("casioResult").textContent = String(res);
+        document.querySelectorAll("#casioExpr").forEach(el => { el.textContent = casioExpr || "0"; });
+        if (res !== undefined) {
+          document.querySelectorAll("#casioResult").forEach(el => { el.textContent = String(res); });
+        }
       }
       function casioPress(tok) { casioExpr += tok; updateCasioScreen(); }
       function casioDel() { casioExpr = casioExpr.slice(0, -1); updateCasioScreen(); }
       function casioClear() { casioExpr = ""; updateCasioScreen("0"); }
       function casioToggleAngle() {
         casioDeg = !casioDeg;
-        document.getElementById("casioAngleBtn").textContent = casioDeg ? "DEG" : "RAD";
+        document.querySelectorAll("#casioAngleBtn").forEach(el => { el.textContent = casioDeg ? "DEG" : "RAD"; });
       }
       function casioToggleMode() {
-        document.getElementById("casioModePanel").classList.toggle("hidden");
+        document.querySelectorAll("#casioModePanel").forEach(el => { el.classList.toggle("hidden"); });
       }
       function fact(n) { n = Math.floor(n); if (n < 0) return NaN; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
       function casioEval() {

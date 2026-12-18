@@ -23773,11 +23773,11 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
     window.EduSuiteZodiacPet = (function () {
       const ZODIAC = [
-        ["Ma Kết","🐐 Thần Dương Núi Đá",1,19],["Bảo Bình","🐬 Thủy Long Ánh Sáng",2,18],["Song Ngư","🐉 Giao Long Biển Sâu",3,20],
-        ["Bạch Dương","🐏 Hỏa Dương Chiến Thần",4,19],["Kim Ngưu","🐂 Thần Ngưu Hoàng Kim",5,20],["Song Tử","🦋 Linh Điệp Phong Vân",6,20],
-        ["Cự Giải","🦀 Huyền Giáp Nguyệt Thần",7,22],["Sư Tử","🦁 Kim Sư Thái Dương",8,22],["Xử Nữ","🦄 Kỳ Lân Tinh Khiết",9,22],
-        ["Thiên Bình","🦢 Thiên Nga Cân Bằng",10,22],["Bọ Cạp","🦂 Hắc Hạt Minh Giới",11,21],["Nhân Mã","🐎 Thiên Mã Xạ Thủ",12,21],
-        ["Ma Kết","🐐 Thần Dương Núi Đá",12,31]
+        ["Ma Kết","🐐 Dê Biển Thần (Ma Kết)",1,19],["Bảo Bình","🏺 Thần Nước Bảo Bình",2,18],["Song Ngư","🐟🐟 Song Ngư (2 Cá Bơi Ngược)",3,20],
+        ["Bạch Dương","🐏 Cừu Vàng Bạch Dương",4,19],["Kim Ngưu","🐂 Bò Thần Kim Ngưu",5,20],["Song Tử","👯 Song Tử Tinh Linh",6,20],
+        ["Cự Giải","🦀 Cua Giáp Cự Giải",7,22],["Sư Tử","🦁 Sư Tử Thái Dương",8,22],["Xử Nữ","🧚‍♀️ Trinh Nữ Xử Nữ",9,22],
+        ["Thiên Bình","⚖️ Thiên Bình Cân Bằng",10,22],["Bọ Cạp","🦂 Bọ Cạp Hắc Ám",11,21],["Nhân Mã","🏹 Nhân Mã Xạ Thủ",12,21],
+        ["Ma Kết","🐐 Dê Biển Thần (Ma Kết)",12,31]
       ];
       function getWeekKey() {
         const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -23867,11 +23867,20 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           ctx.ellipse(cx, cy, r + 14 + k * 9, (r + 14 + k * 9) * 0.34, rotY * (k % 2 ? -1 : 1) * 0.4, 0, Math.PI * 2);
           ctx.stroke();
         }
-        // Center Spirit Icon
-        ctx.font = `${lv >= 70 ? 44 : 36}px sans-serif`;
+        // Center Spirit Icon (Song Ngư = 2 con cá bơi ngược nhau)
+        ctx.font = `${lv >= 70 ? 40 : 34}px sans-serif`;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        const icon = z ? z.pet.split(" ")[0] : "🥚";
-        ctx.fillText(icon, cx, cy);
+        if (z && z.sign === "Song Ngư") {
+          ctx.fillText("🐟", cx - 14, cy - 12);
+          ctx.save();
+          ctx.translate(cx + 14, cy + 12);
+          ctx.scale(-1, 1);
+          ctx.fillText("🐠", 0, 0);
+          ctx.restore();
+        } else {
+          const icon = z ? z.pet.split(" ")[0] : "🥚";
+          ctx.fillText(icon, cx, cy);
+        }
         ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#f8fafc";
         ctx.fillText(`${z ? z.sign : "Chưa chọn cung"} • ${stage(lv)}`, cx, H - 14);
       }

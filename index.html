@@ -20706,6 +20706,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           </div>
         </div>
       </div>
+      <div id="esPetStages" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px]"></div>
     </div>
 
     <!-- KHO QUÀ TẶNG XP, CÂY HỌC TẬP & CÔNG CỤ CHẠY THẬT PRO -->
@@ -23001,7 +23002,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const s = parseFloat(score10) || 0;
         const gain = s >= 9.5 ? 300 : s >= 8.5 ? 180 : s >= 7.0 ? 100 : s >= 5.0 ? 50 : 20;
         addXp(gain);
-        if (typeof showToast === "function") showToast(`🎉 Hoàn thành bài thi (${s}đ) → +${gain} XP!`, "success");
+        window.EduSuiteZodiacPet?.awardFromExam?.(s);
+        if (typeof showToast === "function") showToast(`🎉 Hoàn thành bài thi (${s}đ) → +${gain} XP & Linh thú tăng cấp!`, "success");
         return gain;
       }
       function addXp(n) {
@@ -23246,6 +23248,14 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <div class="text-right"><div class="font-extrabold text-sky-300">Cấp ${st.lv} / 100</div><div class="text-slate-400">Thức ăn: 🍖 ${st.food} • Reset Thứ 2</div></div>
         </div>
         <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400" style="width:${pct}%"></div></div>`;
+        const sg = document.getElementById("esPetStages");
+        if (sg) {
+          const list = [[1,"🥚 Sơ Sinh","Lv.1–14"],[15,"🌿 Thiếu Niên","Lv.15–39"],[40,"⚡ Trưởng Thành","Lv.40–69"],[70,"🔥 Thần Thú","Lv.70–99"],[100,"👑 Chí Tôn","Lv.100"]];
+          sg.innerHTML = list.map(([minLv, title, rng]) => {
+            const ok = st.lv >= minLv;
+            return `<button type="button" onclick="EduSuiteZodiacPet.previewStage(${minLv})" class="p-2 rounded-lg border text-left ${ok?'bg-emerald-900/40 border-emerald-400/50 text-white':'bg-slate-900/70 border-slate-700 text-slate-400'}"><div class="font-extrabold">${ok?'✅':'🔒'} ${title}</div><div class="text-[10px]">${rng}</div></button>`;
+          }).join("");
+        }
       }
       let rotY = 0.4, rotX = 0.25, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0;
       const COLORS = {
@@ -23346,8 +23356,20 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         previewLv = 0;
         save(st); render(); draw3D();
       }
+      function awardFromExam(score10) {
+        const st = load();
+        const gainExp = score10 >= 9 ? 250 : score10 >= 7.5 ? 160 : score10 >= 5 ? 90 : 40;
+        const gainFood = score10 >= 8 ? 3 : 1;
+        const oldLv = st.lv;
+        st.food += gainFood;
+        st.exp += gainExp;
+        while (st.exp >= 100 && st.lv < 100) { st.exp -= 100; st.lv++; }
+        if (st.lv >= 100) st.exp = 0;
+        if (st.lv > oldLv) burst = 16;
+        save(st); render(); draw3D();
+      }
       setTimeout(() => { render(); init3D(); draw3D(); }, 160);
-      return { setDob, feed, claimFood, render, previewStage, draw3D };
+      return { setDob, feed, claimFood, render, previewStage, draw3D, awardFromExam };
     })();
 
     window.EduSuiteStudyTabs = (function () {

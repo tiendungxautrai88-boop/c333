@@ -21706,23 +21706,20 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       });
 
       function setCalcModel(model) {
-        const body = document.getElementById("esCalcBody");
-        const brand = document.getElementById("casioBrandLabel");
-        const extra = document.getElementById("fx799ExtraBar");
-        const bCasio = document.getElementById("btnModelCasio");
-        const bFx = document.getElementById("btnModelFx799");
         const isFx = model === "fx799";
-        if (body) body.classList.toggle("fx799-theme", isFx);
-        if (extra) extra.classList.toggle("hidden", !isFx);
-        if (brand) {
-          brand.innerHTML = isFx
+        document.querySelectorAll("#esCalcBody").forEach(el => el.classList.toggle("fx799-theme", isFx));
+        document.querySelectorAll("#fx799ExtraBar").forEach(el => el.classList.toggle("hidden", !isFx));
+        document.querySelectorAll("#casioBrandLabel").forEach(el => {
+          el.innerHTML = isFx
             ? 'THIÊN LONG <span class="text-orange-400">Flexio Fx799VN</span>'
             : 'CASIO <span class="text-sky-400">fx-580VN X</span>';
-        }
-        if (bCasio && bFx) {
-          bCasio.className = isFx ? "flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-extrabold" : "flex-1 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold";
-          bFx.className = isFx ? "flex-1 py-1.5 rounded-lg bg-orange-600 text-white text-[11px] font-extrabold" : "flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-extrabold";
-        }
+        });
+        document.querySelectorAll("#btnModelCasio").forEach(el => {
+          el.className = isFx ? "flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-extrabold" : "flex-1 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold";
+        });
+        document.querySelectorAll("#btnModelFx799").forEach(el => {
+          el.className = isFx ? "flex-1 py-1.5 rounded-lg bg-orange-600 text-white text-[11px] font-extrabold" : "flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-extrabold";
+        });
       }
 
       function fx799Tool(kind) {

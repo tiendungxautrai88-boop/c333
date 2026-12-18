@@ -2263,9 +2263,9 @@ const vpH = () => document.documentElement.clientHeight || innerHeight;
 let renderer, scene, camera, maxAniso = 1;
 const HI = qs('q', COARSE ? 'low' : 'high');
 const LOW = HI === 'low';
-const WANT_POST    = qs('post', '1') !== '0';
+const WANT_POST    = qs('post', COARSE ? '0' : '1') !== '0';
 const WANT_SHADOW  = qs('shadow', LOW ? '0' : '1') !== '0';
-const DPR_CAP      = qn('dpr', LOW ? 1.4 : 1.8);
+const DPR_CAP      = qn('dpr', LOW ? 1.0 : 1.8);
 /* the renderer trades resolution for frame rate on its own — the scene is
    fill-bound (five big alpha-blended veils plus a bloom chain), so pixels
    are the only knob worth turning on unknown hardware */
@@ -4783,7 +4783,13 @@ function start() {
   addEventListener('orientationchange', () => setTimeout(resize, 250));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { running = false; }
-    else if (!running) { running = true; tPrev = performance.now(); queue(); }
+    else if (!running && !window.__edusuitePaused) { running = true; tPrev = performance.now(); queue(); }
+  });
+  addEventListener('message', function (ev) {
+    if (!ev || !ev.data || ev.data.type !== 'edusuite-kage-power') return;
+    window.__edusuitePaused = !ev.data.active;
+    if (!ev.data.active) { running = false; }
+    else if (!running && !document.hidden) { running = true; tPrev = performance.now(); queue(); }
   });
   resize();
 

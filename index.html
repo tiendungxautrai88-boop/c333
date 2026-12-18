@@ -2483,7 +2483,11 @@
       } else if (alreadyActive && appName === "aiprof" && window.AIProfessor && typeof window.AIProfessor.switchTab === "function") {
         window.AIProfessor.switchTab("grade");
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: window.innerWidth <= 768 ? "auto" : "smooth" });
+      try {
+        document.getElementById("homeKageFrame")?.contentWindow?.postMessage({ type: "edusuite-kage-power", active: appName === "home" }, "*");
+        document.getElementById("iframe-kage")?.contentWindow?.postMessage({ type: "edusuite-kage-power", active: appName === "kage" }, "*");
+      } catch {}
       document.querySelectorAll("[data-suite-app]").forEach(btn => {
         btn.classList.toggle("active", btn.getAttribute("data-suite-app") === appName);
       });
@@ -16547,7 +16551,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
     (function initGlobal3DBackground() {
       const canvas = document.getElementById("edusuite3DBgCanvas");
       if (!canvas) return;
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (window.innerWidth <= 768 || (window.matchMedia && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches))) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
@@ -18276,7 +18280,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
     (function initGlobal3DBackground() {
       const canvas = document.getElementById("edusuite3DBgCanvas");
       if (!canvas) return;
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (window.innerWidth <= 768 || (window.matchMedia && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches))) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
@@ -19480,7 +19484,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
   <script>
           (function(){
             const c = document.getElementById("edusuite3DBgCanvas");
-            if (!c || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+            if (!c || window.innerWidth <= 768 || (window.matchMedia && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches))) return;
             const ctx = c.getContext("2d"); if (!ctx) return;
             let w=0, h=0, mx=0, my=0, tx=0, ty=0;
             function resize(){ const d=Math.min(window.devicePixelRatio||1,1.5); w=window.innerWidth; h=window.innerHeight; c.width=w*d; c.height=h*d; ctx.setTransform(d,0,0,d,0,0); }
@@ -19527,7 +19531,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
     (function initGlobal3DBackground() {
       const canvas = document.getElementById("edusuite3DBgCanvas");
       if (!canvas) return;
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (window.innerWidth <= 768 || (window.matchMedia && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches))) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
@@ -22239,13 +22243,22 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           });
           window.addEventListener("pointerup", () => { dragging = false; });
         }
-        setInterval(() => {
+        let geoInView = true;
+        if ("IntersectionObserver" in window && canvas) {
+          new IntersectionObserver((es) => { geoInView = !!es[0]?.isIntersecting; }).observe(canvas);
+        }
+        let geoLast = performance.now();
+        function geoLoop(now) {
+          requestAnimationFrame(geoLoop);
+          if (document.hidden || !geoInView || !autoSpin || dragging) return;
           const studyPage = document.getElementById("suite-study");
-          if (autoSpin && !dragging && studyPage && !studyPage.classList.contains("hidden")) {
-            yaw += 0.012;
-            draw();
-          }
-        }, 40);
+          if (!studyPage || studyPage.classList.contains("hidden")) return;
+          const dt = Math.min(0.05, (now - geoLast) / 1000);
+          geoLast = now;
+          yaw += dt * 0.35;
+          draw();
+        }
+        requestAnimationFrame(geoLoop);
       }
 
       return { init, selectShape, parseAndRender, toggleAutoSpin, resetView };
@@ -22761,14 +22774,24 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         [99,"⏱️ Stopwatch bấm giờ","Bấm giờ chính xác 0.1s"],
         [100,"🏅 Copy Ký tự Toán","Copy ²,³,√,∫,∑,π,Δ,⇒,⇔"]
       ];
-      const grid = document.getElementById("es55Grid");
-      if (grid) {
+      let rendered55 = false;
+      function ensureRendered() {
+        if (rendered55) return;
+        const grid = document.getElementById("es55Grid");
+        if (!grid) return;
+        rendered55 = true;
         grid.innerHTML = items.map(([id, name]) =>
-          `<button type="button" data-n="${name.toLowerCase()}" onclick="EduSuite55More.open(${id})" class="es55-btn p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">${id}. ${name}</button>`
+          `<button type="button" data-id="${id}" class="es55-btn p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">${id}. ${name}</button>`
         ).join("");
+        grid.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-id]");
+          if (btn) window.EduSuite55More.open(parseInt(btn.getAttribute("data-id"), 10));
+        });
       }
       return {
+        ensureRendered,
         filter(q) {
+          ensureRendered();
           const s = (q || "").trim().toLowerCase();
           document.querySelectorAll("#es55Grid .es55-btn").forEach(b => {
             b.classList.toggle("hidden", s && !b.textContent.toLowerCase().includes(s));
@@ -23325,13 +23348,23 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           });
           window.addEventListener("pointerup", () => { drag = false; });
         }
-        setInterval(() => {
+        let petInView = false;
+        if ("IntersectionObserver" in window && cv) {
+          new IntersectionObserver((es) => { petInView = !!es[0]?.isIntersecting; }).observe(cv);
+        }
+        let petLast = performance.now();
+        function petLoop(now) {
+          requestAnimationFrame(petLoop);
+          if (document.hidden || !petInView || drag) return;
           const card = document.getElementById("esZodiacPetCard");
           const study = document.getElementById("suite-study");
-          if (!drag && card && !card.classList.contains("hidden") && study && !study.classList.contains("hidden")) {
-            rotY += 0.03; draw3D();
-          }
-        }, 50);
+          if (!card || card.classList.contains("hidden") || !study || study.classList.contains("hidden")) return;
+          const dt = Math.min(0.05, (now - petLast) / 1000);
+          petLast = now;
+          rotY += dt * 0.65;
+          draw3D();
+        }
+        requestAnimationFrame(petLoop);
       }
       function previewStage(lv) {
         const st = load();
@@ -23395,6 +23428,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             ch.classList.toggle("hidden", !(groups[cat] || []).includes(ch.id));
           }
         });
+        if (cat === "extra") window.EduSuite55More?.ensureRendered?.();
         ["core", "review", "extra", "music", "rewards"].forEach((k) => {
           const b = document.getElementById("esCatBtn-" + k);
           if (!b) return;
@@ -23432,6 +23466,15 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (typeof switchSuiteApp === "function") switchSuiteApp(app);
       }
     };
+
+    // Deep smoothness: async image decoding + Service Worker cache
+    document.querySelectorAll("img").forEach((img) => {
+      if (!img.getAttribute("decoding")) img.setAttribute("decoding", "async");
+      if (!img.getAttribute("loading")) img.setAttribute("loading", "lazy");
+    });
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
   </script>
 </body>
 </html>

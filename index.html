@@ -18524,12 +18524,23 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-sky-950"><i class="fa-solid fa-camera mr-1"></i> Chụp ảnh / Tải ảnh bài làm để kiểm tra cách làm</span>
-              <div class="flex gap-1.5">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="AIProfessor.openLiveCamera()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
+                  📸 Chụp trực tiếp
+                </button>
                 <label class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer">
-                  📷 Chụp / Chọn ảnh
-                  <input id="apWorkPhotoInput" type="file" accept="image/*" capture="environment" onchange="AIProfessor.handlePhotoUpload(this)" class="hidden" />
+                  🖼️ Chọn ảnh
+                  <input id="apWorkPhotoInput" type="file" accept="image/*" onchange="AIProfessor.handlePhotoUpload(this)" class="hidden" />
                 </label>
                 <button id="apClearPhotoBtn" type="button" onclick="AIProfessor.clearPhoto()" class="hidden px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">Xóa ảnh</button>
+              </div>
+            </div>
+            <div id="apLiveCamBox" class="hidden space-y-2 p-2.5 rounded-xl bg-slate-900 border border-sky-400/50">
+              <video id="apLiveCamVideo" autoplay playsinline muted class="w-full max-h-56 rounded-lg bg-black object-cover"></video>
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="AIProfessor.switchLiveCamera()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-[11px] font-bold">🔄 Đổi cam</button>
+                <button type="button" onclick="AIProfessor.captureLivePhoto()" class="flex-1 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">📸 Bấm chụp</button>
+                <button type="button" onclick="AIProfessor.closeLiveCamera()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">✕ Đóng</button>
               </div>
             </div>
             <div id="apPhotoPreviewWrap" class="hidden">
@@ -18879,6 +18890,72 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
 
       let uploadedPhotoName = "";
+      let liveCamStream = null;
+      let liveCamFacing = "environment";
+
+      async function openLiveCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          document.getElementById("apWorkPhotoInput")?.click();
+          return;
+        }
+        closeLiveCamera();
+        try {
+          liveCamStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: liveCamFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+        } catch {
+          try {
+            liveCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } catch {
+            showToast("Không mở được camera trực tiếp, chuyển sang chọn ảnh từ thư viện.", "warning");
+            document.getElementById("apWorkPhotoInput")?.click();
+            return;
+          }
+        }
+        const vid = document.getElementById("apLiveCamVideo");
+        if (vid) {
+          vid.srcObject = liveCamStream;
+          vid.play?.().catch(() => {});
+        }
+        document.getElementById("apLiveCamBox")?.classList.remove("hidden");
+      }
+
+      function switchLiveCamera() {
+        liveCamFacing = liveCamFacing === "environment" ? "user" : "environment";
+        openLiveCamera();
+      }
+
+      function closeLiveCamera() {
+        if (liveCamStream) {
+          liveCamStream.getTracks().forEach(t => t.stop());
+          liveCamStream = null;
+        }
+        const vid = document.getElementById("apLiveCamVideo");
+        if (vid) vid.srcObject = null;
+        document.getElementById("apLiveCamBox")?.classList.add("hidden");
+      }
+
+      function captureLivePhoto() {
+        const vid = document.getElementById("apLiveCamVideo");
+        if (!vid || !vid.videoWidth) {
+          showToast("Camera đang khởi động, thử bấm chụp lại sau 1 giây!", "warning");
+          return;
+        }
+        const cv = document.createElement("canvas");
+        cv.width = vid.videoWidth;
+        cv.height = vid.videoHeight;
+        cv.getContext("2d").drawImage(vid, 0, 0, cv.width, cv.height);
+        const dataUrl = cv.toDataURL("image/jpeg", 0.88);
+        closeLiveCamera();
+        uploadedPhotoName = "chup_bai_lam_" + new Date().toLocaleTimeString("vi-VN").replace(/:/g, "-") + ".jpg";
+        const img = document.getElementById("apPhotoPreviewImg");
+        if (img) img.src = dataUrl;
+        document.getElementById("apPhotoPreviewWrap")?.classList.remove("hidden");
+        document.getElementById("apClearPhotoBtn")?.classList.remove("hidden");
+        showToast("📸 Đã chụp ảnh bài làm thành công!", "success");
+      }
+
       function handlePhotoUpload(input) {
         const file = input?.files?.[0];
         if (!file) return;
@@ -18895,6 +18972,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
 
       function clearPhoto() {
+        closeLiveCamera();
         uploadedPhotoName = "";
         const inp = document.getElementById("apWorkPhotoInput");
         if (inp) inp.value = "";
@@ -19050,7 +19128,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
 
       function init() { renderFormulas(); }
-      return { init, switchTab, fillSolveSample, solveExercise, handlePhotoUpload, clearPhoto, fillGradeSample, gradeSubmission, renderFormulas };
+      return { init, switchTab, fillSolveSample, solveExercise, openLiveCamera, switchLiveCamera, closeLiveCamera, captureLivePhoto, handlePhotoUpload, clearPhoto, fillGradeSample, gradeSubmission, renderFormulas };
     })();
   </script>
 

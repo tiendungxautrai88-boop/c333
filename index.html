@@ -3,7 +3,345 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#0f172a" />
+  <script>
+    window.EduSuiteInstallAudioEngine = function () {
+      if (window.__esAudioEngineInstalled) return;
+      window.__esAudioEngineInstalled = true;
+
+      const ua = navigator.userAgent || "";
+      const isAndroidWebView = /; wv\)|Version\/\d+\.\d+ Chrome\/|FBAN|FBAV|Zalo|Messenger|Instagram|BytedanceWebview|TikTok|Line\//i.test(ua) || Boolean(window.ReactNativeWebView || (window.parent && window.parent !== window && window.parent.ReactNativeWebView));
+      window.__esIsAndroidWebView = isAndroidWebView;
+
+      // Persistent gesture-unlocked Audio element for 0ms synchronous Cloud TTS
+      const cloudAudio = new Audio();
+      try { cloudAudio.referrerPolicy = "no-referrer"; } catch (_) {}
+      cloudAudio.preload = "auto";
+      let cloudToken = 0;
+      let cloudSpeaking = false;
+
+      const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      let audioUnlocked = false;
+      function unlockOnGesture() {
+        if (audioUnlocked || cloudSpeaking) return;
+        audioUnlocked = true;
+        try {
+          cloudAudio.src = SILENT_WAV;
+          const p = cloudAudio.play();
+          if (p && p.then) p.then(() => { if (!cloudSpeaking) cloudAudio.pause(); }).catch(() => { audioUnlocked = false; });
+        } catch (_) { audioUnlocked = false; }
+      }
+      window.addEventListener("touchstart", unlockOnGesture, { passive: true, capture: true });
+      window.addEventListener("pointerdown", unlockOnGesture, { passive: true, capture: true });
+
+      function normTtsLang(lang) {
+        const l = String(lang || "en-US").trim();
+        const low = l.toLowerCase();
+        if (low.startsWith("vi")) return "vi";
+        if (low.startsWith("zh")) return "zh-CN";
+        if (low.startsWith("ja")) return "ja";
+        if (low.startsWith("ko")) return "ko";
+        if (low.startsWith("fr")) return "fr";
+        if (low.startsWith("de")) return "de";
+        if (low.startsWith("es")) return "es";
+        if (low.startsWith("ru")) return "ru";
+        if (low === "en-gb") return "en-GB";
+        if (low.startsWith("en")) return "en";
+        return l.split("-")[0] || "en";
+      }
+
+      function splitTtsChunks(text, maxLen) {
+        const clean = String(text || "").replace(/\s+/g, " ").trim();
+        if (!clean) return [];
+        const parts = clean.split(/(?<=[.!?。！？;\n])\s+/);
+        const out = [];
+        let cur = "";
+        for (const s of parts) {
+          if ((cur + " " + s).trim().length <= maxLen) {
+            cur = (cur + " " + s).trim();
+          } else {
+            if (cur) out.push(cur);
+            if (s.length <= maxLen) {
+              cur = s;
+            } else {
+              const words = s.split(" ");
+              let sub = "";
+              for (const w of words) {
+                if ((sub + " " + w).trim().length <= maxLen) sub = (sub + " " + w).trim();
+                else { if (sub) out.push(sub); sub = w.slice(0, maxLen); }
+              }
+              cur = sub;
+            }
+          }
+        }
+        if (cur) out.push(cur);
+        return out;
+      }
+
+      function buildCloudUrl(chunk, lang, tier) {
+        const tl = normTtsLang(lang);
+        const q = encodeURIComponent(chunk);
+        if (tier === 0) {
+          return "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + q;
+        }
+        if (tier === 1 && tl.startsWith("en")) {
+          const ydType = String(lang || "").toLowerCase().includes("gb") ? 1 : 2;
+          return "https://dict.youdao.com/dictvoice?audio=" + q + "&type=" + ydType;
+        }
+        if (tier === 1) {
+          return "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + encodeURIComponent(tl) + "&q=" + q;
+        }
+        const voice = tl === "vi" ? "Chi" : (String(lang || "").toLowerCase().includes("gb") ? "Brian" : "Matthew");
+        return "https://api.streamelements.com/kappa/v2/speech?voice=" + voice + "&text=" + q;
+      }
+
+      window.EduSuiteCloudStop = function () {
+        cloudToken++;
+        cloudSpeaking = false;
+        try {
+          cloudAudio.onended = null;
+          cloudAudio.onerror = null;
+          cloudAudio.pause();
+        } catch (_) {}
+      };
+
+      window.EduSuiteCloudSpeak = function (text, lang, rate, onEnd, onError, onStart) {
+        window.EduSuiteCloudStop();
+        const chunks = splitTtsChunks(text, 165);
+        if (!chunks.length) { if (onEnd) onEnd(); return; }
+        const myToken = ++cloudToken;
+        cloudSpeaking = true;
+        audioUnlocked = true;
+        let idx = 0, tier = 0, startedFired = false;
+
+        function nextChunk() {
+          if (myToken !== cloudToken) return;
+          if (idx >= chunks.length) {
+            cloudSpeaking = false;
+            if (onEnd) onEnd();
+            return;
+          }
+          cloudAudio.onended = null;
+          cloudAudio.onerror = null;
+          cloudAudio.src = buildCloudUrl(chunks[idx], lang, tier);
+          try { cloudAudio.playbackRate = Math.max(0.5, Math.min(2.0, Number(rate) || 1.0)); } catch (_) {}
+
+          cloudAudio.onended = function () {
+            if (myToken !== cloudToken) return;
+            idx++;
+            tier = 0;
+            nextChunk();
+          };
+          cloudAudio.onerror = function () {
+            if (myToken !== cloudToken) return;
+            if (tier < 2) {
+              tier++;
+              nextChunk();
+              return;
+            }
+            cloudSpeaking = false;
+            if (onError) onError(new Error("TTS stream failed"));
+          };
+          const pr = cloudAudio.play();
+          if (!startedFired) { startedFired = true; if (onStart) onStart(); }
+          if (pr && typeof pr.catch === "function") {
+            pr.catch(function (err) {
+              if (myToken !== cloudToken) return;
+              if (tier < 2) { tier++; nextChunk(); return; }
+              cloudSpeaking = false;
+              if (onError) onError(err);
+            });
+          }
+        }
+        nextChunk();
+      };
+
+      // Polyfill / wrap window.speechSynthesis so ALL TTS calls work on Android WebView & mobile
+      if (typeof window.SpeechSynthesisUtterance === "undefined") {
+        window.SpeechSynthesisUtterance = function (txt) {
+          this.text = String(txt || "");
+          this.lang = "en-US";
+          this.rate = 1;
+          this.pitch = 1;
+          this.volume = 1;
+          this.onstart = null;
+          this.onend = null;
+          this.onerror = null;
+        };
+      }
+
+      const origSynth = window.speechSynthesis;
+      const origSpeak = origSynth && typeof origSynth.speak === "function" ? origSynth.speak.bind(origSynth) : null;
+      const origCancel = origSynth && typeof origSynth.cancel === "function" ? origSynth.cancel.bind(origSynth) : null;
+      const origGetVoices = origSynth && typeof origSynth.getVoices === "function" ? origSynth.getVoices.bind(origSynth) : function () { return []; };
+
+      function shouldUseCloudTts() {
+        if (window.__esForceCloudTts || isAndroidWebView || !origSpeak) return true;
+        try {
+          const vs = origGetVoices() || [];
+          return vs.length === 0;
+        } catch (_) { return true; }
+      }
+
+      const patchedCancel = function () {
+        window.EduSuiteCloudStop();
+        try { if (origCancel) origCancel(); } catch (_) {}
+      };
+
+      const patchedSpeak = function (utter) {
+        if (!utter || !utter.text) return;
+        if (shouldUseCloudTts()) {
+          window.EduSuiteCloudSpeak(
+            utter.text,
+            utter.lang || "en-US",
+            utter.rate || 1,
+            function () { if (typeof utter.onend === "function") utter.onend({}); },
+            function (e) { if (typeof utter.onerror === "function") utter.onerror({ error: String(e || "network") }); },
+            function () { if (typeof utter.onstart === "function") utter.onstart({}); }
+          );
+          return;
+        }
+        let nativeStarted = false;
+        const userOnStart = utter.onstart;
+        utter.onstart = function (ev) {
+          nativeStarted = true;
+          if (typeof userOnStart === "function") userOnStart.call(utter, ev);
+        };
+        try {
+          if (origSynth && origSynth.paused && origSynth.resume) origSynth.resume();
+          origSpeak(utter);
+        } catch (_) {
+          window.__esForceCloudTts = true;
+          patchedSpeak(utter);
+          return;
+        }
+        setTimeout(function () {
+          if (!nativeStarted) {
+            window.__esForceCloudTts = true;
+            try { if (origCancel) origCancel(); } catch (_) {}
+            window.EduSuiteCloudSpeak(
+              utter.text,
+              utter.lang || "en-US",
+              utter.rate || 1,
+              function () { if (typeof utter.onend === "function") utter.onend({}); },
+              function (e) { if (typeof utter.onerror === "function") utter.onerror({ error: String(e || "network") }); },
+              function () { if (typeof userOnStart === "function") userOnStart.call(utter, {}); }
+            );
+          }
+        }, 480);
+      };
+
+      if (!origSynth) {
+        window.speechSynthesis = {
+          speak: patchedSpeak,
+          cancel: patchedCancel,
+          pause: function () { try { cloudAudio.pause(); } catch (_) {} },
+          resume: function () { try { cloudAudio.play(); } catch (_) {} },
+          getVoices: function () { return []; },
+          get speaking() { return cloudSpeaking; },
+          pending: false,
+          paused: false
+        };
+      } else {
+        try {
+          origSynth.speak = patchedSpeak;
+          origSynth.cancel = patchedCancel;
+          const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(origSynth), "speaking");
+          if (desc && desc.get) {
+            Object.defineProperty(origSynth, "speaking", {
+              configurable: true,
+              get: function () { return cloudSpeaking || Boolean(desc.get.call(origSynth)); }
+            });
+          }
+        } catch (_) {}
+      }
+
+      // Universal 16-bit PCM WAV Voice Recorder (works on 100% of Android WebViews, iOS Safari & Desktop)
+      function encodeWav16(chunks, sampleRate) {
+        let total = 0;
+        for (let i = 0; i < chunks.length; i++) total += chunks[i].length;
+        const buf = new ArrayBuffer(44 + total * 2);
+        const view = new DataView(buf);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + total * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, total * 2, true);
+        let offset = 44;
+        for (let i = 0; i < chunks.length; i++) {
+          const ch = chunks[i];
+          for (let j = 0; j < ch.length; j++, offset += 2) {
+            const s = Math.max(-1, Math.min(1, ch[j]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          }
+        }
+        return new Blob([buf], { type: "audio/wav" });
+      }
+
+      window.EduSuiteWavRecorder = {
+        activeSession: null,
+        async start() {
+          if (this.activeSession) {
+            try { await this.activeSession.stop(); } catch (_) {}
+          }
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Thiết bị hoặc trình duyệt chưa cấp API Micro (cần HTTPS hoặc cấp quyền Micro cho ứng dụng).");
+          }
+          window.EduSuiteCloudStop();
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+          } catch (_) {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ac = new AC();
+          if (ac.state === "suspended") { try { await ac.resume(); } catch (_) {} }
+          const src = ac.createMediaStreamSource(stream);
+          const proc = ac.createScriptProcessor(4096, 1, 1);
+          const pcmChunks = [];
+          const sr = ac.sampleRate || 44100;
+          let stopped = false;
+
+          proc.onaudioprocess = function (e) {
+            if (stopped) return;
+            pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+          };
+          src.connect(proc);
+          proc.connect(ac.destination);
+
+          const session = {
+            async stop() {
+              if (stopped) return null;
+              stopped = true;
+              if (window.EduSuiteWavRecorder.activeSession === session) {
+                window.EduSuiteWavRecorder.activeSession = null;
+              }
+              try { proc.disconnect(); src.disconnect(); } catch (_) {}
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {}
+              try { await ac.close(); } catch (_) {}
+              const blob = encodeWav16(pcmChunks, sr);
+              const url = URL.createObjectURL(blob);
+              return { blob: blob, url: url };
+            }
+          };
+          this.activeSession = session;
+          return session;
+        }
+      };
+    };
+    window.EduSuiteInstallAudioEngine();
+  </script>
   <meta name="page-type" content="software" />
   <meta name="site-kind" content="software" />
   <title>EduSuite 5-in-1 — Phòng Thi ĐGNL • Học 2 Cột • EduMeet Video • Diễn Đàn Firebase</title>
@@ -2499,12 +2837,12 @@
       if (appName === "edumeet") EduMeetApp.initView();
       if (appName === "ielts") {
         const fr = document.getElementById("iframe-ielts");
-        if (fr && !fr.getAttribute("srcdoc")) fr.dataset.loaded = "0";
+        if (fr && !fr.getAttribute("src") && !fr.getAttribute("srcdoc")) fr.dataset.loaded = "0";
         loadEmbeddedSuite("iframe-ielts", "embed-ielts-html");
       }
       if (appName === "polyguard") {
         const fr = document.getElementById("iframe-polyguard");
-        if (fr && !fr.getAttribute("srcdoc")) fr.dataset.loaded = "0";
+        if (fr && !fr.getAttribute("src") && !fr.getAttribute("srcdoc")) fr.dataset.loaded = "0";
         loadEmbeddedSuite("iframe-polyguard", "embed-polyguard-html");
       }
       if (appName === "aiprof" && window.AIProfessor) window.AIProfessor.init();
@@ -8234,14 +8572,14 @@
   <!-- SUITE 5: IELTS 12 TENSES MASTER & LISTENING STUDIO                    -->
   <!-- ===================================================================== -->
   <div id="suite-ielts" class="hidden flex-1 flex flex-col" style="min-height:100vh;">
-    <iframe id="iframe-ielts" title="IELTS 12 Tenses Master &amp; Listening Studio" class="w-full flex-1 border-0" style="width:100%; min-height:100vh; height:100vh; display:block;" allow="microphone; autoplay"></iframe>
+    <iframe id="iframe-ielts" title="IELTS 12 Tenses Master &amp; Listening Studio" class="w-full flex-1 border-0" style="width:100%; min-height:100vh; height:100vh; display:block;" allow="camera; microphone; autoplay; clipboard-write; fullscreen"></iframe>
   </div>
 
   <!-- ===================================================================== -->
   <!-- SUITE 6: POLYGUARD EXAM (ĐA NGÔN NGỮ & PHÒNG THI NGHIÊM NGẶT)         -->
   <!-- ===================================================================== -->
-  <div id="suite-polyguard" class="hidden flex-1 flex flex-col">
-    <iframe id="iframe-polyguard" title="PolyGuard Exam" class="w-full flex-1 border-0 min-h-[calc(100vh-57px)]" allow="fullscreen; microphone; autoplay"></iframe>
+  <div id="suite-polyguard" class="hidden flex-1 flex flex-col" style="min-height:100vh;">
+    <iframe id="iframe-polyguard" title="PolyGuard Exam" class="w-full flex-1 border-0" style="width:100%; min-height:100vh; height:100vh; display:block;" allow="camera; microphone; autoplay; clipboard-write; fullscreen"></iframe>
   </div>
 
   <!-- ===================================================================== -->
@@ -11961,7 +12299,7 @@ Minh: Hoạt động yêu thích nhất của mình là chơi cầu lông. Mình
         return;
       }
 
-      if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined') {
+      if (window.__esIsAndroidWebView || window.__esForceCloudTts || !('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined' || (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices().length === 0)) {
         playCloudTTSFallback(rawText, rate, options, token);
         return;
       }
@@ -14607,7 +14945,7 @@ Minh: Hoạt động yêu thích nhất của mình là chơi cầu lông. Mình
       const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const isAndroid = /Android/i.test(ua);
       const isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
-      const isInAppWebView = /Zalo|FBAN|FBAV|Messenger|Instagram|BytedanceWebview|TikTok|Line\//i.test(ua);
+      const isInAppWebView = Boolean(window.__esIsAndroidWebView) || /; wv\)|Version\/\d+\.\d+ Chrome\/|Zalo|FBAN|FBAV|Messenger|Instagram|BytedanceWebview|TikTok|Line\//i.test(ua);
       const isSecure = Boolean(window.isSecureContext) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
       const hasSpeechRec = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
       return { isIOS, isAndroid, isMobile, isInAppWebView, isSecure, hasSpeechRec };
@@ -14971,66 +15309,41 @@ Minh: Hoạt động yêu thích nhất của mình là chơi cầu lông. Mình
       );
     });
 
-    // Real Voice Audio Recorder (MediaRecorder) for iOS Safari, Android & Desktop playback comparison
+    // Real Voice Audio Recorder (WAV 16-bit PCM universal recorder for Android WebView APK, iOS Safari & Desktop)
     document.getElementById('spk-real-audio-btn').addEventListener('click', async () => {
-      if (speakingState.isRealAudioRecording && speakingState.mediaRecorder) {
-        speakingState.mediaRecorder.stop();
+      if (speakingState.isRealAudioRecording && speakingState.wavSession) {
+        const res = await speakingState.wavSession.stop();
+        speakingState.wavSession = null;
+        speakingState.isRealAudioRecording = false;
+        document.getElementById('spk-real-audio-label').textContent = '🎧 Ghi âm nghe lại';
+        document.getElementById('spk-mic-status').textContent = 'Đã lưu bản ghi âm';
+        document.getElementById('spk-mic-status').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        if (res && res.url) {
+          if (speakingState.realAudioUrl) URL.revokeObjectURL(speakingState.realAudioUrl);
+          speakingState.realAudioUrl = res.url;
+          const player = document.getElementById('spk-user-audio-player');
+          player.src = res.url;
+          document.getElementById('spk-user-playback-box').classList.remove('hidden');
+          showToast('Đã lưu giọng đọc thật (WAV) của bạn! Nhấn Play để nghe đối chiếu.', 'success');
+        }
         return;
       }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-        showToast('Thiết bị hoặc kết nối hiện tại (cần HTTPS) chưa hỗ trợ ghi âm file tiếng trực tiếp.', 'warning');
+      if (!window.EduSuiteWavRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Thiết bị hoặc ứng dụng chưa được cấp quyền Micro.', 'warning');
         return;
       }
-
       stopSpeech();
       stopActiveSpeechRecognition();
-
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        speakingState.wavSession = await window.EduSuiteWavRecorder.start();
         speakingState.micPermissionGranted = true;
-        speakingState.realAudioChunks = [];
-
-        let mimeType = '';
-        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4')) {
-          mimeType = 'audio/mp4'; // Best for iOS Safari
-        } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-          mimeType = 'audio/webm;codecs=opus';
-        }
-
-        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-        speakingState.mediaRecorder = recorder;
         speakingState.isRealAudioRecording = true;
-
         document.getElementById('spk-real-audio-label').textContent = '⏹ Dừng ghi giọng thật';
-        document.getElementById('spk-mic-status').textContent = 'Đang thu giọng thật...';
-        document.getElementById('spk-mic-status').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800';
-
-        recorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) speakingState.realAudioChunks.push(ev.data);
-        };
-
-        recorder.onstop = () => {
-          stream.getTracks().forEach(t => t.stop());
-          speakingState.isRealAudioRecording = false;
-          document.getElementById('spk-real-audio-label').textContent = '🎧 Ghi âm nghe lại';
-          document.getElementById('spk-mic-status').textContent = 'Đã lưu bản ghi âm';
-          document.getElementById('spk-mic-status').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
-
-          if (speakingState.realAudioChunks.length > 0) {
-            if (speakingState.realAudioUrl) URL.revokeObjectURL(speakingState.realAudioUrl);
-            const blob = new Blob(speakingState.realAudioChunks, { type: recorder.mimeType || 'audio/mp4' });
-            speakingState.realAudioUrl = URL.createObjectURL(blob);
-            const player = document.getElementById('spk-user-audio-player');
-            player.src = speakingState.realAudioUrl;
-            document.getElementById('spk-user-playback-box').classList.remove('hidden');
-            showToast('Đã lưu giọng đọc thật của bạn! Nhấn Play để nghe đối chiếu.', 'success');
-          }
-        };
-
-        recorder.start();
-        showToast('Đang thu âm giọng thật... Đọc xong hãy nhấn "Dừng ghi giọng thật".', 'info');
+        document.getElementById('spk-mic-status').textContent = '🔴 Đang thu giọng thật...';
+        document.getElementById('spk-mic-status').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+        showToast('Đang thu âm giọng thật... Đọc xong hãy nhấn "⏹ Dừng ghi giọng thật".', 'info');
       } catch (err) {
-        showToast('Không mở được Micro ghi âm (cần cấp quyền Micro trên HTTPS). Hãy dùng nút "📱 Mic Bàn Phím ĐT"!', 'warning');
+        showToast('Không mở được Micro (hãy kiểm tra quyền Micro của trình duyệt/app).', 'warning');
       }
     });
 
@@ -17194,6 +17507,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             ✓ Chấm Phát Âm &amp; Độ Nhớ Bài
           </button>
         </div>
+        <audio id="pgSpkWavPlayer" controls class="hidden w-full h-9"></audio>
 
         <textarea id="pgSpkRecognizedInput" rows="3" placeholder="Văn bản giọng nói nhận diện được sẽ hiển thị tại đây..."
           class="w-full rounded-xl border-2 border-indigo-200 bg-indigo-50/20 p-3 text-xs sm:text-sm focus:outline-none focus:border-indigo-500"></textarea>
@@ -17480,14 +17794,48 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
     }
 
     let activeSpeechRec = null;
-    function checkPronunciation(idx, targetText, langCode) {
+    let activeCardWav = null;
+    let activeCardIdx = -1;
+    async function startCardWavFallback(idx, targetText, langCode) {
       const box = document.getElementById(`pg-pronun-res-${idx}`);
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
+      if (!window.EduSuiteWavRecorder) return;
+      if (activeCardWav && activeCardIdx === idx) {
+        const res = await activeCardWav.stop();
+        activeCardWav = null; activeCardIdx = -1;
+        if (box && res && res.url) {
+          const safe = String(targetText || "").replace(/'/g, "\\'");
+          box.className = "mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-300 text-xs text-emerald-900 space-y-1.5";
+          box.innerHTML = `<div class="font-bold">✅ Đã thu giọng đọc của bạn! Bấm nghe đối chiếu với giọng chuẩn:</div>
+            <div class="flex flex-wrap items-center gap-2"><audio controls src="${res.url}" class="h-8 flex-1"></audio>
+            <button type="button" onclick="speakText('${safe}','${langCode || "en-US"}',0.9)" class="px-2.5 py-1 rounded bg-indigo-600 text-white font-bold">🔊 Giọng chuẩn</button></div>`;
+        }
+        return;
+      }
+      try {
+        activeCardWav = await window.EduSuiteWavRecorder.start();
+        activeCardIdx = idx;
+        if (box) {
+          const safe = String(targetText || "").replace(/'/g, "\\'");
+          box.className = "mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-300 text-xs text-rose-800 font-bold flex items-center justify-between gap-2";
+          box.innerHTML = `<span>🔴 Đang thu giọng: "${targetText}"...</span><button type="button" onclick="checkPronunciation(${idx},'${safe}','${langCode || "en-US"}')" class="px-2.5 py-1 rounded bg-rose-600 text-white font-extrabold">⏹ Dừng &amp; Lưu</button>`;
+        }
+      } catch (_) {
         if (box) {
           box.className = "mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold";
-          box.textContent = "Trình duyệt này chưa hỗ trợ nhận diện giọng nói Web Speech API (khuyên dùng Chrome/Edge/Safari HTTPS).";
+          box.textContent = "Không mở được Micro. Vui lòng cấp quyền Micro cho trình duyệt/ứng dụng!";
         }
+      }
+    }
+
+    function checkPronunciation(idx, targetText, langCode) {
+      const box = document.getElementById(`pg-pronun-res-${idx}`);
+      if (activeCardWav && activeCardIdx === idx) {
+        startCardWavFallback(idx, targetText, langCode);
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR || window.__esIsAndroidWebView) {
+        startCardWavFallback(idx, targetText, langCode);
         return;
       }
       try { activeSpeechRec?.stop(); } catch (_) {}
@@ -17511,13 +17859,10 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           box.innerHTML = `${ok ? "✅ Phát âm chuẩn" : "⚠️ Cần luyện thêm"} (${pct}%) • Máy nghe được: <span class="underline">"${spoken}"</span>`;
         }
       };
-      rec.onerror = (ev) => {
-        if (box) {
-          box.className = "mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold";
-          box.textContent = `Không thu được giọng nói (${ev.error}). Vui lòng kiểm tra quyền Micro và thử lại.`;
-        }
+      rec.onerror = () => {
+        startCardWavFallback(idx, targetText, langCode);
       };
-      rec.start();
+      try { rec.start(); } catch (_) { startCardWavFallback(idx, targetText, langCode); }
     }
 
     function switchPgTab(tab) {
@@ -17658,63 +18003,49 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         window.speechSynthesis.speak(u);
       }
 
-      function stopRecording() {
-        try { if (activeRecorder && activeRecorder.state !== "inactive") activeRecorder.stop(); } catch {}
+      let recLineIdx = -1;
+      async function stopRecording() {
+        if (activeRecorder && typeof activeRecorder.stop === "function") {
+          const idxDone = recLineIdx;
+          const sess = activeRecorder;
+          activeRecorder = null;
+          recLineIdx = -1;
+          try {
+            const res = await sess.stop();
+            if (res && res.url && idxDone >= 0) {
+              if (userAudioUrls[idxDone]) URL.revokeObjectURL(userAudioUrls[idxDone]);
+              userAudioUrls[idxDone] = res.url;
+            }
+          } catch {}
+          renderLines();
+        }
         try { if (activeStream) activeStream.getTracks().forEach(t => t.stop()); } catch {}
-        activeRecorder = null;
         activeStream = null;
       }
 
       async function practiceLine(idx) {
         const line = active?.lines[idx];
         if (!line) return;
-        stopRecording();
         const st = document.getElementById("pgDlgStatus");
-        if (st) st.textContent = `🎤 Đang thu giọng chính chủ lượt của ${line.speaker}... Hãy đọc: "${line.text}"`;
-
-        // 1. Ghi âm giọng chính chủ bằng MediaRecorder để nghe lại & so sánh
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            activeStream = stream;
-            const chunks = [];
-            const mr = new MediaRecorder(stream);
-            activeRecorder = mr;
-            mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-            mr.onstop = () => {
-              const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-              if (userAudioUrls[idx]) URL.revokeObjectURL(userAudioUrls[idx]);
-              userAudioUrls[idx] = URL.createObjectURL(blob);
-              renderLines();
-              try { stream.getTracks().forEach(t => t.stop()); } catch {}
-            };
-            mr.start();
-          } catch {}
-        }
-
-        // 2. Chấm % phát âm bằng SpeechRecognition (nếu trình duyệt hỗ trợ)
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) {
-          if (st) st.textContent = `🎤 Đang ghi giọng chính chủ (trình duyệt chưa có SpeechRecognition) — bấm "■ Dừng" khi đọc xong để nghe lại giọng bạn!`;
+        if (activeRecorder && recLineIdx === idx) {
+          await stopRecording();
+          if (st) st.textContent = `✅ Đã lưu giọng đọc lượt của ${line.speaker}! Bấm ▶ bên dưới để nghe lại hoặc "▶ So sánh".`;
           return;
         }
-        const rec = new SR();
-        rec.lang = active?.lang || document.getElementById("lang-select")?.value || "en-US";
-        rec.onresult = (ev) => {
-          const said = (ev.results[0]?.[0]?.transcript || "").trim();
-          const norm = s => s.toLowerCase().replace(/[^a-z0-9\u00C0-\u1EF9\u3040-\u30ff\u4e00-\u9fff\s]/g, "").split(/\s+/).filter(Boolean);
-          const a = norm(line.text), b = norm(said);
-          const hit = a.filter(w => b.includes(w)).length;
-          const pct = Math.round((hit / Math.max(1, a.length)) * 100);
-          if (st) st.textContent = `✓ Bạn nói: "${said}" — Độ khớp phát âm: ${pct}% (Đã lưu giọng chính chủ bên dưới để so sánh!)`;
-          stopRecording();
-        };
-        rec.onerror = () => {
-          if (st) st.textContent = "Đã dừng thu âm. Bạn có thể nghe lại giọng chính chủ hoặc thử lại.";
-          stopRecording();
-        };
-        rec.onend = () => { stopRecording(); };
-        rec.start();
+        await stopRecording();
+        window.EduSuiteCloudStop?.();
+        if (!window.EduSuiteWavRecorder) {
+          if (st) st.textContent = "⚠️ Thiết bị chưa hỗ trợ ghi âm Micro.";
+          return;
+        }
+        try {
+          activeRecorder = await window.EduSuiteWavRecorder.start();
+          recLineIdx = idx;
+          renderLines();
+          if (st) st.textContent = `🔴 Đang thu giọng lượt của ${line.speaker}: "${line.text}" — Đọc xong hãy bấm nút "⏹ Dừng thu"!`;
+        } catch {
+          if (st) st.textContent = "⚠️ Không mở được Micro. Vui lòng cấp quyền Micro cho ứng dụng/trình duyệt!";
+        }
       }
 
       function compareVoice(idx, spIdx) {
@@ -17788,7 +18119,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="PgGroupDialogue.speakLine('${l.text.replace(/'/g, "\\'")}', ${spIdx})" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">🔊 Nghe</button>
-              <button type="button" onclick="PgGroupDialogue.practiceLine(${idx})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">🎤 Nói</button>
+              <button type="button" onclick="PgGroupDialogue.practiceLine(${idx})" class="px-2.5 py-1.5 rounded-lg ${recLineIdx === idx ? 'bg-rose-600 animate-pulse' : 'bg-indigo-600'} text-white text-[11px] font-bold">${recLineIdx === idx ? '⏹ Dừng thu' : '🎤 Nói'}</button>
               ${userAudioUrls[idx] ? `<button type="button" onclick="PgGroupDialogue.compareVoice(${idx}, ${spIdx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">▶ So sánh</button>` : ""}
             </div>
             ${userAudioUrls[idx] ? `<div class="w-full pt-2 mt-1 border-t border-slate-200/80 flex items-center gap-2"><span class="text-[11px] font-bold text-emerald-700 shrink-0">Giọng chính chủ:</span><audio controls src="${userAudioUrls[idx]}" class="h-8 flex-1"></audio></div>` : ""}
@@ -18219,17 +18550,42 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         }).join(" ");
       }
 
+      let spkWavSess = null;
+      async function toggleWavOnly(btn, pill, out) {
+        if (spkWavSess) {
+          const res = await spkWavSess.stop();
+          spkWavSess = null; isRec = false;
+          btn.textContent = "🎤 Thu âm Nói";
+          pill.textContent = "Đã lưu giọng thu âm";
+          pill.className = "px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold";
+          const pl = document.getElementById("pgSpkWavPlayer");
+          if (pl && res && res.url) { pl.src = res.url; pl.classList.remove("hidden"); }
+          return;
+        }
+        try {
+          spkWavSess = await window.EduSuiteWavRecorder.start();
+          isRec = true;
+          btn.textContent = "⏹ Dừng thu âm";
+          pill.textContent = "🔴 Đang thu giọng thật (WAV)...";
+          pill.className = "px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold";
+          if (out) { out.placeholder = "Bạn cũng có thể bấm nút 🎙️ trên bàn phím điện thoại để chuyển giọng nói thành chữ để chấm %..."; out.focus(); }
+        } catch (_) {
+          alert("Không mở được Micro. Vui lòng cấp quyền Micro cho ứng dụng!");
+        }
+      }
+
       function toggleRecord() {
         const btn = document.getElementById("pgSpkRecBtn");
         const pill = document.getElementById("pgSpkStatusPill");
+        const out = document.getElementById("pgSpkRecognizedInput");
+        if (spkWavSess) { toggleWavOnly(btn, pill, out); return; }
         if (isRec && rec) { try { rec.stop(); } catch (_) {} return; }
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { alert("Trình duyệt chưa hỗ trợ Web Speech Recognition."); return; }
+        if (!SR || window.__esIsAndroidWebView) { toggleWavOnly(btn, pill, out); return; }
         rec = new SR();
         rec.lang = document.getElementById("lang-select").value || "en-US";
         rec.continuous = true;
         rec.interimResults = true;
-        const out = document.getElementById("pgSpkRecognizedInput");
         let base = out.value.trim();
         rec.onstart = () => {
           isRec = true;
@@ -18242,13 +18598,19 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           for (let i = 0; i < e.results.length; i++) cur += (cur ? " " : "") + e.results[i][0].transcript;
           out.value = [base, cur].filter(Boolean).join(" ").trim();
         };
+        rec.onerror = () => {
+          isRec = false;
+          try { rec.stop(); } catch (_) {}
+          toggleWavOnly(btn, pill, out);
+        };
         rec.onend = () => {
+          if (spkWavSess) return;
           isRec = false;
           btn.textContent = "🎤 Thu âm Nói";
           pill.textContent = "Sẵn sàng thu âm";
           pill.className = "px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold";
         };
-        rec.start();
+        try { rec.start(); } catch (_) { toggleWavOnly(btn, pill, out); }
       }
 
       function clearSpoken() {
@@ -19605,10 +19967,20 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           })();
         </scr` + `ipt>
       `;
+      const audioEngineBootstrap = `<meta name="referrer" content="no-referrer" /><script>(${window.EduSuiteInstallAudioEngine.toString()})();</scr` + `ipt>`;
       let html = tpl.textContent.replace(/<\\\/script>/g, "</scr" + "ipt>");
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + audioEngineBootstrap) : (audioEngineBootstrap + html);
       html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, glass3DStyle + "</head>") : (glass3DStyle + html);
       html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, glass3DScript + "</body>") : (html + "\n</scr" + "ipt>\n" + glass3DScript);
-      fr.srcdoc = html;
+      try {
+        if (fr._blobUrl) URL.revokeObjectURL(fr._blobUrl);
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        fr._blobUrl = URL.createObjectURL(blob);
+        fr.removeAttribute("srcdoc");
+        fr.src = fr._blobUrl;
+      } catch (_) {
+        fr.srcdoc = html;
+      }
       fr.dataset.loaded = "1";
     }
   </script>
@@ -22510,22 +22882,24 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           if (tab === 6) this.updateQr();
         },
         toggleSpeak() {
-          if (!("speechSynthesis" in window)) { alert("Trình duyệt không hỗ trợ đọc giọng nói."); return; }
           const btn = document.getElementById("esTtsBtn");
-          if (window.speechSynthesis.speaking) {
-            window.speechSynthesis.cancel();
-            if (btn) btn.textContent = "🔊 Nghe đọc";
+          if (btn && btn.dataset.playing === "1") {
+            window.EduSuiteCloudStop?.();
+            window.speechSynthesis?.cancel?.();
+            btn.dataset.playing = "0";
+            btn.textContent = "🔊 Nghe đọc";
             return;
           }
           const card = document.getElementById("esDeCuongCard");
           const activeTab = card ? card.querySelector('[id^="esDeCuongTab"]:not(.hidden)') : null;
-          const text = (activeTab ? activeTab.innerText : "").slice(0, 2500);
+          const text = (activeTab ? activeTab.innerText : "").slice(0, 2200);
           if (!text) return;
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = "vi-VN";
-          u.onend = () => { if (btn) btn.textContent = "🔊 Nghe đọc"; };
-          window.speechSynthesis.speak(u);
-          if (btn) btn.textContent = "⏹ Dừng đọc";
+          if (btn) { btn.dataset.playing = "1"; btn.textContent = "⏹ Dừng đọc"; }
+          window.EduSuiteCloudSpeak(text, "vi-VN", 1.0, () => {
+            if (btn) { btn.dataset.playing = "0"; btn.textContent = "🔊 Nghe đọc"; }
+          }, () => {
+            if (btn) { btn.dataset.playing = "0"; btn.textContent = "🔊 Nghe đọc"; }
+          });
         },
         toggleReadingMode() {
           const card = document.getElementById("esDeCuongCard");
@@ -22678,8 +23052,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             p.innerHTML = `<div class="font-extrabold text-sky-300">📅 Lịch ôn thi 7 ngày</div>` + days.map(d => `<div class="flex items-center gap-2"><span class="w-7 font-bold text-amber-300">${d}</span><input type="text" value="${(localStorage.getItem('es25_pl_'+d)||'').replace(/"/g,'&quot;')}" oninput="localStorage.setItem('es25_pl_${d}',this.value)" placeholder="Môn / Bài cần ôn..." class="flex-1 px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-white"></div>`).join("");
           } else if (id === "dictation") {
             p.innerHTML = `<div class="font-extrabold text-sky-300">🗣️ Dictation IELTS</div>
-              <button onclick="const u=new SpeechSynthesisUtterance('Sustainable development requires global cooperation.'); u.lang='en-US'; speechSynthesis.speak(u);" class="px-3 py-1.5 rounded bg-sky-600 font-bold text-white">🔊 Nghe câu mẫu</button>
-              <input type="text" placeholder="Gõ lại câu bạn nghe được..." oninput="document.getElementById('es25Dic').textContent=this.value.trim().toLowerCase()==='sustainable development requires global cooperation.'?'✅ Chính xác 100%!':'Đang kiểm tra...'" class="w-full px-3 py-1.5 rounded bg-slate-900 border border-slate-600 text-white">
+              <button onclick="window.EduSuiteCloudSpeak('Sustainable development requires global cooperation.', 'en-US', 0.92);" class="px-3 py-1.5 rounded bg-sky-600 font-bold text-white">🔊 Nghe câu mẫu</button>
+              <input type="text" placeholder="Gõ lại câu bạn nghe được..." oninput="document.getElementById('es25Dic').textContent=this.value.trim().toLowerCase().replace(/[.!?]$/,'')==='sustainable development requires global cooperation'?'✅ Chính xác 100%!':'Đang kiểm tra...'" class="w-full px-3 py-1.5 rounded bg-slate-900 border border-slate-600 text-white">
               <div id="es25Dic" class="text-amber-300 font-bold"></div>`;
           } else if (id === "keycheck") {
             p.innerHTML = `<div class="font-extrabold text-emerald-300">✅ Chấm đáp án chéo (VD: ABCD...)</div>
@@ -22719,7 +23093,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           } else if (id === "ieltsconv") {
             p.innerHTML = `<div class="font-extrabold text-sky-300">🌐 Quy đổi IELTS → Điểm Tiếng Anh THPT</div><input type="number" step="0.5" min="4" max="9" placeholder="Nhập band IELTS (vd: 6.5)" oninput="const b=parseFloat(this.value); document.getElementById('es25Ic').textContent=b>=4.0?(b>=6.5?'10.0 điểm':(b>=5.0?'9.0 điểm':'8.0 điểm')):'Cần >= 4.0'" class="w-full px-3 py-1.5 rounded bg-slate-900 border border-slate-600 text-white"><div id="es25Ic" class="font-bold text-emerald-300"></div>`;
           } else if (id === "voice") {
-            p.innerHTML = `<div class="font-extrabold text-rose-300">🎙️ Ghi âm tự kiểm tra</div><div class="flex gap-2"><button onclick="EduSuite25Tools.recStart()" class="px-3 py-1.5 rounded bg-rose-600 font-bold text-white">● Ghi âm</button><button onclick="EduSuite25Tools.recStop()" class="px-3 py-1.5 rounded bg-slate-700 font-bold text-white">⏹ Dừng</button></div><audio id="es25Audio" controls class="w-full hidden"></audio>`;
+            p.innerHTML = `<div class="font-extrabold text-rose-300">🎙️ Ghi âm tự kiểm tra (WAV chuẩn mọi thiết bị)</div><div class="flex gap-2"><button id="es25RecBtn" onclick="EduSuite25Tools.recStart()" class="px-3 py-1.5 rounded bg-rose-600 font-bold text-white">● Ghi âm</button><button onclick="EduSuite25Tools.recStop()" class="px-3 py-1.5 rounded bg-slate-700 font-bold text-white">⏹ Dừng</button></div><div id="es25VoiceSt" class="text-amber-300 font-bold">Bấm "● Ghi âm" để bắt đầu thu giọng của bạn.</div><audio id="es25Audio" controls class="w-full hidden mt-1"></audio>`;
           }
         },
         setT(m) { clearInterval(timerInt); timerInt = null; timerSec = m * 60; const d = document.getElementById("es25TDisp"); if (d) d.textContent = m + ":00"; },
@@ -22746,15 +23120,26 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           if (out) out.textContent = "✅ Đã bật nhắc nhở mỗi 20 phút.";
         },
         async recStart() {
+          const stEl = document.getElementById("es25VoiceSt");
           try {
-            const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-            recChunks = []; recMedia = new MediaRecorder(st);
-            recMedia.ondataavailable = (e) => recChunks.push(e.data);
-            recMedia.onstop = () => { const au = document.getElementById("es25Audio"); if (au) { au.src = URL.createObjectURL(new Blob(recChunks)); au.classList.remove("hidden"); } };
-            recMedia.start();
-          } catch { alert("Không có quyền micro."); }
+            recMedia = await window.EduSuiteWavRecorder.start();
+            if (stEl) stEl.textContent = "🔴 Đang ghi âm... Hãy nói vào micro rồi bấm '⏹ Dừng'!";
+          } catch {
+            if (stEl) stEl.textContent = "⚠️ Không mở được Micro. Hãy cấp quyền Micro cho ứng dụng/trình duyệt!";
+          }
         },
-        recStop() { if (recMedia && recMedia.state !== "inactive") recMedia.stop(); }
+        async recStop() {
+          if (!recMedia || typeof recMedia.stop !== "function") return;
+          const sess = recMedia; recMedia = null;
+          const res = await sess.stop();
+          const stEl = document.getElementById("es25VoiceSt");
+          const au = document.getElementById("es25Audio");
+          if (res && res.url && au) {
+            au.src = res.url;
+            au.classList.remove("hidden");
+            if (stEl) stEl.textContent = "✅ Đã lưu bản ghi âm! Bấm ▶ bên dưới để nghe lại:";
+          }
+        }
       };
     })();
 
@@ -22885,37 +23270,16 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             b.classList.toggle("hidden", s && !b.textContent.toLowerCase().includes(s));
           });
         },
-        async speakIpa(word) {
+        speakIpa(word) {
           const status = document.getElementById("es51Status");
-          if (status) status.textContent = "🔊 Đang phát âm từ: " + word + "...";
-          // 1. Try real MP3 from Dictionary API (works reliably on Android WebView/APK)
-          try {
-            const res = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word));
-            if (res.ok) {
-              const data = await res.json();
-              const phon = data?.[0]?.phonetics?.find(p => p.audio);
-              if (phon && phon.audio) {
-                const url = phon.audio.startsWith("//") ? "https:" + phon.audio : phon.audio;
-                const au = new Audio(url);
-                await au.play();
-                if (status) status.textContent = "✅ Đang phát chuẩn giọng bản xứ: " + word;
-                return;
-              }
-            }
-          } catch {}
-          // 2. Fallback to browser speechSynthesis
-          try {
-            if ("speechSynthesis" in window) {
-              window.speechSynthesis.cancel();
-              const u = new SpeechSynthesisUtterance(word);
-              u.lang = "en-US";
-              u.rate = 0.85;
-              window.speechSynthesis.speak(u);
-              if (status) status.textContent = "🔊 Đang đọc: " + word;
-              return;
-            }
-          } catch {}
-          if (status) status.textContent = "⚠️ Thiết bị không hỗ trợ phát âm trực tiếp cho: " + word;
+          if (status) status.textContent = "🔊 Đang phát âm chuẩn: " + word + "...";
+          window.EduSuiteCloudSpeak(
+            word,
+            "en-US",
+            0.9,
+            () => { if (status) status.textContent = "✅ Đã phát âm xong: " + word; },
+            () => { if (status) status.textContent = "⚠️ Không tải được âm thanh (kiểm tra kết nối mạng / âm lượng Media)."; }
+          );
         },
         open(id) {
           const p = document.getElementById("es55Panel");

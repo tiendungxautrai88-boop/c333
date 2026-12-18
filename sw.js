@@ -1,5 +1,5 @@
-const CACHE_NAME = 'edusuite-fast-v2';
-const PRECACHE = ['./', './index.html', './landing-pages/kage.html'];
+const CACHE_NAME = 'edusuite-fast-v3';
+const PRECACHE = ['./landing-pages/kage.html'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -14,10 +14,10 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Network-first for HTML/JS so updates appear immediately; cache-first for static webp/fonts
+// Always revalidate HTML/JS bypassing browser disk max-age so updates appear immediately; cache-first for static binary assets
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  const isAsset = /\.(webp|png|jpg|jpeg|woff2?|ttf|mp3)$/i.test(e.request.url);
+  const isAsset = /\.(webp|png|jpg|jpeg|woff2?|ttf)$/i.test(e.request.url);
   if (isAsset) {
     e.respondWith(
       caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(e.request, { cache: 'no-cache' }).then((res) => {
       const copy = res.clone();
       caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
       return res;

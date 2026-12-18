@@ -20865,12 +20865,15 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         </div>
         <div class="flex flex-wrap gap-2">
           <input id="esMusicNameIn" type="text" placeholder="Tên bài hát..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
-          <input id="esMusicUrlIn" type="text" placeholder="Dán link .mp3 (hoặc chọn file)" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          <input id="esMusicUrlIn" type="text" placeholder="Dán link YouTube / YT Music / .mp3..." class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
           <label class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold cursor-pointer">📁 File<input type="file" accept="audio/*" class="hidden" onchange="EduSuiteMusic.addFile(this)"></label>
           <button type="button" onclick="EduSuiteMusic.addCustomUrl()" class="px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-extrabold">+ Thêm</button>
         </div>
         <div id="esCustomTracks" class="space-y-1.5"></div>
         <audio id="esCustomAudio" controls class="w-full hidden mt-1"></audio>
+        <div id="esYtPlayerWrap" class="hidden mt-2 rounded-xl overflow-hidden border border-pink-500/40 bg-black">
+          <iframe id="esYtIframe" class="w-full h-48" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
       </div>
     </div>
   </div>
@@ -23228,6 +23231,36 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       let ctx = null, node = null, customList = [];
       try { customList = JSON.parse(localStorage.getItem("es_custom_music_v1") || "[]"); } catch {}
 
+      function openDb() {
+        return new Promise((res, rej) => {
+          if (!window.indexedDB) return rej();
+          const req = indexedDB.open("es_music_idb", 1);
+          req.onupgradeneeded = () => { req.result.createObjectStore("tracks"); };
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej();
+        });
+      }
+      async function saveBlob(id, blob) {
+        try { const db = await openDb(); db.transaction("tracks", "readwrite").objectStore("tracks").put(blob, id); } catch {}
+      }
+      async function getBlob(id) {
+        try {
+          const db = await openDb();
+          return await new Promise((res) => {
+            const r = db.transaction("tracks", "readonly").objectStore("tracks").get(id);
+            r.onsuccess = () => res(r.result || null);
+            r.onerror = () => res(null);
+          });
+        } catch { return null; }
+      }
+      async function delBlob(id) {
+        try { const db = await openDb(); db.transaction("tracks", "readwrite").objectStore("tracks").delete(id); } catch {}
+      }
+      function extractYtId(url) {
+        const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/);
+        return m ? m[1] : null;
+      }
+
       function getLv() {
         const xp = window.EduSuiteProHub?.getXp ? window.EduSuiteProHub.getXp() : parseInt(localStorage.getItem("es_pro_xp") || "0", 10);
         return window.EduSuiteProHub?.getLevel ? window.EduSuiteProHub.getLevel(xp) : (xp >= 700 ? 5 : xp >= 450 ? 4 : xp >= 250 ? 3 : xp >= 100 ? 2 : 1);
@@ -23237,6 +23270,9 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (node) { try { node.stop(); } catch {} node = null; }
         const au = document.getElementById("esCustomAudio");
         if (au) { au.pause(); }
+        const ytW = document.getElementById("esYtPlayerWrap"), ytF = document.getElementById("esYtIframe");
+        if (ytF) ytF.src = "";
+        if (ytW) ytW.classList.add("hidden");
       }
       function playPreset(id) {
         const lv = getLv(), tr = PRESETS.find(x => x.id === id);
@@ -23278,29 +23314,52 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       function addCustomUrl() {
         const lv = getLv(), max = maxSlots(lv);
         if (customList.length >= max) { alert(`🔒 Level ${lv} chỉ thêm tối đa ${max} bài. Hãy tích XP lên cấp để mở thêm slot!`); return; }
-        const name = (document.getElementById("esMusicNameIn")?.value || "Nhạc cá nhân").trim();
         const url = (document.getElementById("esMusicUrlIn")?.value || "").trim();
-        if (!url) { alert("Hãy dán link .mp3 hoặc chọn file từ máy!"); return; }
-        customList.push({ name, url });
+        if (!url) { alert("Hãy dán link YouTube / YT Music / .mp3 hoặc chọn file từ máy!"); return; }
+        const ytId = extractYtId(url);
+        const name = (document.getElementById("esMusicNameIn")?.value || (ytId ? "YouTube Music" : "Nhạc cá nhân")).trim();
+        customList.push({ name, url, ytId: ytId || undefined });
         try { localStorage.setItem("es_custom_music_v1", JSON.stringify(customList)); } catch {}
         document.getElementById("esMusicNameIn").value = "";
         document.getElementById("esMusicUrlIn").value = "";
         render();
       }
-      function addFile(inp) {
+      async function addFile(inp) {
         const lv = getLv(), max = maxSlots(lv);
         if (customList.length >= max) { alert(`🔒 Level ${lv} chỉ thêm tối đa ${max} bài. Hãy lên cấp để mở thêm!`); return; }
         const f = inp.files?.[0]; if (!f) return;
-        customList.push({ name: f.name, url: URL.createObjectURL(f) });
+        const idbKey = "track_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        await saveBlob(idbKey, f);
+        customList.push({ name: f.name, idbKey });
+        try { localStorage.setItem("es_custom_music_v1", JSON.stringify(customList)); } catch {}
+        inp.value = "";
         render();
       }
-      function playCustom(i) {
+      async function playCustom(i) {
         stop();
+        const item = customList[i];
+        if (!item) return;
+        if (item.ytId) {
+          const ytW = document.getElementById("esYtPlayerWrap"), ytF = document.getElementById("esYtIframe");
+          if (ytW && ytF) {
+            ytF.src = `https://www.youtube.com/embed/${item.ytId}?autoplay=1`;
+            ytW.classList.remove("hidden");
+          }
+          return;
+        }
         const au = document.getElementById("esCustomAudio");
-        if (!au || !customList[i]) return;
-        au.src = customList[i].url; au.classList.remove("hidden"); au.play().catch(()=>{});
+        if (!au) return;
+        let src = item.url || "";
+        if (item.idbKey) {
+          const blob = await getBlob(item.idbKey);
+          if (blob) src = URL.createObjectURL(blob);
+        }
+        if (!src) { alert("Không tìm thấy dữ liệu bài hát này!"); return; }
+        au.src = src; au.classList.remove("hidden"); au.play().catch(()=>{});
       }
       function delCustom(i) {
+        const item = customList[i];
+        if (item?.idbKey) delBlob(item.idbKey);
         customList.splice(i, 1);
         try { localStorage.setItem("es_custom_music_v1", JSON.stringify(customList)); } catch {}
         render();

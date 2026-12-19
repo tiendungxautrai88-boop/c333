@@ -23885,26 +23885,40 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           ctx.ellipse(cx, cy, r + 14 + k * 9, (r + 14 + k * 9) * 0.34, rotY * (k % 2 ? -1 : 1) * 0.4, 0, Math.PI * 2);
           ctx.stroke();
         }
-        // Center Spirit Artwork (12 Zodiac illustrated pets)
-        const petImg = z ? getPetImg(z.sign) : null;
-        if (petImg && petImg.complete && petImg.naturalWidth > 0) {
-          const ir = lv >= 70 ? 44 : lv >= 40 ? 40 : 36;
+        // Center Spirit Artwork: Lv.1-14 shows animated hatching egg; Lv.15+ reveals Zodiac pet with floating motion
+        const tNow = performance.now() * 0.004;
+        if (lv < 15) {
+          const wob = Math.sin(tNow * 1.8) * 0.14;
+          const bob = Math.sin(tNow * 2.2) * 3;
           ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, cy, ir, 0, Math.PI * 2);
-          ctx.clip();
-          ctx.drawImage(petImg, cx - ir, cy - ir, ir * 2, ir * 2);
-          ctx.restore();
-          ctx.strokeStyle = c1;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(cx, cy, ir, 0, Math.PI * 2);
-          ctx.stroke();
-        } else {
-          ctx.font = `${lv >= 70 ? 40 : 34}px sans-serif`;
+          ctx.translate(cx, cy + bob);
+          ctx.rotate(wob);
+          ctx.font = "40px sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          const icon = z ? z.pet.split(" ")[0] : "🥚";
-          ctx.fillText(icon, cx, cy);
+          ctx.fillText("🥚", 0, 0);
+          ctx.restore();
+        } else {
+          const bob = Math.sin(tNow * 1.4) * 3.5;
+          const petImg = z ? getPetImg(z.sign) : null;
+          if (petImg && petImg.complete && petImg.naturalWidth > 0) {
+            const ir = lv >= 70 ? 44 : lv >= 40 ? 40 : 36;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy + bob, ir, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(petImg, cx - ir, cy + bob - ir, ir * 2, ir * 2);
+            ctx.restore();
+            ctx.strokeStyle = c1;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy + bob, ir, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.font = `${lv >= 70 ? 40 : 34}px sans-serif`;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            const icon = z ? z.pet.split(" ")[0] : "🥚";
+            ctx.fillText(icon, cx, cy + bob);
+          }
         }
         ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#f8fafc";
         ctx.fillText(`${z ? z.sign : "Chưa chọn cung"} • ${stage(lv)}`, cx, H - 14);

@@ -23862,38 +23862,21 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
         const tNow = performance.now() * 0.004;
         if (lv < 15) {
-          // Warm egg-incubation aura (no wireframe cage): soft golden glow + rising sparkles + warm nest
-          const pulse = 0.5 + 0.5 * Math.sin(tNow * 1.5);
-          const nestG = ctx.createRadialGradient(cx, cy + 8, 6, cx, cy + 8, 62 + pulse * 10);
-          nestG.addColorStop(0, "rgba(251, 191, 36, 0.42)");
-          nestG.addColorStop(0.55, "rgba(245, 158, 11, 0.16)");
+          // Steady warm egg-incubation aura (no blinking/pulsing)
+          const nestG = ctx.createRadialGradient(cx, cy + 8, 6, cx, cy + 8, 66);
+          nestG.addColorStop(0, "rgba(251, 191, 36, 0.38)");
+          nestG.addColorStop(0.55, "rgba(245, 158, 11, 0.14)");
           nestG.addColorStop(1, "transparent");
           ctx.fillStyle = nestG;
           ctx.beginPath(); ctx.arc(cx, cy + 8, 72, 0, Math.PI * 2); ctx.fill();
 
-          // Warm nest base
           ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(cx, cy + 24, 32, 9, 0, 0, Math.PI * 2); ctx.stroke();
 
-          // Rising warm incubation sparkles
-          for (let s = 0; s < 5; s++) {
-            const ph = (tNow * 0.35 + s * 0.2) % 1;
-            const sx = cx + Math.sin(tNow + s * 1.7) * 26;
-            const sy = cy + 22 - ph * 64;
-            ctx.fillStyle = `rgba(253, 224, 71, ${(1 - ph) * 0.85})`;
-            ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
-          }
-
-          const wob = Math.sin(tNow * 1.8) * 0.14;
-          const bob = Math.sin(tNow * 2.2) * 3;
-          ctx.save();
-          ctx.translate(cx, cy + bob);
-          ctx.rotate(wob);
           ctx.font = "42px sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText("🥚", 0, 0);
-          ctx.restore();
+          ctx.fillText("🥚", cx, cy);
         } else {
           // 3D Octahedron / Crystal Spirit Aura for hatched Zodiac Pet (Lv.15+)
           const r = lv >= 100 ? 68 : lv >= 70 ? 60 : lv >= 40 ? 52 : 44;

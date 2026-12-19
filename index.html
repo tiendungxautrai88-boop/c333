@@ -23819,7 +23819,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           }).join("");
         }
       }
-      let rotY = 0.4, rotX = 0.25, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0;
+      let rotY = 0.4, rotX = 0.25, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0, tapPop = 0, tapFx = [];
       const COLORS = {
         "Bạch Dương":["#fb7185","#f97316"],"Sư Tử":["#fbbf24","#ef4444"],"Nhân Mã":["#f59e0b","#ec4899"],
         "Kim Ngưu":["#34d399","#10b981"],"Xử Nữ":["#a3e635","#2dd4bf"],"Ma Kết":["#fbbf24","#14b8a6"],
@@ -23874,9 +23874,9 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(cx, cy + 24, 32, 9, 0, 0, Math.PI * 2); ctx.stroke();
 
-          ctx.font = "42px sans-serif";
+          ctx.font = `${42 + Math.round(tapPop * 8)}px sans-serif`;
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText("🥚", cx, cy);
+          ctx.fillText("🥚", cx, cy - tapPop * 6);
         } else {
           // 3D Octahedron / Crystal Spirit Aura for hatched Zodiac Pet (Lv.15+)
           const r = lv >= 100 ? 68 : lv >= 70 ? 60 : lv >= 40 ? 52 : 44;
@@ -23927,12 +23927,35 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         }
         ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#f8fafc";
         ctx.fillText(`${z ? z.sign : "Chưa chọn cung"} • ${stage(lv)}`, cx, H - 14);
+
+        // Interactive tap ripple & sparkle effects
+        if (tapPop > 0.01) tapPop *= 0.85; else tapPop = 0;
+        for (let i = tapFx.length - 1; i >= 0; i--) {
+          const f = tapFx[i];
+          f.t += 0.06;
+          if (f.t >= 1) { tapFx.splice(i, 1); continue; }
+          ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - f.t) * 0.85})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 10 + f.t * 36, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = "14px sans-serif";
+          ctx.fillStyle = `rgba(255, 255, 255, ${1 - f.t})`;
+          ctx.fillText(f.icon, f.x + f.dx * f.t * 28, f.y - f.t * 32);
+        }
       }
       function init3D() {
         const cv = document.getElementById("esPet3DCanvas");
         if (cv && !cv.dataset.bound) {
           cv.dataset.bound = "1";
-          cv.addEventListener("pointerdown", (e) => { drag = true; lx = e.clientX; ly = e.clientY; });
+          cv.addEventListener("pointerdown", (e) => {
+            drag = true; lx = e.clientX; ly = e.clientY;
+            const r = cv.getBoundingClientRect();
+            const px = (e.clientX - r.left) * (cv.width / r.width);
+            const py = (e.clientY - r.top) * (cv.height / r.height);
+            tapPop = 1;
+            const icons = ["✨", "💛", "⭐"];
+            tapFx.push({ x: px, y: py, t: 0, dx: (Math.random() - 0.5) * 1.4, icon: icons[tapFx.length % icons.length] });
+            draw3D();
+          });
           window.addEventListener("pointermove", (e) => {
             if (!drag) return;
             rotY += (e.clientX - lx) * 0.015; rotX += (e.clientY - ly) * 0.015;

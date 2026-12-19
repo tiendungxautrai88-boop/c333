@@ -23895,10 +23895,9 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(cx, cy + 24, 32, 9, 0, 0, Math.PI * 2); ctx.stroke();
 
-          const spinScale = Math.max(0.25, Math.abs(Math.cos(rotY)));
           ctx.save();
           ctx.translate(cx, cy - tapPop * 6);
-          ctx.scale(spinScale, 1);
+          ctx.rotate(Math.sin(rotY) * 0.18);
           ctx.font = `${42 + Math.round(tapPop * 8)}px sans-serif`;
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText("🥚", 0, 0);

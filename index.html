@@ -23860,44 +23860,66 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
         if (burst > 0) burst--;
 
-        // 3D Octahedron / Crystal Spirit Aura
-        const r = lv >= 100 ? 68 : lv >= 70 ? 60 : lv >= 40 ? 52 : lv >= 15 ? 44 : 36;
-        const pts = [[0,-r,0],[r,0,0],[0,0,r],[-r,0,0],[0,0,-r],[0,r,0]];
-        const cy1 = Math.cos(rotY), sy1 = Math.sin(rotY), cx1 = Math.cos(rotX), sx1 = Math.sin(rotX);
-        const proj = pts.map(([x,y,z0]) => {
-          const x1 = x * cy1 - z0 * sy1, z1 = x * sy1 + z0 * cy1;
-          const y2 = y * cx1 - z1 * sx1, z2 = y * sx1 + z1 * cx1;
-          const s = 220 / (220 + z2);
-          return [cx + x1 * s, cy + y2 * s];
-        });
-        const edges = [[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4],[1,2],[2,3],[3,4],[4,1]];
-        ctx.strokeStyle = c1; ctx.lineWidth = lv >= 40 ? 2.4 : 1.6;
-        ctx.beginPath();
-        edges.forEach(([a,b]) => { ctx.moveTo(proj[a][0], proj[a][1]); ctx.lineTo(proj[b][0], proj[b][1]); });
-        ctx.stroke();
-
-        // Orbiting 3D rings for evolved stages
-        const rings = lv >= 100 ? 3 : lv >= 40 ? 2 : lv >= 15 ? 1 : 0;
-        for (let k = 0; k < rings; k++) {
-          ctx.strokeStyle = k % 2 ? c2 : "#fde047";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, r + 14 + k * 9, (r + 14 + k * 9) * 0.34, rotY * (k % 2 ? -1 : 1) * 0.4, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        // Center Spirit Artwork: Lv.1-14 shows animated hatching egg; Lv.15+ reveals Zodiac pet with floating motion
         const tNow = performance.now() * 0.004;
         if (lv < 15) {
+          // Warm egg-incubation aura (no wireframe cage): soft golden glow + rising sparkles + warm nest
+          const pulse = 0.5 + 0.5 * Math.sin(tNow * 1.5);
+          const nestG = ctx.createRadialGradient(cx, cy + 8, 6, cx, cy + 8, 62 + pulse * 10);
+          nestG.addColorStop(0, "rgba(251, 191, 36, 0.42)");
+          nestG.addColorStop(0.55, "rgba(245, 158, 11, 0.16)");
+          nestG.addColorStop(1, "transparent");
+          ctx.fillStyle = nestG;
+          ctx.beginPath(); ctx.arc(cx, cy + 8, 72, 0, Math.PI * 2); ctx.fill();
+
+          // Warm nest base
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(cx, cy + 24, 32, 9, 0, 0, Math.PI * 2); ctx.stroke();
+
+          // Rising warm incubation sparkles
+          for (let s = 0; s < 5; s++) {
+            const ph = (tNow * 0.35 + s * 0.2) % 1;
+            const sx = cx + Math.sin(tNow + s * 1.7) * 26;
+            const sy = cy + 22 - ph * 64;
+            ctx.fillStyle = `rgba(253, 224, 71, ${(1 - ph) * 0.85})`;
+            ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+
           const wob = Math.sin(tNow * 1.8) * 0.14;
           const bob = Math.sin(tNow * 2.2) * 3;
           ctx.save();
           ctx.translate(cx, cy + bob);
           ctx.rotate(wob);
-          ctx.font = "40px sans-serif";
+          ctx.font = "42px sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText("🥚", 0, 0);
           ctx.restore();
         } else {
+          // 3D Octahedron / Crystal Spirit Aura for hatched Zodiac Pet (Lv.15+)
+          const r = lv >= 100 ? 68 : lv >= 70 ? 60 : lv >= 40 ? 52 : 44;
+          const pts = [[0,-r,0],[r,0,0],[0,0,r],[-r,0,0],[0,0,-r],[0,r,0]];
+          const cy1 = Math.cos(rotY), sy1 = Math.sin(rotY), cx1 = Math.cos(rotX), sx1 = Math.sin(rotX);
+          const proj = pts.map(([x,y,z0]) => {
+            const x1 = x * cy1 - z0 * sy1, z1 = x * sy1 + z0 * cy1;
+            const y2 = y * cx1 - z1 * sx1, z2 = y * sx1 + z1 * cx1;
+            const s = 220 / (220 + z2);
+            return [cx + x1 * s, cy + y2 * s];
+          });
+          const edges = [[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4],[1,2],[2,3],[3,4],[4,1]];
+          ctx.strokeStyle = c1; ctx.lineWidth = lv >= 40 ? 2.4 : 1.6;
+          ctx.beginPath();
+          edges.forEach(([a,b]) => { ctx.moveTo(proj[a][0], proj[a][1]); ctx.lineTo(proj[b][0], proj[b][1]); });
+          ctx.stroke();
+
+          const rings = lv >= 100 ? 3 : lv >= 40 ? 2 : 1;
+          for (let k = 0; k < rings; k++) {
+            ctx.strokeStyle = k % 2 ? c2 : "#fde047";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r + 14 + k * 9, (r + 14 + k * 9) * 0.34, rotY * (k % 2 ? -1 : 1) * 0.4, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
           const bob = Math.sin(tNow * 1.4) * 3.5;
           const petImg = z ? getPetImg(z.sign) : null;
           if (petImg && petImg.complete && petImg.naturalWidth > 0) {

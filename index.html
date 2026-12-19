@@ -23826,6 +23826,24 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         "Song Tử":["#38bdf8","#a855f7"],"Thiên Bình":["#60a5fa","#f472b6"],"Bảo Bình":["#22d3ee","#818cf8"],
         "Cự Giải":["#38bdf8","#2dd4bf"],"Bọ Cạp":["#c084fc","#f43f5e"],"Song Ngư":["#818cf8","#34d399"]
       };
+      const ZODIAC_IMG = {
+        "Bạch Dương":"assets/zodiac/bach-duong.png","Kim Ngưu":"assets/zodiac/kim-nguu.png","Song Tử":"assets/zodiac/song-tu.png",
+        "Cự Giải":"assets/zodiac/cu-giai.png","Sư Tử":"assets/zodiac/su-tu.png","Xử Nữ":"assets/zodiac/xu-nu.png",
+        "Thiên Bình":"assets/zodiac/thien-binh.png","Bọ Cạp":"assets/zodiac/bo-cap.png","Nhân Mã":"assets/zodiac/nhan-ma.png",
+        "Ma Kết":"assets/zodiac/ma-ket.png","Bảo Bình":"assets/zodiac/bao-binh.png","Song Ngư":"assets/zodiac/song-ngu.png"
+      };
+      const imgCache = {};
+      function getPetImg(sign) {
+        if (!sign || !ZODIAC_IMG[sign]) return null;
+        if (!imgCache[sign]) {
+          const im = new Image();
+          im.decoding = "async";
+          im.src = ZODIAC_IMG[sign];
+          im.onload = () => draw3D();
+          imgCache[sign] = im;
+        }
+        return imgCache[sign];
+      }
       function draw3D() {
         const cv = document.getElementById("esPet3DCanvas");
         const card = document.getElementById("esZodiacPetCard");
@@ -23867,17 +23885,24 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           ctx.ellipse(cx, cy, r + 14 + k * 9, (r + 14 + k * 9) * 0.34, rotY * (k % 2 ? -1 : 1) * 0.4, 0, Math.PI * 2);
           ctx.stroke();
         }
-        // Center Spirit Icon (Song Ngư = 2 con cá bơi ngược nhau)
-        ctx.font = `${lv >= 70 ? 40 : 34}px sans-serif`;
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        if (z && z.sign === "Song Ngư") {
-          ctx.fillText("🐟", cx - 14, cy - 12);
+        // Center Spirit Artwork (12 Zodiac illustrated pets)
+        const petImg = z ? getPetImg(z.sign) : null;
+        if (petImg && petImg.complete && petImg.naturalWidth > 0) {
+          const ir = lv >= 70 ? 44 : lv >= 40 ? 40 : 36;
           ctx.save();
-          ctx.translate(cx + 14, cy + 12);
-          ctx.scale(-1, 1);
-          ctx.fillText("🐠", 0, 0);
+          ctx.beginPath();
+          ctx.arc(cx, cy, ir, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(petImg, cx - ir, cy - ir, ir * 2, ir * 2);
           ctx.restore();
+          ctx.strokeStyle = c1;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ir, 0, Math.PI * 2);
+          ctx.stroke();
         } else {
+          ctx.font = `${lv >= 70 ? 40 : 34}px sans-serif`;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
           const icon = z ? z.pet.split(" ")[0] : "🥚";
           ctx.fillText(icon, cx, cy);
         }

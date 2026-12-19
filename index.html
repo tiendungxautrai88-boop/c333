@@ -23773,11 +23773,11 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
     window.EduSuiteZodiacPet = (function () {
       const ZODIAC = [
-        ["Ma Kết","🐐 Dê Biển Thần (Ma Kết)",1,19],["Bảo Bình","🏺 Thần Nước Bảo Bình",2,18],["Song Ngư","🐟🐟 Song Ngư (2 Cá Bơi Ngược)",3,20],
-        ["Bạch Dương","🐏 Cừu Vàng Bạch Dương",4,19],["Kim Ngưu","🐂 Bò Thần Kim Ngưu",5,20],["Song Tử","👯 Song Tử Tinh Linh",6,20],
-        ["Cự Giải","🦀 Cua Giáp Cự Giải",7,22],["Sư Tử","🦁 Sư Tử Thái Dương",8,22],["Xử Nữ","🧚‍♀️ Trinh Nữ Xử Nữ",9,22],
-        ["Thiên Bình","⚖️ Thiên Bình Cân Bằng",10,22],["Bọ Cạp","🦂 Bọ Cạp Hắc Ám",11,21],["Nhân Mã","🏹 Nhân Mã Xạ Thủ",12,21],
-        ["Ma Kết","🐐 Dê Biển Thần (Ma Kết)",12,31]
+        ["Ma Kết","🐐 Dê Biển (Ma Kết)",1,19],["Bảo Bình","🏺 Thần Nước Bảo Bình",2,18],["Song Ngư","🐟🐟 Song Ngư (2 Cá Bơi Ngược)",3,20],
+        ["Bạch Dương","🐏 Cừu Lửa (Bạch Dương)",4,19],["Kim Ngưu","🐂 Bò Vòng Hoa (Kim Ngưu)",5,20],["Song Tử","🦊 Cặp Cáo Xanh (Song Tử)",6,20],
+        ["Cự Giải","🦀 Cua Vỏ Trăng (Cự Giải)",7,22],["Sư Tử","🦁 Sư Tử Vương Miện",8,22],["Xử Nữ","🦌 Hươu Trắng (Xử Nữ)",9,22],
+        ["Thiên Bình","🕊️ Bồ Câu Mang Cân",10,22],["Bọ Cạp","🦂 Bọ Cạp Đêm",11,21],["Nhân Mã","🏹 Cung Thủ (Nhân Mã)",12,21],
+        ["Ma Kết","🐐 Dê Biển (Ma Kết)",12,31]
       ];
       function getWeekKey() {
         const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -23820,10 +23820,16 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         }
       }
       let rotY = 0.4, rotX = 0.25, velY = 0, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0, tapPop = 0, tapFx = [], hatchFx = [];
+      const ZODIAC_FX = {
+        "Bạch Dương":["🔥","✨","⚡"],"Kim Ngưu":["🌸","✨","💛"],"Song Tử":["⭐","✨","💫"],
+        "Cự Giải":["🌙","🫧","✨"],"Sư Tử":["☀️","👑","✨"],"Xử Nữ":["🌾","🍃","✨"],
+        "Thiên Bình":["⚖️","🕊️","✨"],"Bọ Cạp":["💜","⚡","✨"],"Nhân Mã":["🏹","🌟","✨"],
+        "Ma Kết":["🌊","💎","✨"],"Bảo Bình":["💧","✨","🌊"],"Song Ngư":["🫧","🐟","✨"]
+      };
       function triggerLevelFx(isHatch, signName, newLv) {
         burst = isHatch ? 36 : 20;
         tapPop = 1.4;
-        const icons = isHatch ? ["🐣","✨","🌟","🎉","💫"] : ["⬆️","✨","💛","🔥"];
+        const icons = isHatch ? ["🐣","✨","🌟","🎉","💫"] : (ZODIAC_FX[signName] || ["⬆️","✨","💛","🔥"]);
         for (let i = 0; i < (isHatch ? 18 : 10); i++) {
           const ang = (Math.PI * 2 * i) / (isHatch ? 18 : 10);
           hatchFx.push({ x: 140, y: 95, vx: Math.cos(ang) * (2.2 + Math.random() * 2), vy: Math.sin(ang) * (2 + Math.random() * 2), t: 0, icon: icons[i % icons.length] });
@@ -23986,7 +23992,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             const px = (e.clientX - r.left) * (cv.width / r.width);
             const py = (e.clientY - r.top) * (cv.height / r.height);
             tapPop = 1;
-            const icons = ["✨", "💛", "⭐"];
+            const curSign = getZodiac(load().dob)?.sign || "";
+            const icons = ZODIAC_FX[curSign] || ["✨", "💛", "⭐"];
             tapFx.push({ x: px, y: py, t: 0, dx: (Math.random() - 0.5) * 1.4, icon: icons[tapFx.length % icons.length] });
             draw3D();
           });

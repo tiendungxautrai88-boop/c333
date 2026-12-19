@@ -22698,8 +22698,9 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           window.addEventListener("pointerup", () => { dragging = false; });
         }
         let geoInView = true;
-        if ("IntersectionObserver" in window && canvas) {
-          new IntersectionObserver((es) => { geoInView = !!es[0]?.isIntersecting; }).observe(canvas);
+        const geoCv = document.getElementById("esGeom3DCanvas");
+        if ("IntersectionObserver" in window && geoCv) {
+          new IntersectionObserver((es) => { geoInView = !!es[0]?.isIntersecting; }).observe(geoCv);
         }
         let geoLast = performance.now();
         function geoLoop(now) {

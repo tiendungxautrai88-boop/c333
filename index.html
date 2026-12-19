@@ -23819,7 +23819,28 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           }).join("");
         }
       }
-      let rotY = 0.4, rotX = 0.25, velY = 0, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0, tapPop = 0, tapFx = [];
+      let rotY = 0.4, rotX = 0.25, velY = 0, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0, tapPop = 0, tapFx = [], hatchFx = [];
+      function triggerLevelFx(isHatch, signName, newLv) {
+        burst = isHatch ? 36 : 20;
+        tapPop = 1.4;
+        const icons = isHatch ? ["🐣","✨","🌟","🎉","💫"] : ["⬆️","✨","💛","🔥"];
+        for (let i = 0; i < (isHatch ? 18 : 10); i++) {
+          const ang = (Math.PI * 2 * i) / (isHatch ? 18 : 10);
+          hatchFx.push({ x: 140, y: 95, vx: Math.cos(ang) * (2.2 + Math.random() * 2), vy: Math.sin(ang) * (2 + Math.random() * 2), t: 0, icon: icons[i % icons.length] });
+        }
+        try {
+          const c = new (window.AudioContext || window.webkitAudioContext)();
+          const notes = isHatch ? [523, 659, 784, 1046] : [587, 880];
+          notes.forEach((f, i) => {
+            const o = c.createOscillator(), g = c.createGain();
+            o.frequency.value = f; g.gain.value = 0.05; o.connect(g); g.connect(c.destination);
+            o.start(c.currentTime + i * 0.08); o.stop(c.currentTime + i * 0.08 + 0.14);
+          });
+        } catch {}
+        if (typeof showToast === "function") {
+          showToast(isHatch ? `🐣 CHÚC MỪNG! Trứng đã nở thành Linh Thú ${signName}!` : `⬆️ Linh Thú ${signName} thăng lên Cấp ${newLv}!`, "success");
+        }
+      }
       const COLORS = {
         "Bạch Dương":["#fb7185","#f97316"],"Sư Tử":["#fbbf24","#ef4444"],"Nhân Mã":["#f59e0b","#ec4899"],
         "Kim Ngưu":["#34d399","#10b981"],"Xử Nữ":["#a3e635","#2dd4bf"],"Ma Kết":["#fbbf24","#14b8a6"],
@@ -23946,6 +23967,14 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           ctx.fillStyle = `rgba(255, 255, 255, ${1 - f.t})`;
           ctx.fillText(f.icon, f.x + f.dx * f.t * 28, f.y - f.t * 32);
         }
+        for (let i = hatchFx.length - 1; i >= 0; i--) {
+          const h = hatchFx[i];
+          h.x += h.vx; h.y += h.vy; h.t += 0.035;
+          if (h.t >= 1) { hatchFx.splice(i, 1); continue; }
+          ctx.font = "15px sans-serif";
+          ctx.fillStyle = `rgba(255,255,255,${1 - h.t})`;
+          ctx.fillText(h.icon, h.x, h.y);
+        }
       }
       function init3D() {
         const cv = document.getElementById("esPet3DCanvas");
@@ -24013,7 +24042,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const oldLv = st.lv;
         st.food -= 1; st.exp += 50;
         if (st.exp >= 100) { st.exp -= 100; st.lv = Math.min(100, st.lv + 1); }
-        if (st.lv > oldLv) burst = 16;
+        if (st.lv > oldLv) triggerLevelFx(oldLv < 15 && st.lv >= 15, getZodiac(st.dob)?.sign || "", st.lv);
         previewLv = 0;
         save(st); render(); draw3D();
       }
@@ -24026,7 +24055,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         st.exp += gainExp;
         while (st.exp >= 100 && st.lv < 100) { st.exp -= 100; st.lv++; }
         if (st.lv >= 100) st.exp = 0;
-        if (st.lv > oldLv) burst = 16;
+        if (st.lv > oldLv) triggerLevelFx(oldLv < 15 && st.lv >= 15, getZodiac(st.dob)?.sign || "", st.lv);
         save(st); render(); draw3D();
       }
       setTimeout(() => { render(); init3D(); draw3D(); }, 160);

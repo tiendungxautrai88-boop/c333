@@ -23819,7 +23819,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           }).join("");
         }
       }
-      let rotY = 0.4, rotX = 0.25, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0, tapPop = 0, tapFx = [];
+      let rotY = 0.4, rotX = 0.25, velY = 0, previewLv = 0, burst = 0, drag = false, lx = 0, ly = 0, tapPop = 0, tapFx = [];
       const COLORS = {
         "Bạch Dương":["#fb7185","#f97316"],"Sư Tử":["#fbbf24","#ef4444"],"Nhân Mã":["#f59e0b","#ec4899"],
         "Kim Ngưu":["#34d399","#10b981"],"Xử Nữ":["#a3e635","#2dd4bf"],"Ma Kết":["#fbbf24","#14b8a6"],
@@ -23874,9 +23874,14 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(cx, cy + 24, 32, 9, 0, 0, Math.PI * 2); ctx.stroke();
 
+          const spinScale = Math.max(0.25, Math.abs(Math.cos(rotY)));
+          ctx.save();
+          ctx.translate(cx, cy - tapPop * 6);
+          ctx.scale(spinScale, 1);
           ctx.font = `${42 + Math.round(tapPop * 8)}px sans-serif`;
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText("🥚", cx, cy - tapPop * 6);
+          ctx.fillText("🥚", 0, 0);
+          ctx.restore();
         } else {
           // 3D Octahedron / Crystal Spirit Aura for hatched Zodiac Pet (Lv.15+)
           const r = lv >= 100 ? 68 : lv >= 70 ? 60 : lv >= 40 ? 52 : 44;
@@ -23947,7 +23952,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (cv && !cv.dataset.bound) {
           cv.dataset.bound = "1";
           cv.addEventListener("pointerdown", (e) => {
-            drag = true; lx = e.clientX; ly = e.clientY;
+            drag = true; lx = e.clientX; ly = e.clientY; velY = 0;
+            try { cv.setPointerCapture(e.pointerId); } catch {}
             const r = cv.getBoundingClientRect();
             const px = (e.clientX - r.left) * (cv.width / r.width);
             const py = (e.clientY - r.top) * (cv.height / r.height);
@@ -23956,12 +23962,15 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
             tapFx.push({ x: px, y: py, t: 0, dx: (Math.random() - 0.5) * 1.4, icon: icons[tapFx.length % icons.length] });
             draw3D();
           });
-          window.addEventListener("pointermove", (e) => {
+          cv.addEventListener("pointermove", (e) => {
             if (!drag) return;
-            rotY += (e.clientX - lx) * 0.015; rotX += (e.clientY - ly) * 0.015;
+            const dx = e.clientX - lx, dy = e.clientY - ly;
+            velY = dx * 0.02;
+            rotY += velY; rotX += dy * 0.015;
             lx = e.clientX; ly = e.clientY; draw3D();
           });
-          window.addEventListener("pointerup", () => { drag = false; });
+          cv.addEventListener("pointerup", () => { drag = false; });
+          cv.addEventListener("pointercancel", () => { drag = false; });
         }
         let petInView = false;
         if ("IntersectionObserver" in window && cv) {
@@ -23976,7 +23985,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           if (!card || card.classList.contains("hidden") || !study || study.classList.contains("hidden")) return;
           const dt = Math.min(0.05, (now - petLast) / 1000);
           petLast = now;
-          rotY += dt * 0.65;
+          if (Math.abs(velY) > 0.002) { rotY += velY; velY *= 0.92; } else { velY = 0; rotY += dt * 0.65; }
           draw3D();
         }
         requestAnimationFrame(petLoop);

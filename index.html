@@ -1782,10 +1782,25 @@
                 <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1">Bảng Thành Tích 3D Lưới Nhện</h2>
                 <p class="text-xs text-slate-400">Kéo để xoay góc nhìn 3D • Di chuột hoặc chạm vào từng đỉnh để xem chi tiết</p>
               </div>
-              <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-                <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">
-                  Tổng hợp Đa môn (ĐGNL)
-                </span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="(function(){var b=document.getElementById('dgnlDragonStageWrap'),f=document.getElementById('dgnlDragonFrame');if(!b||!f)return;var open=b.classList.toggle('hidden');if(!open&&!f.dataset.loaded){f.src='dragon-achievement.html?v=152';f.dataset.loaded='1';}})()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-slate-950 text-xs font-extrabold shadow">🐉 Màn Rồng 3D</button>
+                <a href="dragon-achievement.html?v=152" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-200 text-xs font-bold">⛶ Toàn màn</a>
+                <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                  <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">
+                    Tổng hợp Đa môn (ĐGNL)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- KHUNG MÀN XUẤT HIỆN RỒNG 3D (ĐGNL) -->
+            <div id="dgnlDragonStageWrap" class="hidden rounded-2xl overflow-hidden border border-amber-500/45 bg-slate-950 shadow-2xl">
+              <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] text-amber-200 font-bold">
+                <span>🐉 Màn Xuất Hiện Rồng 3D — Bảng Thành Tích (Tự tối ưu máy yếu / mạnh)</span>
+                <button type="button" onclick="document.getElementById('dgnlDragonStageWrap').classList.add('hidden')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">✕ Đóng</button>
+              </div>
+              <div class="w-full mx-auto max-w-[960px] h-[440px] sm:h-[520px] bg-[#04060c]">
+                <iframe id="dgnlDragonFrame" title="Màn Xuất Hiện Rồng 3D" class="w-full h-full border-0" allow="autoplay; fullscreen" loading="lazy"></iframe>
               </div>
             </div>
 
@@ -10430,6 +10445,7 @@
 
         <!-- Verified Answer Key Table/List -->
         <div id="val-audit-list" class="space-y-2.5 max-h-[54vh] overflow-y-auto pr-1"></div>
+      </div>
     </div>
   </div>
 
@@ -10592,6 +10608,7 @@
 
           <div id="spk-mispronounced-tips" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5"></div>
         </div>
+      </div>
     </div>
   </div>
 
@@ -17388,7 +17405,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <h3 class="text-base font-extrabold text-slate-900">Tổng Kết Điểm &amp; Nhật Ký Vi Phạm</h3>
           <span id="pg-final-score" class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-mono text-sm font-extrabold">Điểm: -- / 10</span>
         </div>
-        <div id="pg-spider-wrap" class="bg-slate-950 text-slate-100 rounded-2xl border border-slate-800 shadow-xl overflow-hidden">
+        <div id="pg-spider-wrap" class="bg-slate-950 text-slate-100 rounded-2xl border border-slate-800 shadow-xl overflow-hidden" style="background:#020617;color:#f1f5f9;">
           <div class="h-1.5 w-full" style="background:linear-gradient(90deg,#ff595e,#ff924c,#ffca3a,#8ac926,#1982c4,#6a4c93)"></div>
           <div class="p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -17396,6 +17413,20 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
                 <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[11px] font-bold">3D Radar Analytics</span>
                 <h3 class="text-base sm:text-lg font-extrabold text-white mt-1">Bảng Thành Tích 3D Lưới Nhện</h3>
                 <p class="text-xs text-slate-400">Kéo để xoay góc nhìn 3D • Di chuột hoặc chạm vào từng đỉnh để xem chi tiết</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="(function(){var b=document.getElementById('pgDragonStageWrap'),f=document.getElementById('pgDragonFrame');if(!b||!f)return;var open=b.classList.toggle('hidden');if(!open&&!f.dataset.loaded){f.src='dragon-achievement.html?v=152';f.dataset.loaded='1';}})()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-slate-950 text-xs font-extrabold shadow">🐉 Màn Rồng 3D</button>
+                <a href="dragon-achievement.html?v=152" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-200 text-xs font-bold">⛶ Toàn màn</a>
+              </div>
+            </div>
+            <!-- KHUNG MÀN XUẤT HIỆN RỒNG 3D (POLYGUARD) -->
+            <div id="pgDragonStageWrap" class="hidden rounded-2xl overflow-hidden border border-amber-500/45 bg-slate-950 shadow-2xl">
+              <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] text-amber-200 font-bold">
+                <span>🐉 Màn Xuất Hiện Rồng 3D — Bảng Thành Tích (Tự tối ưu máy yếu / mạnh)</span>
+                <button type="button" onclick="document.getElementById('pgDragonStageWrap').classList.add('hidden')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">✕ Đóng</button>
+              </div>
+              <div class="w-full mx-auto max-w-[960px] h-[440px] sm:h-[520px] bg-[#04060c]">
+                <iframe id="pgDragonFrame" title="Màn Xuất Hiện Rồng 3D" class="w-full h-full border-0" allow="autoplay; fullscreen" loading="lazy"></iframe>
               </div>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">

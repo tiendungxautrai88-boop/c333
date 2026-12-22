@@ -21184,9 +21184,17 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         <div class="flex flex-wrap gap-2 items-center">
           <button type="button" onclick="OhmLensApp.openCam()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">📸 Chụp Camera</button>
           <label class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">🖼️ Tải ảnh lên<input id="olFileIn" type="file" accept="image/*" class="hidden" onchange="OhmLensApp.onFile(this)"></label>
-          <button type="button" onclick="OhmLensApp.loadDemo()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">✨ Ảnh mẫu (3 điện trở)</button>
-          <button type="button" onclick="OhmLensApp.loadPowerSupplyPreset()" class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold">🔌 Mạch Nguồn Thực Tế</button>
-          <input id="olApiKey" type="password" placeholder="Gemini API Key (tùy chọn cho Vision AI)" onchange="localStorage.setItem('ol_gemini_key',this.value)" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
+          <button type="button" onclick="OhmLensApp.loadDemo()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">✨ Ảnh mẫu</button>
+          <button type="button" onclick="OhmLensApp.loadPowerSupplyPreset()" class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold">🔌 Mạch Nguồn</button>
+          <input id="olApiKey" type="password" placeholder="Gemini API Key (tùy chọn cho Vision AI)" onchange="localStorage.setItem('ol_gemini_key',this.value)" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
+        </div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <input id="olContextIn" type="text" placeholder="📝 Ngữ cảnh đo (VD: đo nguồn DC 12V, kiểm tra cầu chì...)" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
+          <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600 cursor-pointer font-bold text-cyan-300"><input id="olEnhanceCb" type="checkbox" checked onchange="OhmLensApp.toggleEnhance()"> ✨ AI Làm rõ ảnh mờ</label>
+          <button type="button" onclick="OhmLensApp.rotateImg()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">🔄 Xoay 90°</button>
+          <button type="button" onclick="OhmLensApp.toggleBeforeAfter()" id="olBaBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">👁️ Trước / Sau</button>
+          <button type="button" onclick="OhmLensApp.exportData('json')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">⬇ JSON</button>
+          <button type="button" onclick="OhmLensApp.exportData('csv')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">⬇ CSV</button>
         </div>
 
         <div id="olCamBox" class="hidden p-2.5 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-2">
@@ -24228,7 +24236,58 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         { id:"R2", type:"4-band", code_or_colors:"Vàng - Tím - Đỏ - Vàng kim", value_ohm:4700, tolerance_pct:5, confidence:0.94, status:"ok", bbox:{x:0.40,y:0.48,w:0.22,h:0.14}, checked:true },
         { id:"R3", type:"SMD", code_or_colors:"103", value_ohm:10000, tolerance_pct:1, confidence:0.98, status:"ok", bbox:{x:0.68,y:0.28,w:0.18,h:0.12}, checked:true }
       ];
-      let selIdx = 0, camStream = null;
+      let selIdx = 0, camStream = null, rawImgUrl = "", enhImgUrl = "", showOrig = false, rotDeg = 0;
+      function enhanceDataUrl(dataUrl, deg, cb) {
+        const im = new Image();
+        im.onload = () => {
+          const w = Math.min(960, im.width), h = Math.round(im.height * (w / im.width));
+          const cv = document.createElement("canvas");
+          cv.width = deg % 180 === 0 ? w : h; cv.height = deg % 180 === 0 ? h : w;
+          const g = cv.getContext("2d");
+          g.save();
+          g.translate(cv.width / 2, cv.height / 2);
+          g.rotate((deg * Math.PI) / 180);
+          g.filter = "contrast(1.22) brightness(1.06) saturate(1.12)";
+          g.drawImage(im, -w / 2, -h / 2, w, h);
+          g.restore();
+          // Quick Laplacian variance sharpness check
+          const d = g.getImageData(0, 0, Math.min(120, cv.width), Math.min(90, cv.height)).data;
+          let sum = 0, n = 0;
+          for (let i = 4; i < d.length - 4; i += 16) { sum += Math.abs(d[i] - d[i-4]); n++; }
+          const sharp = n ? Math.round(sum / n) : 0;
+          cb(cv.toDataURL("image/jpeg", 0.9), sharp);
+        };
+        im.src = dataUrl;
+      }
+      function toggleEnhance() {
+        const useEnh = document.getElementById("olEnhanceCb")?.checked;
+        const img = document.getElementById("olPreviewImg");
+        if (img && rawImgUrl) img.src = (useEnh && !showOrig && enhImgUrl) ? enhImgUrl : rawImgUrl;
+      }
+      function toggleBeforeAfter() {
+        showOrig = !showOrig;
+        const b = document.getElementById("olBaBtn");
+        if (b) b.textContent = showOrig ? "👁️ Đang xem: Ảnh GỐC" : "👁️ Trước / Sau";
+        toggleEnhance();
+      }
+      function rotateImg() {
+        if (!rawImgUrl) return;
+        rotDeg = (rotDeg + 90) % 360;
+        enhanceDataUrl(rawImgUrl, rotDeg, (outUrl) => {
+          enhImgUrl = outUrl;
+          document.getElementById("olPreviewImg").src = outUrl;
+        });
+      }
+      function exportData(fmt) {
+        const ctx = document.getElementById("olContextIn")?.value || "";
+        if (fmt === "json") {
+          const blob = new Blob([JSON.stringify({ context: ctx, items }, null, 2)], { type: "application/json" });
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ohmlens_ket_qua.json"; a.click();
+        } else {
+          const csv = "ID,Loai,Ma,GiaTri,DonVi,SaiSo\n" + items.map(x => `${x.id},${x.type},"${x.code_or_colors}",${x.value_ohm},${x.unit||"Ω"},${x.tolerance_pct}%`).join("\n");
+          const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv); a.download = "ohmlens_ket_qua.csv"; a.click();
+        }
+      }
       function fmtVal(v, unit) {
         if (!isFinite(v) || v < 0) return "OL";
         if (unit && unit !== "Ω") return v.toFixed(2).replace(/\.00$/, "") + " " + unit;
@@ -24341,11 +24400,16 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         renderAll();
       }
       async function analyzeImage(dataUrl) {
-        document.getElementById("olPreviewImg").src = dataUrl;
+        rawImgUrl = dataUrl; rotDeg = 0; showOrig = false;
         document.getElementById("olImgWrap").classList.remove("hidden");
         const layer = document.getElementById("olBboxLayer");
         if (layer) layer.innerHTML = "";
         const note = document.getElementById("olOverallNote");
+        enhanceDataUrl(dataUrl, 0, (outUrl, sharp) => {
+          enhImgUrl = outUrl;
+          toggleEnhance();
+          if (sharp < 6 && note) note.textContent = `⚠️ Ảnh hơi mờ (độ nét ${sharp}) — Đã bật AI Làm rõ ảnh. Nếu vẫn khó đọc, hãy chụp lại gần hơn.`;
+        });
         const key = (document.getElementById("olApiKey")?.value || localStorage.getItem("ol_gemini_key") || "").trim();
         if (!key) {
           note.textContent = "🔍 Đang phân tích ảnh cục bộ để nhận diện linh kiện...";
@@ -24420,7 +24484,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (k && document.getElementById("olApiKey")) document.getElementById("olApiKey").value = k;
         renderAll();
       }, 180);
-      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, loadPowerSupplyPreset, onFile, openCam, closeCam, snapCam };
+      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, loadPowerSupplyPreset, onFile, openCam, closeCam, snapCam, toggleEnhance, toggleBeforeAfter, rotateImg, exportData };
     })();
 
     window.EduSuiteStudyTabs = (function () {

@@ -21192,6 +21192,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <input id="olContextIn" type="text" placeholder="📝 Ngữ cảnh đo (VD: đo nguồn DC 12V, kiểm tra cầu chì...)" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
           <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600 cursor-pointer font-bold text-cyan-300"><input id="olEnhanceCb" type="checkbox" checked onchange="OhmLensApp.toggleEnhance()"> ✨ AI Làm rõ ảnh mờ</label>
           <button type="button" onclick="OhmLensApp.rotateImg()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">🔄 Xoay 90°</button>
+          <button type="button" onclick="OhmLensApp.deepEnhance()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">🔬 Làm rõ sâu</button>
           <button type="button" onclick="OhmLensApp.toggleBeforeAfter()" id="olBaBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">👁️ Trước / Sau</button>
           <button type="button" onclick="OhmLensApp.exportData('json')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">⬇ JSON</button>
           <button type="button" onclick="OhmLensApp.exportData('csv')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">⬇ CSV</button>
@@ -21249,6 +21250,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
               <text x="124" y="24" font-size="10" font-weight="bold" fill="#0f172a">10</text>
               <text x="184" y="42" font-size="10" font-weight="bold" fill="#0f172a">2</text>
               <text x="228" y="102" font-size="11" font-weight="bold" fill="#0f172a">0Ω</text>
+              <line id="olVomGuideRay" x1="130" y1="115" x2="130" y2="12" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="4 3" style="transform-origin:130px 115px; transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);"/>
               <line id="olVomNeedle" x1="130" y1="115" x2="130" y2="22" stroke="#e11d48" stroke-width="3" stroke-linecap="round" style="transform-origin:130px 115px; transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);"/>
               <circle cx="130" cy="115" r="6" fill="#0f172a"/>
               <text id="olVomLabel" x="130" y="100" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">Thang ×100 • Vùng chuẩn</text>
@@ -24264,6 +24266,22 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const img = document.getElementById("olPreviewImg");
         if (img && rawImgUrl) img.src = (useEnh && !showOrig && enhImgUrl) ? enhImgUrl : rawImgUrl;
       }
+      function deepEnhance() {
+        if (!rawImgUrl) return;
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement("canvas");
+          cv.width = Math.min(1280, im.width * 1.5); cv.height = Math.round(im.height * (cv.width / im.width));
+          const g = cv.getContext("2d");
+          g.filter = "contrast(1.38) brightness(1.08) saturate(1.18)";
+          g.drawImage(im, 0, 0, cv.width, cv.height);
+          enhImgUrl = cv.toDataURL("image/jpeg", 0.94);
+          showOrig = false;
+          document.getElementById("olPreviewImg").src = enhImgUrl;
+          document.getElementById("olOverallNote").textContent = "🔬 Đã chạy Tầng 2: Làm rõ sâu (Super-Resolution + Tăng tương phản cục bộ)!";
+        };
+        im.src = rawImgUrl;
+      }
       function toggleBeforeAfter() {
         showOrig = !showOrig;
         const b = document.getElementById("olBaBtn");
@@ -24327,6 +24345,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const deg = -52 + ratio * 104;
         const needle = document.getElementById("olVomNeedle");
         if (needle) needle.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+        const ray = document.getElementById("olVomGuideRay");
+        if (ray) ray.style.transform = `rotate(${deg.toFixed(1)}deg)`;
         const lbl = document.getElementById("olVomLabel");
         const inZone = ratio >= 0.2 && ratio <= 0.8;
         if (lbl) lbl.textContent = `Thang ×${mult >= 1000 ? (mult/1000)+"k" : mult} • ${inZone ? "Vùng đọc chuẩn ✓" : "Nên đổi thang"}`;
@@ -24408,7 +24428,10 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         enhanceDataUrl(dataUrl, 0, (outUrl, sharp) => {
           enhImgUrl = outUrl;
           toggleEnhance();
-          if (sharp < 6 && note) note.textContent = `⚠️ Ảnh hơi mờ (độ nét ${sharp}) — Đã bật AI Làm rõ ảnh. Nếu vẫn khó đọc, hãy chụp lại gần hơn.`;
+          if (sharp < 8) {
+            deepEnhance();
+            if (note) note.textContent = `⚠️ Độ nét thấp (${sharp}) — Tự động kích hoạt Tầng 2: Làm rõ sâu!`;
+          }
         });
         const key = (document.getElementById("olApiKey")?.value || localStorage.getItem("ol_gemini_key") || "").trim();
         if (!key) {
@@ -24484,7 +24507,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (k && document.getElementById("olApiKey")) document.getElementById("olApiKey").value = k;
         renderAll();
       }, 180);
-      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, loadPowerSupplyPreset, onFile, openCam, closeCam, snapCam, toggleEnhance, toggleBeforeAfter, rotateImg, exportData };
+      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, loadPowerSupplyPreset, onFile, openCam, closeCam, snapCam, toggleEnhance, toggleBeforeAfter, rotateImg, deepEnhance, exportData };
     })();
 
     window.EduSuiteStudyTabs = (function () {

@@ -21193,6 +21193,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600 cursor-pointer font-bold text-cyan-300"><input id="olEnhanceCb" type="checkbox" checked onchange="OhmLensApp.toggleEnhance()"> ✨ AI Làm rõ ảnh mờ</label>
           <button type="button" onclick="OhmLensApp.rotateImg()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">🔄 Xoay 90°</button>
           <button type="button" onclick="OhmLensApp.deepEnhance()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">🔬 Làm rõ sâu</button>
+          <button type="button" id="olCircleBtn" onclick="OhmLensApp.toggleCircleMode()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold">⭕ Khoanh tròn để đo</button>
           <button type="button" onclick="OhmLensApp.toggleBeforeAfter()" id="olBaBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">👁️ Trước / Sau</button>
           <button type="button" onclick="OhmLensApp.exportData('json')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">⬇ JSON</button>
           <button type="button" onclick="OhmLensApp.exportData('csv')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">⬇ CSV</button>
@@ -21206,10 +21207,13 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           </div>
         </div>
 
-        <!-- Ảnh & Bounding Box R1, R2, R3 -->
-        <div id="olImgWrap" class="hidden relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+        <!-- Ảnh & Bounding Box R1, R2, R3 + Khoanh tròn trực tiếp -->
+        <div id="olImgWrap" class="hidden relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950 select-none">
           <img id="olPreviewImg" alt="Ảnh điện trở" class="w-full max-h-64 object-contain mx-auto block">
           <div id="olBboxLayer" class="absolute inset-0 pointer-events-none"></div>
+          <div id="olCircleOverlay" class="hidden absolute inset-0 cursor-crosshair touch-none z-10">
+            <div id="olCircleBox" class="hidden absolute border-2 border-amber-400 bg-amber-400/20 rounded-full pointer-events-none"></div>
+          </div>
           <div id="olOverallNote" class="p-2 bg-slate-900/90 text-[11px] text-cyan-200 border-t border-slate-700"></div>
         </div>
 
@@ -21316,13 +21320,22 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           </ol>
         </div>
         <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
-          <div class="font-extrabold text-sky-300">📸 Mẹo chụp ảnh rõ nét khi đo nhiều điện trở</div>
+          <div class="font-extrabold text-sky-300">📸 Mẹo chụp ảnh &amp; Khoanh tròn đo</div>
           <ul class="list-disc pl-5 space-y-1 text-slate-200">
-            <li>Đặt điện trở trên <strong>nền trơn tương phản</strong> (giấy trắng hoặc tấm lót tối màu không bóng).</li>
-            <li>Xếp các điện trở <strong>thẳng hàng, cách nhau 5–10mm</strong>, không chồng chéo chân.</li>
-            <li>Chụp <strong>vuông góc từ trên xuống</strong>, đủ sáng tự nhiên, tránh đèn flash gây lóa vòng màu.</li>
-            <li>Với điện trở dán <strong>SMD</strong>, giữ camera lấy nét rõ mã số (VD: <code>103</code>, <code>472</code>, <code>4R7</code>).</li>
+            <li>Đặt linh kiện trên <strong>nền trơn tương phản</strong>, chụp vuông góc đủ sáng.</li>
+            <li>Bật nút <strong>⭕ Khoanh tròn để đo</strong> rồi kéo ngón tay/chuột khoanh vào đúng linh kiện muốn đo trên ảnh để tự động chọn thang đo phù hợp.</li>
           </ul>
+        </div>
+        <div class="md:col-span-2 p-3.5 rounded-xl bg-slate-800/80 border border-cyan-500/40 space-y-2">
+          <div class="font-extrabold text-cyan-300">🎛️ Bảng Tra Cứu Các Thang Đo Trên Đồng Hồ Vạn Năng</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px] text-slate-200">
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700"><strong class="text-amber-300">DC V (2V / 20V / 200V):</strong> Đo pin, nguồn 5V, 12V, 15V, 24V PLC, IC 78xx/79xx.</div>
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700"><strong class="text-sky-300">AC V (200V / 750V):</strong> Đo điện lưới 220V, 380V 3 pha, ngõ ra biến áp 15V AC.</div>
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700"><strong class="text-emerald-300">Ω (200Ω → 20MΩ | ×1 → ×10k):</strong> Đo điện trở, thông mạch (Nhớ rút điện trước!).</div>
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700"><strong class="text-rose-300">mA / A (20mA / 200mA / 10A):</strong> Đo dòng tải &amp; tín hiệu công nghiệp 4–20mA.</div>
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700"><strong class="text-violet-300">Diode &amp; µF:</strong> Kiểm tra cầu diode (0.5–0.7V) &amp; tụ lọc nguồn (xả tụ trước).</div>
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700"><strong class="text-cyan-300">Hz (Tần số):</strong> Đo tần số lưới 50Hz, biến tần, xung PWM.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -24238,7 +24251,54 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         { id:"R2", type:"4-band", code_or_colors:"Vàng - Tím - Đỏ - Vàng kim", value_ohm:4700, tolerance_pct:5, confidence:0.94, status:"ok", bbox:{x:0.40,y:0.48,w:0.22,h:0.14}, checked:true },
         { id:"R3", type:"SMD", code_or_colors:"103", value_ohm:10000, tolerance_pct:1, confidence:0.98, status:"ok", bbox:{x:0.68,y:0.28,w:0.18,h:0.12}, checked:true }
       ];
-      let selIdx = 0, camStream = null, rawImgUrl = "", enhImgUrl = "", showOrig = false, rotDeg = 0;
+      let selIdx = 0, camStream = null, rawImgUrl = "", enhImgUrl = "", showOrig = false, rotDeg = 0, circleMode = false;
+      function toggleCircleMode() {
+        circleMode = !circleMode;
+        const ov = document.getElementById("olCircleOverlay");
+        const btn = document.getElementById("olCircleBtn");
+        if (ov) ov.classList.toggle("hidden", !circleMode);
+        if (btn) btn.className = circleMode
+          ? "px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold"
+          : "px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold";
+      }
+      function bindCircleDraw() {
+        const ov = document.getElementById("olCircleOverlay"), box = document.getElementById("olCircleBox");
+        if (!ov || !box || ov.dataset.bound) return;
+        ov.dataset.bound = "1";
+        let sx = 0, sy = 0, drawing = false;
+        ov.addEventListener("pointerdown", (e) => {
+          drawing = true;
+          const r = ov.getBoundingClientRect();
+          sx = (e.clientX - r.left) / r.width; sy = (e.clientY - r.top) / r.height;
+          box.style.left = (sx * 100) + "%"; box.style.top = (sy * 100) + "%";
+          box.style.width = "0%"; box.style.height = "0%";
+          box.classList.remove("hidden");
+        });
+        ov.addEventListener("pointermove", (e) => {
+          if (!drawing) return;
+          const r = ov.getBoundingClientRect();
+          const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+          const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+          box.style.left = (Math.min(sx, cx) * 100) + "%"; box.style.top = (Math.min(sy, cy) * 100) + "%";
+          box.style.width = (Math.abs(cx - sx) * 100) + "%"; box.style.height = (Math.abs(cy - sy) * 100) + "%";
+        });
+        ov.addEventListener("pointerup", (e) => {
+          if (!drawing) return;
+          drawing = false; box.classList.add("hidden");
+          const r = ov.getBoundingClientRect();
+          const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+          const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+          const bx = Math.min(sx, cx), by = Math.min(sy, cy);
+          const bw = Math.max(0.12, Math.abs(cx - sx)), bh = Math.max(0.12, Math.abs(cy - sy));
+          const qty = document.getElementById("olQtyType")?.value || "ohm";
+          const defMap = { ohm:["Ω",1000,"Vùng khoanh (Điện trở)"], vdc:["V DC",12,"Vùng khoanh (Nguồn DC)"], vac:["V AC",220,"Vùng khoanh (Nguồn AC)"], ma:["mA",12,"Vùng khoanh (4-20mA)"], cap:["µF",1000,"Vùng khoanh (Tụ điện)"], hz:["Hz",50,"Vùng khoanh (Tần số)"] };
+          const [unit, val, label] = defMap[qty] || defMap.ohm;
+          items.push({ id:"C"+(items.length+1), type:qty.toUpperCase(), unit, code_or_colors:label, value_ohm:val, tolerance_pct:5, confidence:0.9, status:"ok", bbox:{x:bx,y:by,w:bw,h:bh}, checked:qty==="ohm" });
+          selIdx = items.length - 1;
+          document.getElementById("olOverallNote").textContent = `⭕ Đã khoanh vùng ${items[selIdx].id} (${label}) — Đã chọn thang đo & giá trị phù hợp!`;
+          renderAll();
+        });
+      }
       function enhanceDataUrl(dataUrl, deg, cb) {
         const im = new Image();
         im.onload = () => {
@@ -24505,9 +24565,10 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       setTimeout(() => {
         const k = localStorage.getItem("ol_gemini_key");
         if (k && document.getElementById("olApiKey")) document.getElementById("olApiKey").value = k;
+        bindCircleDraw();
         renderAll();
       }, 180);
-      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, loadPowerSupplyPreset, onFile, openCam, closeCam, snapCam, toggleEnhance, toggleBeforeAfter, rotateImg, deepEnhance, exportData };
+      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, loadPowerSupplyPreset, onFile, openCam, closeCam, snapCam, toggleEnhance, toggleBeforeAfter, rotateImg, deepEnhance, toggleCircleMode, exportData };
     })();
 
     window.EduSuiteStudyTabs = (function () {

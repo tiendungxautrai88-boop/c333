@@ -21127,7 +21127,21 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <h3 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">🏆 Phần Thưởng &amp; Danh Hiệu Xuất Sắc</h3>
           <p class="text-xs text-slate-400 mt-0.5">Tự động mở khóa huy hiệu, vé bảo vệ chuỗi học &amp; giao diện VIP khi đạt thành tích.</p>
         </div>
-        <button type="button" onclick="EduSuiteRewards.refresh()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">🔄 Cập nhật thành tích</button>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="(function(){var b=document.getElementById('esDragonStageWrap'),f=document.getElementById('esDragonFrame');if(!b||!f)return;var open=b.classList.toggle('hidden');if(!open&&!f.dataset.loaded){f.src='dragon-achievement.html?v=148';f.dataset.loaded='1';}})()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-slate-950 text-xs font-extrabold shadow">🐉 Màn Rồng 3D</button>
+          <a href="dragon-achievement.html?v=148" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-200 text-xs font-bold">⛶ Toàn màn</a>
+          <button type="button" onclick="EduSuiteRewards.refresh()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">🔄 Cập nhật</button>
+        </div>
+      </div>
+      <!-- KHUNG MÀN XUẤT HIỆN RỒNG 3D THU GỌN (XEM TRỌN VẸN TRÊN ĐIỆN THOẠI & PC) -->
+      <div id="esDragonStageWrap" class="hidden rounded-2xl overflow-hidden border border-amber-500/45 bg-slate-950 shadow-2xl">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] text-amber-200 font-bold">
+          <span>🐉 Màn Xuất Hiện Rồng 3D — Bảng Thành Tích (Tự tối ưu máy yếu / mạnh)</span>
+          <button type="button" onclick="document.getElementById('esDragonStageWrap').classList.add('hidden')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">✕ Đóng</button>
+        </div>
+        <div class="w-full mx-auto max-w-[960px] h-[440px] sm:h-[520px] bg-[#04060c]">
+          <iframe id="esDragonFrame" title="Màn Xuất Hiện Rồng 3D" class="w-full h-full border-0" allow="autoplay; fullscreen" loading="lazy"></iframe>
+        </div>
       </div>
       <div id="esRewardsBody" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
     </div>

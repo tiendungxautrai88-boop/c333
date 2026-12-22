@@ -21185,6 +21185,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <button type="button" onclick="OhmLensApp.openCam()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">📸 Chụp Camera</button>
           <label class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">🖼️ Tải ảnh lên<input id="olFileIn" type="file" accept="image/*" class="hidden" onchange="OhmLensApp.onFile(this)"></label>
           <button type="button" onclick="OhmLensApp.loadDemo()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">✨ Ảnh mẫu (3 điện trở)</button>
+          <button type="button" onclick="OhmLensApp.loadPowerSupplyPreset()" class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold">🔌 Mạch Nguồn Thực Tế</button>
           <input id="olApiKey" type="password" placeholder="Gemini API Key (tùy chọn cho Vision AI)" onchange="localStorage.setItem('ol_gemini_key',this.value)" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
         </div>
 
@@ -24327,6 +24328,18 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         document.getElementById("olOverallNote").textContent = "✅ Đã nhận diện 3 điện trở (R1: 1kΩ, R2: 4.7kΩ, R3: 10kΩ). Chạm vào từng khung để đo!";
         selIdx = 0; renderAll();
       }
+      function loadPowerSupplyPreset() {
+        items = [
+          { id:"T1", type:"AC V", unit:"V AC", code_or_colors:"Biến áp 3A (Đỏ-Vàng-Xanh: 15-0-15V)", value_ohm:15, tolerance_pct:5, confidence:0.98, status:"ok", bbox:{x:0.65,y:0.18,w:0.22,h:0.28}, checked:false },
+          { id:"D1", type:"DC V", unit:"V DC", code_or_colors:"Cầu Diode chỉnh lưu (~21V DC)", value_ohm:21, tolerance_pct:5, confidence:0.96, status:"ok", bbox:{x:0.50,y:0.28,w:0.10,h:0.14}, checked:false },
+          { id:"C1", type:"µF", unit:"µF", code_or_colors:"Dàn tụ lọc nguồn (Rút điện & xả tụ trước)", value_ohm:2200, tolerance_pct:20, confidence:0.95, status:"ok", bbox:{x:0.38,y:0.25,w:0.14,h:0.42}, checked:false },
+          { id:"U1", type:"DC V", unit:"V DC", code_or_colors:"IC ổn áp 78xx/79xx (Đo GND → OUT)", value_ohm:12, tolerance_pct:2, confidence:0.97, status:"ok", bbox:{x:0.43,y:0.35,w:0.14,h:0.35}, checked:false },
+          { id:"J1", type:"DC V", unit:"V DC", code_or_colors:"Domino ngõ ra (+ / GND / -)", value_ohm:12, tolerance_pct:2, confidence:0.98, status:"ok", bbox:{x:0.28,y:0.50,w:0.10,h:0.20}, checked:false }
+        ];
+        selIdx = 0;
+        document.getElementById("olOverallNote").textContent = "🔌 Mạch Nguồn Tuyến Tính: Đo AC V (15V) ở biến áp • DC V ở cầu Diode/IC 78xx • Rút điện & xả tụ trước khi đo µF/Ω!";
+        renderAll();
+      }
       async function analyzeImage(dataUrl) {
         document.getElementById("olPreviewImg").src = dataUrl;
         document.getElementById("olImgWrap").classList.remove("hidden");
@@ -24407,7 +24420,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (k && document.getElementById("olApiKey")) document.getElementById("olApiKey").value = k;
         renderAll();
       }, 180);
-      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, onFile, openCam, closeCam, snapCam };
+      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, loadPowerSupplyPreset, onFile, openCam, closeCam, snapCam };
     })();
 
     window.EduSuiteStudyTabs = (function () {

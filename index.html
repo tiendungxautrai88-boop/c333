@@ -21182,7 +21182,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
         <div>
           <h3 class="text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">🐉 Linh Thú 12 Cung Hoàng Đạo (Lv.1 – 100)</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Nhập ngày sinh để triệu hồi Linh Thú theo cung hoàng đạo • Lên cấp nhận Thức ăn &amp; XP nâng cấp (Reset Thứ 2 hàng tuần).</p>
+          <p class="text-xs text-slate-400 mt-0.5">Nhập ngày sinh để triệu hồi Linh Thú theo cung hoàng đạo • Lên cấp nhận Thức ăn &amp; XP nâng cấp (Reset thức ăn Thứ 2 hàng tuần, giữ nguyên cấp).</p>
         </div>
         <span id="esPetBadge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold">Lv.1 / 100</span>
       </div>
@@ -24009,7 +24009,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const wk = getWeekKey();
         let st = {};
         try { st = JSON.parse(localStorage.getItem("es_zodiac_pet_v1") || "{}"); } catch {}
-        if (st.wk !== wk) { st = { wk, dob: st.dob || "", lv: st.lv || 1, exp: st.exp || 0, food: 2, claimedXp: 0 }; save(st); }
+        if (st.wk !== wk) { st = { wk, dob: st.dob || "", lv: st.lv || 1, exp: st.exp || 0, food: 0, claimedXp: 0 }; save(st); }
         return st;
       }
       function save(st) { try { localStorage.setItem("es_zodiac_pet_v1", JSON.stringify(st)); } catch {} }

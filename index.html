@@ -21170,8 +21170,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
     <div id="esOhmLensCard" class="hidden rounded-2xl bg-slate-900/90 border border-cyan-500/40 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold text-cyan-300 flex items-center gap-2">⚡ OhmLens – Đồng Hồ Đo Điện Trở AI (Kim &amp; Số)</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Chụp/tải ảnh nhận diện nhiều điện trở (4/5/6 vạch, SMD) • Đồng hồ Số DMM + Đồng hồ Kim VOM • Tính Rnt / Rss.</p>
+          <h3 class="text-base sm:text-lg font-extrabold text-cyan-300 flex items-center gap-2">⚡ OhmLens Pro – Đo Lường Điện, Điện Tử &amp; Tự Động Hóa AI</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Đo &amp; đọc: Điện trở (Ω) • Điện áp DC/AC (V) • Dòng điện &amp; 4–20mA • Tụ điện (µF) • Tần số (Hz) • Công suất 1/3 pha.</p>
         </div>
         <div class="flex gap-1.5 text-xs">
           <button type="button" id="olSubBtn-meter" onclick="OhmLensApp.subTab('meter')" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-extrabold">📟 Đo &amp; Đọc</button>
@@ -21247,11 +21247,33 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           </div>
         </div>
 
-        <!-- THÊM NHANH BẰNG MÃ VẠCH / SMD -->
-        <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-wrap gap-2 items-center">
-          <span class="font-bold text-sky-300">➕ Đọc nhanh SMD / Giá trị:</span>
-          <input id="olSmdIn" type="text" placeholder="VD: 103, 472, 4R7, 10k..." class="w-40 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
-          <button type="button" onclick="OhmLensApp.addManual()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold">Thêm vào bảng</button>
+        <!-- THÊM NHANH & TÍNH TOÁN TỰ ĐỘNG HÓA / ĐIỆN CÔNG NGHIỆP -->
+        <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+          <div class="flex flex-wrap gap-2 items-center">
+            <span class="font-bold text-sky-300">➕ Đọc nhanh / Đo đại lượng:</span>
+            <select id="olQtyType" onchange="OhmLensApp.renderMeters()" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white font-bold">
+              <option value="ohm">Ω (Điện trở)</option>
+              <option value="vdc">DC V (24V PLC / 5V / 12V)</option>
+              <option value="vac">AC V (220V / 380V 3 pha)</option>
+              <option value="ma">4–20mA (Cảm biến / PLC)</option>
+              <option value="cap">µF (Tụ điện)</option>
+              <option value="hz">Hz (Tần số / Biến tần)</option>
+            </select>
+            <input id="olSmdIn" type="text" placeholder="VD: 103, 10k, 24V, 12mA, 100uF, 50Hz..." class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+            <button type="button" onclick="OhmLensApp.addManual()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold">Thêm &amp; Đo</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-700/70">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-amber-300 font-bold">PLC 4–20mA:</span>
+              <input id="olPlcMa" type="number" step="0.1" min="4" max="20" placeholder="mA (4..20)" oninput="const v=+this.value; olPlcOut.textContent=(v>=4&&v<=20)?(((v-4)/16*100).toFixed(1)+'%'):'4–20mA';" class="w-24 px-2 py-1 rounded bg-slate-900 text-white">
+              <span id="olPlcOut" class="text-emerald-300 font-bold">0.0%</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-sky-300 font-bold">Công suất 3P (380V):</span>
+              <input id="olP3I" type="number" step="0.1" placeholder="Dòng I (A)" oninput="const i=+this.value||0; olP3Out.textContent=(1.732*380*i*0.85/1000).toFixed(2)+' kW';" class="w-24 px-2 py-1 rounded bg-slate-900 text-white">
+              <span id="olP3Out" class="text-amber-300 font-bold">0.00 kW</span>
+            </div>
+          </div>
         </div>
 
         <!-- BẢNG TỔNG HỢP & TÍNH NỐI TIẾP / SONG SONG -->
@@ -24206,12 +24228,14 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         { id:"R3", type:"SMD", code_or_colors:"103", value_ohm:10000, tolerance_pct:1, confidence:0.98, status:"ok", bbox:{x:0.68,y:0.28,w:0.18,h:0.12}, checked:true }
       ];
       let selIdx = 0, camStream = null;
-      function fmtOhm(v) {
+      function fmtVal(v, unit) {
         if (!isFinite(v) || v < 0) return "OL";
+        if (unit && unit !== "Ω") return v.toFixed(2).replace(/\.00$/, "") + " " + unit;
         if (v >= 1e6) return (v / 1e6).toFixed(2).replace(/\.00$/, "") + " MΩ";
         if (v >= 1e3) return (v / 1e3).toFixed(2).replace(/\.00$/, "") + " kΩ";
         return v.toFixed(1).replace(/\.0$/, "") + " Ω";
       }
+      function fmtOhm(v) { return fmtVal(v, "Ω"); }
       function autoDmm(v) { return v <= 200 ? "200Ω" : v <= 2000 ? "2kΩ" : v <= 20000 ? "20kΩ" : v <= 200000 ? "200kΩ" : v <= 2000000 ? "2MΩ" : "20MΩ"; }
       function autoVom(v) { return v < 30 ? 1 : v < 300 ? 10 : v < 3000 ? 100 : v < 30000 ? 1000 : 10000; }
       function subTab(t) {
@@ -24224,16 +24248,16 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       function renderMeters() {
         const it = items[selIdx] || items[0];
         if (!it) return;
-        const v = it.value_ohm, tol = it.tolerance_pct || 5;
+        const v = it.value_ohm, tol = it.tolerance_pct || 5, unit = it.unit || "Ω";
         const dmmSel = document.getElementById("olDmmRange")?.value || "auto";
-        const dmmRangeTxt = dmmSel === "auto" ? ("AUTO • " + autoDmm(v)) : (fmtOhm(+dmmSel));
-        const over = dmmSel !== "auto" && v > +dmmSel;
+        const dmmRangeTxt = unit !== "Ω" ? ("AUTO • " + unit) : (dmmSel === "auto" ? ("AUTO • " + autoDmm(v)) : (fmtOhm(+dmmSel)));
+        const over = unit === "Ω" && dmmSel !== "auto" && v > +dmmSel;
         document.getElementById("olDmmId").textContent = `${it.id} (${it.code_or_colors})`;
         document.getElementById("olDmmRangeShow").textContent = dmmRangeTxt;
-        document.getElementById("olDmmVal").textContent = over ? "OL (Quá thang)" : fmtOhm(v);
+        document.getElementById("olDmmVal").textContent = over ? "OL (Quá thang)" : fmtVal(v, unit);
         document.getElementById("olDmmTol").textContent = `Sai số: ±${tol}%`;
         document.getElementById("olDmmStatus").textContent = over ? "⚠ QUÁ THANG" : (it.status === "ok" ? "● ĐẠT" : "⚠ CẦN CHỤP LẠI");
-        document.getElementById("olDmmMinMax").textContent = `Dải cho phép: ${fmtOhm(v * (1 - tol / 100))} – ${fmtOhm(v * (1 + tol / 100))}`;
+        document.getElementById("olDmmMinMax").textContent = `Dải cho phép: ${fmtVal(v * (1 - tol / 100), unit)} – ${fmtVal(v * (1 + tol / 100), unit)}`;
 
         const vomSel = document.getElementById("olVomScale")?.value || "auto";
         const mult = vomSel === "auto" ? autoVom(v) : +vomSel;
@@ -24279,10 +24303,13 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
       function addManual() {
         const inp = document.getElementById("olSmdIn");
+        const qty = document.getElementById("olQtyType")?.value || "ohm";
         const raw = (inp?.value || "").trim();
-        const v = parseVal(raw);
-        if (isNaN(v) || v <= 0) { alert("Nhập mã SMD (VD: 103, 472, 4R7) hoặc giá trị (VD: 10k, 470)!"); return; }
-        items.push({ id:"R"+(items.length+1), type:/^\d{3}$|R/i.test(raw)?"SMD":"Manual", code_or_colors:raw.toUpperCase(), value_ohm:v, tolerance_pct:5, confidence:1, status:"ok", checked:true });
+        const unitMap = { ohm:"Ω", vdc:"V DC", vac:"V AC", ma:"mA", cap:"µF", hz:"Hz" };
+        const unit = unitMap[qty] || "Ω";
+        const v = qty === "ohm" ? parseVal(raw) : parseFloat(raw);
+        if (isNaN(v) || v < 0) { alert("Nhập giá trị hợp lệ (VD: 103, 10k, 24, 220, 12, 50)!"); return; }
+        items.push({ id:"M"+(items.length+1), type:qty.toUpperCase(), unit, code_or_colors:raw.toUpperCase() || (v+" "+unit), value_ohm:v, tolerance_pct:qty==="ohm"?5:1, confidence:1, status:"ok", checked:qty==="ohm" });
         selIdx = items.length - 1;
         inp.value = "";
         renderAll();
@@ -24314,7 +24341,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           const b64 = dataUrl.split(",")[1];
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
             method:"POST", headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({ contents:[{ parts:[{ text:'Analyze resistors in this image and return ONLY valid JSON: {"image_type":"resistors","overall_note":"...","items":[{"id":"R1","type":"4-band","code_or_colors":"...","value_ohm":1000,"tolerance_pct":5,"confidence":0.95,"status":"ok","bbox":{"x":0.1,"y":0.2,"w":0.2,"h":0.1}}]}' }, { inline_data:{ mime_type:"image/jpeg", data:b64 } }] }] })
+            body:JSON.stringify({ contents:[{ parts:[{ text:'Analyze electrical/electronics/automation components or meters in this image (resistors, capacitors, VOM/DMM/clamp meters, PLC modules, relays, sensors) and return ONLY valid JSON: {"image_type":"electrical","overall_note":"...","items":[{"id":"M1","type":"4-band|SMD|VDC|VAC|mA|uF|Hz","unit":"Ω|V DC|V AC|mA|µF|Hz","code_or_colors":"...","value_ohm":1000,"tolerance_pct":5,"confidence":0.95,"status":"ok","bbox":{"x":0.1,"y":0.2,"w":0.2,"h":0.1}}]}' }, { inline_data:{ mime_type:"image/jpeg", data:b64 } }] }] })
           });
           const j = await res.json();
           const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || "";

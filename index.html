@@ -24330,11 +24330,13 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       async function analyzeImage(dataUrl) {
         document.getElementById("olPreviewImg").src = dataUrl;
         document.getElementById("olImgWrap").classList.remove("hidden");
+        const layer = document.getElementById("olBboxLayer");
+        if (layer) layer.innerHTML = "";
         const note = document.getElementById("olOverallNote");
         const key = (document.getElementById("olApiKey")?.value || localStorage.getItem("ol_gemini_key") || "").trim();
         if (!key) {
-          note.textContent = "📷 Đã tải ảnh! Nhập Gemini API Key để AI Vision tự đọc vạch màu/SMD từ ảnh, hoặc dùng ô 'Đọc nhanh SMD / Giá trị' bên dưới.";
-          renderAll(); return;
+          note.textContent = "📷 Đã nhận ảnh thật! Nhập Gemini API Key ở trên để AI tự khoanh vùng & đọc thông số từ ảnh, hoặc nhập giá trị ở ô 'Đọc nhanh' bên dưới.";
+          return;
         }
         note.textContent = "⏳ AI Vision đang phân tích điện trở trong ảnh...";
         try {

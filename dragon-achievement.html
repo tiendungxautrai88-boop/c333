@@ -1124,6 +1124,13 @@
       applyTheme(savedTheme, false);
       syncSoundUI();
       renderAchievements();
+
+      // Bỏ thẻ lobby ở chế độ ĐGNL (EduGuard) & PolyGuard — chạy thẳng màn rồng 3D
+      if (URL_MODE === 'dgnl' || URL_MODE === 'polyguard') {
+        if (lobbyView) lobbyView.remove();
+        if (backLobbyBtn) backLobbyBtn.style.display = 'none';
+        startDragonEntrance();
+      }
     })();
   </script>
 </body>

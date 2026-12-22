@@ -508,41 +508,41 @@
         {
           id: 'immortal-legend',
           icon: '👑',
-          title: 'Triệu Hồi Linh Thú',
+          title: 'Huyền Thoại Bất Tử',
           rarity: 'Huyền thoại',
           isLegendary: true,
           unlocked: true,
           progress: 100,
-          progressLabel: 'Lv.1 / 15',
-          date: 'Nâng cấp Linh Thú 12 Cung',
-          reward: '+1,500 XP · Tiến Hóa 3D',
-          desc: 'Dùng kinh nghiệm từ các bài kiểm tra để nuôi và nâng cấp Linh Thú đạt Lv.15, nở trứng bước vào dạng tiến hóa 3D.'
+          progressLabel: '0 / 30 ngày',
+          date: 'Hoàn thành chuỗi tháng',
+          reward: '+1,500 XP · Vương miện Long Vương',
+          desc: 'Hoàn thành chuỗi học 30 ngày liên tiếp trong tháng để nhận lượng lớn kinh nghiệm nâng cấp Linh Thú và cấp độ.'
         },
         {
           id: 'treasure-hunter',
           icon: '💎',
-          title: 'Kho Tàng Tri Thức',
+          title: 'Kẻ Săn Cổ Vật',
           rarity: 'Sử thi',
           isLegendary: false,
           unlocked: true,
           progress: 100,
           progressLabel: '0 / 500 XP',
-          date: 'Tích lũy 500 XP',
-          reward: '+700 XP · Mở Slot Nhạc VIP',
-          desc: 'Làm đề thi và ôn tập chuyên sâu đạt mốc 500 XP để mở khóa thêm tính năng nâng cao và kho nhạc học tập.'
+          date: 'Săn tất cả phần thưởng',
+          reward: '+700 XP · Ngọc Rồng',
+          desc: 'Săn và mở khóa toàn bộ phần thưởng, huy hiệu, thức ăn Linh Thú và slot nhạc VIP trong hệ thống học tập.'
         },
         {
           id: 'grand-sky-ruler',
           icon: '🌌',
-          title: 'Bậc Thầy Ôn Luyện',
+          title: 'Chúa Tể Bầu Trời',
           rarity: 'Huyền thoại',
           isLegendary: true,
           unlocked: false,
           progress: 0,
-          progressLabel: 'Cấp 1 / 20',
-          date: 'Đạt Cấp 20 học tập',
-          reward: '+2,000 XP · Danh Hiệu Tối Thượng',
-          desc: 'Chinh phục mốc Cấp 20 bằng kinh nghiệm học tập và thi thử để mở khóa danh hiệu Bậc Thầy Ôn Luyện.'
+          progressLabel: '0 / 5 thành tích',
+          date: 'Hoàn thành tất cả thành tích',
+          reward: '+2,000 XP · Cánh Thiên Long',
+          desc: 'Hoàn thành và mở khóa toàn bộ các thành tích còn lại để đạt danh hiệu tối thượng Chúa Tể Bầu Trời.'
         }
       ];
 
@@ -998,17 +998,18 @@
         ACHIEVEMENTS[2].progress = Math.min(100, Math.round((quizzes / 5) * 100));
         ACHIEVEMENTS[2].progressLabel = `${quizzes} / 5 bài`;
 
-        ACHIEVEMENTS[3].unlocked = petLv >= 15;
-        ACHIEVEMENTS[3].progress = Math.min(100, Math.round((petLv / 15) * 100));
-        ACHIEVEMENTS[3].progressLabel = `Lv.${petLv} / 15`;
+        ACHIEVEMENTS[3].unlocked = streak >= 30;
+        ACHIEVEMENTS[3].progress = Math.min(100, Math.round((streak / 30) * 100));
+        ACHIEVEMENTS[3].progressLabel = `${Math.min(streak, 30)} / 30 ngày`;
 
         ACHIEVEMENTS[4].unlocked = xp >= 500;
         ACHIEVEMENTS[4].progress = Math.min(100, Math.round((xp / 500) * 100));
         ACHIEVEMENTS[4].progressLabel = `${xp} / 500 XP`;
 
-        ACHIEVEMENTS[5].unlocked = level >= 20 || petLv >= 40;
-        ACHIEVEMENTS[5].progress = Math.min(100, Math.round((level / 20) * 100));
-        ACHIEVEMENTS[5].progressLabel = `Cấp ${level} / 20`;
+        const othersUnlocked = ACHIEVEMENTS.slice(0, 5).filter(a => a.unlocked).length;
+        ACHIEVEMENTS[5].unlocked = othersUnlocked === 5;
+        ACHIEVEMENTS[5].progress = Math.round((othersUnlocked / 5) * 100);
+        ACHIEVEMENTS[5].progressLabel = `${othersUnlocked} / 5 thành tích`;
 
         const unlockedCount = ACHIEVEMENTS.filter(a => a.unlocked).length;
         const elCount = document.getElementById('lobby-unlocked-count');

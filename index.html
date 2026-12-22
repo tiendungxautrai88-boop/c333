@@ -1117,7 +1117,7 @@
     #esDeCuongCard details[open] > div {
       animation: esPageFadeIn 0.14s ease-out;
     }
-    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard, #esRewardsCard, #esProHubCard, #esMusicCard, #esZodiacPetCard {
+    #esDeCuongCard, #esSmartToolsCard, #es25ToolsCard, #es20ExtraCard, #es55MoreCard, #esRewardsCard, #esProHubCard, #esMusicCard, #esZodiacPetCard, #esOhmLensCard {
       content-visibility: auto;
       contain-intrinsic-size: 1px 360px;
     }
@@ -20497,6 +20497,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <button type="button" id="esCatBtn-extra" onclick="EduSuiteStudyTabs.select('extra')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🛠️ Công Cụ Mở Rộng</button>
       <button type="button" id="esCatBtn-music" onclick="EduSuiteStudyTabs.select('music')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🎵 Nhạc Tập Trung</button>
       <button type="button" id="esCatBtn-rewards" onclick="EduSuiteStudyTabs.select('rewards')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">🏆 Quà &amp; Thành Tích</button>
+      <button type="button" id="esCatBtn-ohmlens" onclick="EduSuiteStudyTabs.select('ohmlens')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold transition">⚡ OhmLens AI</button>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -21163,6 +21164,134 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         </div>
       </div>
       <div id="esPetStages" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px]"></div>
+    </div>
+
+    <!-- OHMLENS – ĐỒNG HỒ ĐO ĐIỆN TRỞ AI (KIM & SỐ) -->
+    <div id="esOhmLensCard" class="hidden rounded-2xl bg-slate-900/90 border border-cyan-500/40 p-4 sm:p-5 text-slate-100 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-cyan-300 flex items-center gap-2">⚡ OhmLens – Đồng Hồ Đo Điện Trở AI (Kim &amp; Số)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Chụp/tải ảnh nhận diện nhiều điện trở (4/5/6 vạch, SMD) • Đồng hồ Số DMM + Đồng hồ Kim VOM • Tính Rnt / Rss.</p>
+        </div>
+        <div class="flex gap-1.5 text-xs">
+          <button type="button" id="olSubBtn-meter" onclick="OhmLensApp.subTab('meter')" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-extrabold">📟 Đo &amp; Đọc</button>
+          <button type="button" id="olSubBtn-guide" onclick="OhmLensApp.subTab('guide')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 font-bold">📖 Hướng dẫn đo</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: ĐO & ĐỌC -->
+      <div id="olSub-meter" class="space-y-4 text-xs">
+        <div class="flex flex-wrap gap-2 items-center">
+          <button type="button" onclick="OhmLensApp.openCam()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">📸 Chụp Camera</button>
+          <label class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold cursor-pointer">🖼️ Tải ảnh lên<input id="olFileIn" type="file" accept="image/*" class="hidden" onchange="OhmLensApp.onFile(this)"></label>
+          <button type="button" onclick="OhmLensApp.loadDemo()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">✨ Ảnh mẫu (3 điện trở)</button>
+          <input id="olApiKey" type="password" placeholder="Gemini API Key (tùy chọn cho Vision AI)" onchange="localStorage.setItem('ol_gemini_key',this.value)" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
+        </div>
+
+        <div id="olCamBox" class="hidden p-2.5 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-2">
+          <video id="olCamVid" autoplay playsinline muted class="w-full max-h-56 rounded-lg bg-black object-cover"></video>
+          <div class="flex gap-2">
+            <button type="button" onclick="OhmLensApp.snapCam()" class="flex-1 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold">📸 Chụp &amp; Phân tích</button>
+            <button type="button" onclick="OhmLensApp.closeCam()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">✕ Đóng</button>
+          </div>
+        </div>
+
+        <!-- Ảnh & Bounding Box R1, R2, R3 -->
+        <div id="olImgWrap" class="hidden relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+          <img id="olPreviewImg" alt="Ảnh điện trở" class="w-full max-h-64 object-contain mx-auto block">
+          <div id="olBboxLayer" class="absolute inset-0 pointer-events-none"></div>
+          <div id="olOverallNote" class="p-2 bg-slate-900/90 text-[11px] text-cyan-200 border-t border-slate-700"></div>
+        </div>
+
+        <!-- 2 ĐỒNG HỒ SONG SONG: SỐ (DMM) & KIM (ANALOG VOM) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- DMM -->
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-emerald-300">📟 Đồng Hồ Số (DMM)</span>
+              <select id="olDmmRange" onchange="OhmLensApp.renderMeters()" class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[11px] text-white font-bold">
+                <option value="auto">Auto Range</option>
+                <option value="200">200 Ω</option><option value="2000">2 kΩ</option><option value="20000">20 kΩ</option>
+                <option value="200000">200 kΩ</option><option value="2000000">2 MΩ</option><option value="20000000">20 MΩ</option>
+              </select>
+            </div>
+            <div class="p-3.5 rounded-xl border-2 border-slate-700 font-mono" style="background:#c5d6be; color:#0f1f14;">
+              <div class="flex justify-between text-[10px] font-bold opacity-80"><span id="olDmmId">R1</span><span id="olDmmRangeShow">AUTO • 2kΩ</span></div>
+              <div id="olDmmVal" class="text-right text-3xl font-extrabold tracking-tight my-1">1.00 kΩ</div>
+              <div class="flex justify-between text-[10px] font-bold"><span id="olDmmTol">Sai số: ±5%</span><span id="olDmmStatus">● ĐẠT</span></div>
+            </div>
+            <div id="olDmmMinMax" class="text-[11px] text-slate-300">Dải cho phép: 950 Ω – 1.05 kΩ</div>
+          </div>
+
+          <!-- ANALOG VOM -->
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-amber-300">🧭 Đồng Hồ Kim (Analog VOM)</span>
+              <select id="olVomScale" onchange="OhmLensApp.renderMeters()" class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[11px] text-white font-bold">
+                <option value="auto">Auto (20–80%)</option>
+                <option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="1000">×1k</option><option value="10000">×10k</option>
+              </select>
+            </div>
+            <svg id="olVomSvg" viewBox="0 0 260 135" class="w-full h-32 rounded-xl bg-amber-50 border border-slate-600">
+              <path d="M 28 112 A 102 102 0 0 1 232 112" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+              <path d="M 55 58 A 102 102 0 0 1 205 58" fill="none" stroke="#10b981" stroke-width="5" opacity="0.35"/>
+              <text x="24" y="102" font-size="11" font-weight="bold" fill="#0f172a">∞</text>
+              <text x="65" y="42" font-size="10" font-weight="bold" fill="#0f172a">50</text>
+              <text x="124" y="24" font-size="10" font-weight="bold" fill="#0f172a">10</text>
+              <text x="184" y="42" font-size="10" font-weight="bold" fill="#0f172a">2</text>
+              <text x="228" y="102" font-size="11" font-weight="bold" fill="#0f172a">0Ω</text>
+              <line id="olVomNeedle" x1="130" y1="115" x2="130" y2="22" stroke="#e11d48" stroke-width="3" stroke-linecap="round" style="transform-origin:130px 115px; transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);"/>
+              <circle cx="130" cy="115" r="6" fill="#0f172a"/>
+              <text id="olVomLabel" x="130" y="100" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">Thang ×100 • Vùng chuẩn</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- THÊM NHANH BẰNG MÃ VẠCH / SMD -->
+        <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-wrap gap-2 items-center">
+          <span class="font-bold text-sky-300">➕ Đọc nhanh SMD / Giá trị:</span>
+          <input id="olSmdIn" type="text" placeholder="VD: 103, 472, 4R7, 10k..." class="w-40 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          <button type="button" onclick="OhmLensApp.addManual()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold">Thêm vào bảng</button>
+        </div>
+
+        <!-- BẢNG TỔNG HỢP & TÍNH NỐI TIẾP / SONG SONG -->
+        <div class="overflow-x-auto rounded-xl border border-slate-700">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead class="bg-slate-800 text-cyan-200">
+              <tr>
+                <th class="p-2">Chọn</th><th class="p-2">ID</th><th class="p-2">Loại</th><th class="p-2">Mã vạch / SMD</th>
+                <th class="p-2">Giá trị</th><th class="p-2">Sai số</th><th class="p-2">Thang gợi ý</th><th class="p-2">Tin cậy</th>
+              </tr>
+            </thead>
+            <tbody id="olTableBody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+          </table>
+        </div>
+        <div id="olTotalsBox" class="p-3 rounded-xl bg-slate-800/80 border border-emerald-500/40 flex flex-wrap justify-between gap-2 font-bold text-emerald-300"></div>
+      </div>
+
+      <!-- TAB 2: HƯỚNG DẪN ĐO THỰC TẾ -->
+      <div id="olSub-guide" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
+          <div class="font-extrabold text-amber-300">✅ Checklist thao tác đo thực tế chuẩn kỹ thuật</div>
+          <ol class="list-decimal pl-5 space-y-1 text-slate-200">
+            <li><strong>Ngắt nguồn &amp; xả tụ:</strong> Tuyệt đối không đo Ohm khi mạch còn điện; xả tụ lọc trước khi đo.</li>
+            <li><strong>Cắm que đo đúng cổng:</strong> Que đen vào <code>COM</code>, que đỏ vào <code>V/Ω/mA</code>.</li>
+            <li><strong>Chọn thang đo:</strong> DMM chọn thang nhỏ nhất lớn hơn giá trị dự kiến; VOM kim chọn thang sao cho kim lệch vào vùng <strong>20%–80%</strong>.</li>
+            <li><strong>Chỉnh 0Ω Adj (Đồng hồ kim):</strong> Chập 2 que đo lại và xoay núm 0Ω Adj cho kim chỉ đúng vạch 0Ω.</li>
+            <li><strong>Tránh sai số do tay:</strong> Không chạm ngón tay vào cả 2 chân điện trở (đặc biệt điện trở ≥ 100kΩ).</li>
+            <li><strong>Cảnh báo đo In-Circuit:</strong> Đo trực tiếp trên mạch có thể bị sai thấp do song song ký sinh — nên nhả 1 chân linh kiện ra để đo chính xác.</li>
+          </ol>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1.5">
+          <div class="font-extrabold text-sky-300">📸 Mẹo chụp ảnh rõ nét khi đo nhiều điện trở</div>
+          <ul class="list-disc pl-5 space-y-1 text-slate-200">
+            <li>Đặt điện trở trên <strong>nền trơn tương phản</strong> (giấy trắng hoặc tấm lót tối màu không bóng).</li>
+            <li>Xếp các điện trở <strong>thẳng hàng, cách nhau 5–10mm</strong>, không chồng chéo chân.</li>
+            <li>Chụp <strong>vuông góc từ trên xuống</strong>, đủ sáng tự nhiên, tránh đèn flash gây lóa vòng màu.</li>
+            <li>Với điện trở dán <strong>SMD</strong>, giữ camera lấy nét rõ mã số (VD: <code>103</code>, <code>472</code>, <code>4R7</code>).</li>
+          </ul>
+        </div>
+      </div>
     </div>
 
     <!-- KHO QUÀ TẶNG XP, CÂY HỌC TẬP & CÔNG CỤ CHẠY THẬT PRO -->
@@ -22788,6 +22917,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('review');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/20 !border-amber-400/40 text-xs font-bold">📚 Bộ Ôn Tập &amp; Đề Cương</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('extra');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-emerald-500/20 !border-emerald-400/40 text-xs font-bold">🚀 Kho Công Cụ Mở Rộng</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('rewards');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-violet-500/20 !border-violet-400/40 text-xs font-bold">🏆 Quà XP &amp; Công Cụ Pro</button>
+      <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('ohmlens');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-cyan-500/20 !border-cyan-400/40 text-xs font-bold">⚡ OhmLens – Đo Điện Trở AI</button>
       <div class="mt-auto pt-3 border-t border-white/15">
         <button type="button" onclick="EduSuiteDrawer.close(); EduSuiteExternalAuth.logout();" class="w-full py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition active:scale-95">🚪 Đăng xuất tài khoản</button>
       </div>
@@ -24069,14 +24199,175 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       return { setDob, feed, claimFood, render, previewStage, draw3D, awardFromExam };
     })();
 
+    window.OhmLensApp = (function () {
+      let items = [
+        { id:"R1", type:"4-band", code_or_colors:"Nâu - Đen - Đỏ - Vàng kim", value_ohm:1000, tolerance_pct:5, confidence:0.96, status:"ok", bbox:{x:0.12,y:0.25,w:0.22,h:0.14}, checked:true },
+        { id:"R2", type:"4-band", code_or_colors:"Vàng - Tím - Đỏ - Vàng kim", value_ohm:4700, tolerance_pct:5, confidence:0.94, status:"ok", bbox:{x:0.40,y:0.48,w:0.22,h:0.14}, checked:true },
+        { id:"R3", type:"SMD", code_or_colors:"103", value_ohm:10000, tolerance_pct:1, confidence:0.98, status:"ok", bbox:{x:0.68,y:0.28,w:0.18,h:0.12}, checked:true }
+      ];
+      let selIdx = 0, camStream = null;
+      function fmtOhm(v) {
+        if (!isFinite(v) || v < 0) return "OL";
+        if (v >= 1e6) return (v / 1e6).toFixed(2).replace(/\.00$/, "") + " MΩ";
+        if (v >= 1e3) return (v / 1e3).toFixed(2).replace(/\.00$/, "") + " kΩ";
+        return v.toFixed(1).replace(/\.0$/, "") + " Ω";
+      }
+      function autoDmm(v) { return v <= 200 ? "200Ω" : v <= 2000 ? "2kΩ" : v <= 20000 ? "20kΩ" : v <= 200000 ? "200kΩ" : v <= 2000000 ? "2MΩ" : "20MΩ"; }
+      function autoVom(v) { return v < 30 ? 1 : v < 300 ? 10 : v < 3000 ? 100 : v < 30000 ? 1000 : 10000; }
+      function subTab(t) {
+        ["meter", "guide"].forEach(k => {
+          document.getElementById("olSub-" + k)?.classList.toggle("hidden", k !== t);
+          const b = document.getElementById("olSubBtn-" + k);
+          if (b) b.className = k === t ? "px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-extrabold" : "px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 font-bold";
+        });
+      }
+      function renderMeters() {
+        const it = items[selIdx] || items[0];
+        if (!it) return;
+        const v = it.value_ohm, tol = it.tolerance_pct || 5;
+        const dmmSel = document.getElementById("olDmmRange")?.value || "auto";
+        const dmmRangeTxt = dmmSel === "auto" ? ("AUTO • " + autoDmm(v)) : (fmtOhm(+dmmSel));
+        const over = dmmSel !== "auto" && v > +dmmSel;
+        document.getElementById("olDmmId").textContent = `${it.id} (${it.code_or_colors})`;
+        document.getElementById("olDmmRangeShow").textContent = dmmRangeTxt;
+        document.getElementById("olDmmVal").textContent = over ? "OL (Quá thang)" : fmtOhm(v);
+        document.getElementById("olDmmTol").textContent = `Sai số: ±${tol}%`;
+        document.getElementById("olDmmStatus").textContent = over ? "⚠ QUÁ THANG" : (it.status === "ok" ? "● ĐẠT" : "⚠ CẦN CHỤP LẠI");
+        document.getElementById("olDmmMinMax").textContent = `Dải cho phép: ${fmtOhm(v * (1 - tol / 100))} – ${fmtOhm(v * (1 + tol / 100))}`;
+
+        const vomSel = document.getElementById("olVomScale")?.value || "auto";
+        const mult = vomSel === "auto" ? autoVom(v) : +vomSel;
+        const scaled = v / mult;
+        // Non-linear Ohm scale: 0Ω at +52deg (right), ∞ at -52deg (left), center ~10 at 0deg
+        const ratio = 1 / (1 + scaled / 10);
+        const deg = -52 + ratio * 104;
+        const needle = document.getElementById("olVomNeedle");
+        if (needle) needle.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+        const lbl = document.getElementById("olVomLabel");
+        const inZone = ratio >= 0.2 && ratio <= 0.8;
+        if (lbl) lbl.textContent = `Thang ×${mult >= 1000 ? (mult/1000)+"k" : mult} • ${inZone ? "Vùng đọc chuẩn ✓" : "Nên đổi thang"}`;
+      }
+      function renderAll() {
+        const tb = document.getElementById("olTableBody");
+        if (tb) {
+          tb.innerHTML = items.map((it, i) => `<tr onclick="OhmLensApp.select(${i})" class="cursor-pointer ${i===selIdx?'bg-cyan-900/40':''} hover:bg-slate-800/70">
+            <td class="p-2"><input type="checkbox" ${it.checked?'checked':''} onclick="event.stopPropagation();OhmLensApp.toggleCheck(${i})"></td>
+            <td class="p-2 font-extrabold text-cyan-300">${it.id}</td><td class="p-2">${it.type}</td><td class="p-2">${it.code_or_colors}</td>
+            <td class="p-2 font-extrabold text-amber-300">${fmtOhm(it.value_ohm)}</td><td class="p-2">±${it.tolerance_pct}%</td>
+            <td class="p-2">${autoDmm(it.value_ohm)} / ×${autoVom(it.value_ohm)>=1000?(autoVom(it.value_ohm)/1000)+'k':autoVom(it.value_ohm)}</td>
+            <td class="p-2">${Math.round((it.confidence||0.95)*100)}%</td>
+          </tr>`).join("");
+        }
+        const checked = items.filter(x => x.checked && x.value_ohm > 0);
+        const rNt = checked.reduce((s, x) => s + x.value_ohm, 0);
+        const rSs = checked.length ? 1 / checked.reduce((s, x) => s + 1 / x.value_ohm, 0) : 0;
+        const tot = document.getElementById("olTotalsBox");
+        if (tot) tot.innerHTML = `<span>Đã chọn: ${checked.length} điện trở</span><span>Tổng nối tiếp (Rnt): ${fmtOhm(rNt)}</span><span>Tổng song song (Rss): ${fmtOhm(rSs)}</span>`;
+        const layer = document.getElementById("olBboxLayer");
+        if (layer) {
+          layer.innerHTML = items.filter(x => x.bbox).map((it, i) => `<button type="button" onclick="OhmLensApp.select(${i})" style="left:${it.bbox.x*100}%;top:${it.bbox.y*100}%;width:${it.bbox.w*100}%;height:${it.bbox.h*100}%;" class="pointer-events-auto absolute border-2 ${i===selIdx?'border-amber-400 bg-amber-400/20':'border-cyan-400 bg-cyan-400/10'} rounded-md"><span class="absolute -top-5 left-0 px-1.5 py-0.5 rounded bg-slate-900/90 text-[10px] font-extrabold text-amber-300">${it.id}: ${fmtOhm(it.value_ohm)}</span></button>`).join("");
+        }
+        renderMeters();
+      }
+      function parseVal(s) {
+        s = String(s || "").trim().toUpperCase();
+        if (/^\d{3}$/.test(s)) return (+s.slice(0,2)) * Math.pow(10, +s[2]);
+        if (/^\d+R\d+$/.test(s)) return parseFloat(s.replace("R", "."));
+        const m = s.match(/^([\d.]+)\s*(M|K)?/);
+        if (!m) return NaN;
+        return parseFloat(m[1]) * (m[2] === "M" ? 1e6 : m[2] === "K" ? 1e3 : 1);
+      }
+      function addManual() {
+        const inp = document.getElementById("olSmdIn");
+        const raw = (inp?.value || "").trim();
+        const v = parseVal(raw);
+        if (isNaN(v) || v <= 0) { alert("Nhập mã SMD (VD: 103, 472, 4R7) hoặc giá trị (VD: 10k, 470)!"); return; }
+        items.push({ id:"R"+(items.length+1), type:/^\d{3}$|R/i.test(raw)?"SMD":"Manual", code_or_colors:raw.toUpperCase(), value_ohm:v, tolerance_pct:5, confidence:1, status:"ok", checked:true });
+        selIdx = items.length - 1;
+        inp.value = "";
+        renderAll();
+      }
+      function loadDemo() {
+        const cv = document.createElement("canvas"); cv.width = 480; cv.height = 240;
+        const g = cv.getContext("2d"); g.fillStyle = "#f1f5f9"; g.fillRect(0,0,480,240);
+        [[80,80,"#b45309","#0f172a","#dc2626"],[210,130,"#eab308","#7e22ce","#dc2626"],[340,85,"#0f172a","#0f172a","#0f172a"]].forEach(([x,y,c1,c2,c3],idx)=>{
+          g.fillStyle = idx===2?"#1e293b":"#fde68a"; g.fillRect(x,y,70,22);
+          if(idx<2){ g.fillStyle=c1;g.fillRect(x+12,y,6,22); g.fillStyle=c2;g.fillRect(x+26,y,6,22); g.fillStyle=c3;g.fillRect(x+40,y,6,22); }
+          else { g.fillStyle="#fff"; g.font="bold 13px monospace"; g.fillText("103",x+22,y+15); }
+        });
+        document.getElementById("olPreviewImg").src = cv.toDataURL();
+        document.getElementById("olImgWrap").classList.remove("hidden");
+        document.getElementById("olOverallNote").textContent = "✅ Đã nhận diện 3 điện trở (R1: 1kΩ, R2: 4.7kΩ, R3: 10kΩ). Chạm vào từng khung để đo!";
+        selIdx = 0; renderAll();
+      }
+      async function analyzeImage(dataUrl) {
+        document.getElementById("olPreviewImg").src = dataUrl;
+        document.getElementById("olImgWrap").classList.remove("hidden");
+        const note = document.getElementById("olOverallNote");
+        const key = (document.getElementById("olApiKey")?.value || localStorage.getItem("ol_gemini_key") || "").trim();
+        if (!key) {
+          note.textContent = "📷 Đã tải ảnh! Nhập Gemini API Key để AI Vision tự đọc vạch màu/SMD từ ảnh, hoặc dùng ô 'Đọc nhanh SMD / Giá trị' bên dưới.";
+          renderAll(); return;
+        }
+        note.textContent = "⏳ AI Vision đang phân tích điện trở trong ảnh...";
+        try {
+          const b64 = dataUrl.split(",")[1];
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({ contents:[{ parts:[{ text:'Analyze resistors in this image and return ONLY valid JSON: {"image_type":"resistors","overall_note":"...","items":[{"id":"R1","type":"4-band","code_or_colors":"...","value_ohm":1000,"tolerance_pct":5,"confidence":0.95,"status":"ok","bbox":{"x":0.1,"y":0.2,"w":0.2,"h":0.1}}]}' }, { inline_data:{ mime_type:"image/jpeg", data:b64 } }] }] })
+          });
+          const j = await res.json();
+          const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const m = txt.match(/\{[\s\S]*\}/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            if (Array.isArray(parsed.items) && parsed.items.length) {
+              items = parsed.items.map((x, idx) => ({ ...x, id: x.id || ("R"+(idx+1)), checked: true }));
+              selIdx = 0;
+              note.textContent = "✅ " + (parsed.overall_note || `Đã nhận diện ${items.length} điện trở.`);
+              renderAll(); return;
+            }
+          }
+          note.textContent = "⚠️ AI chưa đọc rõ điện trở trong ảnh, hãy chụp gần và đủ sáng hơn.";
+        } catch { note.textContent = "⚠️ Lỗi gọi Gemini Vision API (kiểm tra lại API Key hoặc mạng)."; }
+      }
+      function onFile(inp) {
+        const f = inp.files?.[0]; if (!f) return;
+        const r = new FileReader(); r.onload = (e) => analyzeImage(e.target.result); r.readAsDataURL(f);
+      }
+      async function openCam() {
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:"environment" } }, audio:false });
+          const v = document.getElementById("olCamVid"); v.srcObject = camStream; v.play?.().catch(()=>{});
+          document.getElementById("olCamBox").classList.remove("hidden");
+        } catch { document.getElementById("olFileIn")?.click(); }
+      }
+      function closeCam() {
+        if (camStream) { camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
+        document.getElementById("olCamBox")?.classList.add("hidden");
+      }
+      function snapCam() {
+        const v = document.getElementById("olCamVid"); if (!v || !v.videoWidth) return;
+        const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext("2d").drawImage(v,0,0); closeCam(); analyzeImage(c.toDataURL("image/jpeg", 0.85));
+      }
+      setTimeout(() => {
+        const k = localStorage.getItem("ol_gemini_key");
+        if (k && document.getElementById("olApiKey")) document.getElementById("olApiKey").value = k;
+        renderAll();
+      }, 180);
+      return { subTab, renderMeters, select(i){ selIdx=i; renderAll(); }, toggleCheck(i){ items[i].checked=!items[i].checked; renderAll(); }, addManual, loadDemo, onFile, openCam, closeCam, snapCam };
+    })();
+
     window.EduSuiteStudyTabs = (function () {
       const groups = {
         review: ["esDeCuongCard", "esSmartToolsCard"],
         extra: ["esProHubCard", "es25ToolsCard", "es20ExtraCard", "es55MoreCard"],
         music: ["esMusicCard"],
-        rewards: ["esRewardsCard", "esZodiacPetCard"]
+        rewards: ["esRewardsCard", "esZodiacPetCard"],
+        ohmlens: ["esOhmLensCard"]
       };
-      const allExtraIds = [...groups.review, ...groups.extra, ...groups.music, ...groups.rewards];
+      const allExtraIds = [...groups.review, ...groups.extra, ...groups.music, ...groups.rewards, ...groups.ohmlens];
       function select(cat) {
         const root = document.getElementById("suite-study");
         if (!root) return;
@@ -24089,7 +24380,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           }
         });
         if (cat === "extra") window.EduSuite55More?.ensureRendered?.();
-        ["core", "review", "extra", "music", "rewards"].forEach((k) => {
+        ["core", "review", "extra", "music", "rewards", "ohmlens"].forEach((k) => {
           const b = document.getElementById("esCatBtn-" + k);
           if (!b) return;
           b.className = k === cat

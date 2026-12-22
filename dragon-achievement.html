@@ -159,11 +159,12 @@
       pointer-events: none;
     }
 
-    /* Xóa sạch dấu ngôi sao góc dưới phải trực tiếp trên video & poster, hòa vào nền */
+    /* Phóng nhẹ 6.5% để đẩy hẳn dấu ngôi sao góc dưới phải ra ngoài khung hình, vẫn giữ trọn vẹn rồng */
     #poster-bg,
     #intro-video {
-      -webkit-mask-image: radial-gradient(ellipse 14% 12% at 94% 93%, transparent 0%, rgba(0, 0, 0, 0.35) 55%, #000 100%);
-      mask-image: radial-gradient(ellipse 14% 12% at 94% 93%, transparent 0%, rgba(0, 0, 0, 0.35) 55%, #000 100%);
+      transform: scale(1.065) translateZ(0) !important;
+      -webkit-mask-image: radial-gradient(ellipse 16% 14% at 92% 91%, transparent 0%, rgba(0, 0, 0, 0.25) 55%, #000 100%);
+      mask-image: radial-gradient(ellipse 16% 14% at 92% 91%, transparent 0%, rgba(0, 0, 0, 0.25) 55%, #000 100%);
     }
 
     #flash-overlay {

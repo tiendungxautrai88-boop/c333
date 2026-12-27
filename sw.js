@@ -1,5 +1,12 @@
-const CACHE_NAME = 'edusuite-fast-v3';
-const PRECACHE = ['./landing-pages/kage.html'];
+const CACHE_NAME = 'edusuite-fast-v5';
+const PRECACHE = [
+  './',
+  './index.html',
+  './edusuite-upgrade.js',
+  './dragon-achievement.html',
+  './manifest.json',
+  './landing-pages/kage.html'
+];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -14,10 +21,9 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Always revalidate HTML/JS bypassing browser disk max-age so updates appear immediately; cache-first for static binary assets
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  const isAsset = /\.(webp|png|jpg|jpeg|woff2?|ttf)$/i.test(e.request.url);
+  const isAsset = /\.(webp|png|jpg|jpeg|svg|woff2?|ttf|mp3|wav)$/i.test(e.request.url);
   if (isAsset) {
     e.respondWith(
       caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
@@ -33,6 +39,6 @@ self.addEventListener('fetch', (e) => {
       const copy = res.clone();
       caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
   );
 });

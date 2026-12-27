@@ -1077,7 +1077,8 @@
           const petObj = JSON.parse(localStorage.getItem('es_zodiac_pet_v1') || '{}');
           petLv = parseInt(petObj.level || '1', 10) || 1;
           const trk = JSON.parse(localStorage.getItem('es25_trk') || '{}');
-          quizzes = parseInt(trk.done || trk.count || '0', 10) || 0;
+          const sp10 = parseInt(localStorage.getItem('es_speed10_wins') || '0', 10) || 0;
+          quizzes = Math.max(sp10, parseInt(trk.done || trk.count || '0', 10) || 0);
         } catch (_) {}
 
         const level = Math.max(1, Math.min(100, Math.floor(xp / 100) + 1));

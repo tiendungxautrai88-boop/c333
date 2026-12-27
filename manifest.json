@@ -1,0 +1,23 @@
+{
+  "name": "EduSuite 5-in-1 — Siêu Ứng Dụng Ôn Thi & Học Tập 3D",
+  "short_name": "EduSuite",
+  "description": "Phòng Thi ĐGNL, IELTS 12 Tenses, Linh Thú 12 Cung, Màn Rồng 3D & Đồng Hồ Vạn Năng AI.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/zodiac/dragon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/zodiac/leo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

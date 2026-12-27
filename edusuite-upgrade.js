@@ -955,7 +955,17 @@
             <div>• Offline Service Worker: ${"serviceWorker" in navigator ? "✅ Sẵn sàng" : "❌ Không hỗ trợ"}</div>
             <div>• Camera / Mic API: ${navigator.mediaDevices ? "✅ Sẵn sàng" : "❌ Chưa cấp"}</div>
             <div>• Bảo mật API Key: ✅ Lưu phiên tạm (sessionStorage)</div>
+            <div>• Kết nối mạng: ${navigator.onLine ? "🟢 Trực tuyến" : "🟠 Ngoại tuyến (PWA)"}</div>
           </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="EduSuiteMega.selfHealApp()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 font-extrabold">🛠️ Tự sửa lỗi Cache &amp; Làm mới (Giữ nguyên XP)</button>
+            <button type="button" onclick="EduSuiteMega.checkUpdate(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-extrabold">🔄 Kiểm tra bản cập nhật</button>
+          </div>
+          ${(window._esErrLog && window._esErrLog.length) ? `
+            <div class="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-[11px] text-rose-200 space-y-1 max-h-28 overflow-y-auto">
+              <div class="font-bold">⚠️ Nhật ký lỗi gần nhất (${window._esErrLog.length}):</div>
+              ${window._esErrLog.map(e => `<div class="font-mono truncate">• [${e.time}] ${e.msg}</div>`).join("")}
+            </div>` : `<div class="text-[11px] text-emerald-400 font-bold pt-1">✅ Không phát hiện lỗi Web/App nào trong phiên này.</div>`}
         </div>
       </div>
     `;
@@ -990,5 +1000,151 @@
     }
   } catch {}
 
-  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, logWrongAnswer };
+  // ---------- 13. UPDATE NOTIFIER + WEB/APP ERROR GUARDIAN & AUTO-HEALER ----------
+  const APP_VERSION = "2026.12.27-v166";
+  window._esErrLog = window._esErrLog || [];
+
+  function showSystemAlert(kind, title, desc, actionLabel, onAction) {
+    let box = document.getElementById("esSysAlertStack");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "esSysAlertStack";
+      box.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;width:min(94vw,460px);pointer-events:none;";
+      document.body.appendChild(box);
+    }
+    const colors = kind === "error"
+      ? "bg-rose-950/95 border-rose-400/70 text-rose-100"
+      : kind === "warn"
+      ? "bg-amber-950/95 border-amber-400/70 text-amber-100"
+      : "bg-slate-900/95 border-emerald-400/70 text-slate-100";
+
+    const card = document.createElement("div");
+    card.className = `pointer-events-auto rounded-2xl border px-3.5 py-2.5 shadow-2xl text-xs flex items-start justify-between gap-2.5 ${colors}`;
+    card.innerHTML = `
+      <div class="space-y-0.5 min-w-0">
+        <div class="font-extrabold text-xs sm:text-sm">${title}</div>
+        <div class="text-[11px] opacity-90 leading-snug break-words">${desc}</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        ${actionLabel ? `<button type="button" class="es-act px-2.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold whitespace-nowrap">${actionLabel}</button>` : ""}
+        <button type="button" class="es-cls px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 font-bold">✕</button>
+      </div>
+    `;
+    card.querySelector(".es-cls").onclick = () => card.remove();
+    if (actionLabel && onAction) {
+      card.querySelector(".es-act").onclick = () => { card.remove(); onAction(); };
+    }
+    box.appendChild(card);
+    if (kind !== "update") setTimeout(() => { try { card.remove(); } catch {} }, 9000);
+  }
+
+  async function selfHealApp() {
+    try {
+      // Auto-repair corrupted JSON keys without deleting valid XP/Pet/Streak
+      ["edusuite_streak_v1", "es_zodiac_pet_v1", "es25_trk", "es_srs_wrong_v1", "es_ux_prefs_v1"].forEach((k) => {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          try { JSON.parse(raw); } catch { localStorage.removeItem(k); }
+        }
+      });
+      // Purge stale Service Worker & HTTP caches so Web/APK WebView gets clean files
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      }
+    } catch {}
+    const url = new URL(location.href);
+    url.searchParams.set("v", String(Date.now()).slice(-5));
+    location.replace(url.toString());
+  }
+
+  async function checkUpdate(manual) {
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const seen = localStorage.getItem("es_seen_version");
+      if (data.version && data.version !== APP_VERSION) {
+        showSystemAlert(
+          "update",
+          "🚀 Có bản cập nhật mới: " + (data.title || data.version),
+          data.notes || "Bấm Cập nhật ngay để tải tính năng & bản vá lỗi mới nhất (giữ nguyên 100% XP & Linh Thú).",
+          "Cập nhật ngay",
+          () => { localStorage.setItem("es_seen_version", data.version); selfHealApp(); }
+        );
+      } else if (data.version && seen !== data.version) {
+        localStorage.setItem("es_seen_version", data.version);
+        showSystemAlert(
+          "info",
+          "✨ Đã cập nhật thành công (" + data.version + ")",
+          data.notes || "Web/App đã ở phiên bản mới nhất.",
+          null,
+          null
+        );
+      } else if (manual) {
+        showSystemAlert("info", "✅ Đang ở bản mới nhất", `Phiên bản hiện tại: ${APP_VERSION} — không có lỗi cần vá.`, null, null);
+      }
+    } catch {
+      if (manual) showSystemAlert("warn", "🟠 Đang ở chế độ Ngoại tuyến", "Không kiểm tra được máy chủ, Web/App đang chạy bằng bộ nhớ đệm Offline.", null, null);
+    }
+  }
+
+  // Listen for Service Worker hot-update messages
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "SW_UPDATED") {
+        const lastSw = sessionStorage.getItem("es_sw_notified");
+        if (lastSw !== e.data.cache) {
+          sessionStorage.setItem("es_sw_notified", e.data.cache);
+          checkUpdate(false);
+        }
+      }
+    });
+  }
+
+  // Network offline / online instant warning
+  window.addEventListener("offline", () => {
+    showSystemAlert("warn", "🟠 Mất kết nối Internet", "Đã chuyển sang chế độ Offline — bạn vẫn làm đề và nuôi Linh Thú bình thường.", null, null);
+  });
+  window.addEventListener("online", () => {
+    showSystemAlert("info", "🟢 Đã kết nối lại Internet", "Đang đồng bộ và kiểm tra bản cập nhật mới...", null, null);
+    checkUpdate(false);
+  });
+
+  // Global JS & Promise & Resource Error Guardian (throttled so it never spams)
+  let lastErrTs = 0;
+  function handleRuntimeIssue(msg) {
+    const clean = String(msg || "Lỗi không xác định").slice(0, 160);
+    if (/ResizeObserver|Script error\.?$|extension|firebase|peerjs/i.test(clean)) return;
+    const now = Date.now();
+    window._esErrLog.unshift({ time: new Date().toLocaleTimeString("vi-VN"), msg: clean });
+    window._esErrLog = window._esErrLog.slice(0, 15);
+    if (now - lastErrTs < 12000) return;
+    lastErrTs = now;
+    showSystemAlert(
+      "error",
+      "🛠️ Phát hiện lỗi Web/App — Tự khắc phục 1 chạm",
+      clean,
+      "Sửa lỗi ngay",
+      selfHealApp
+    );
+  }
+
+  window.addEventListener("error", (e) => {
+    if (e && e.message) handleRuntimeIssue(e.message);
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    const reason = e?.reason?.message || e?.reason;
+    if (reason) handleRuntimeIssue(reason);
+  });
+
+  // Periodic background update check (on load + every 5 minutes when tab is visible)
+  setTimeout(() => checkUpdate(false), 1800);
+  setInterval(() => { if (!document.hidden && navigator.onLine) checkUpdate(false); }, 300000);
+
+  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, logWrongAnswer, selfHealApp, checkUpdate };
 })();

@@ -1,12 +1,17 @@
-const CACHE_NAME = 'edusuite-fast-v5';
+const CACHE_NAME = 'edusuite-fast-v6';
 const PRECACHE = [
   './',
   './index.html',
   './edusuite-upgrade.js',
   './dragon-achievement.html',
   './manifest.json',
+  './version.json',
   './landing-pages/kage.html'
 ];
+
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -17,7 +22,11 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    ).then(() => self.clients.claim()).then(() =>
+      self.clients.matchAll({ type: 'window' }).then((clients) =>
+        clients.forEach((cl) => cl.postMessage({ type: 'SW_UPDATED', cache: CACHE_NAME }))
+      )
+    )
   );
 });
 

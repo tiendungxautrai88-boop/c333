@@ -166,27 +166,22 @@
     }
   });
 
-  // ---------- 6. FLOATING DOCK (SEARCH Ctrl+K, MINI MUSIC PLAYER, RESUME, MEGA HUB) ----------
+  // ---------- 6. DISCREET CORNER LAUNCHER (COLLAPSED BY DEFAULT, ZERO CLUTTER) ----------
   const dock = document.createElement("div");
   dock.id = "esFloatingDock";
   const lastSess = LS.get("es_last_session_v1", null);
   const APP_NAMES = { eduguard: "Phòng Thi ĐGNL", learning: "Học 2 Cột", ielts: "IELTS 12 Tenses", polyguard: "PolyGuard", study: "Trung Tâm Học Tập", forum: "Diễn Đàn" };
   dock.innerHTML = `
-    ${lastSess && APP_NAMES[lastSess.app] ? `
-      <div id="esResumePill" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/95 border border-emerald-400/50 text-slate-100 text-[11px] shadow-xl">
-        <button type="button" onclick="switchSuiteApp('${lastSess.app}');this.parentElement.remove()" class="font-extrabold text-emerald-300 hover:underline">▶️ Học tiếp: ${APP_NAMES[lastSess.app]}</button>
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white ml-1">✕</button>
-      </div>` : ""}
-    <div id="esMiniMusicBar" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/95 border border-amber-400/45 text-slate-100 text-[11px] shadow-xl">
-      <span class="text-amber-300 font-bold truncate max-w-[130px]" id="esMiniMusicTitle">🎵 Lofi Tập Trung</span>
-      <button type="button" onclick="EduSuiteMega.toggleMiniLofi()" id="esMiniMusicBtn" class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-extrabold">⏸</button>
-      <button type="button" onclick="document.getElementById('esMiniMusicBar').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+    <div id="esDockMenu" class="hidden flex-col items-end gap-1.5 mb-1">
+      ${lastSess && APP_NAMES[lastSess.app] ? `
+        <button type="button" onclick="switchSuiteApp('${lastSess.app}');document.getElementById('esDockMenu').classList.add('hidden')" class="px-3 py-1.5 rounded-full bg-slate-900/95 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold shadow-lg">▶️ Tiếp tục: ${APP_NAMES[lastSess.app]}</button>` : ""}
+      <button type="button" onclick="EduSuiteMega.toggleMiniLofi(true)" id="esDockLofiBtn" class="px-3 py-1.5 rounded-full bg-slate-900/95 border border-amber-400/40 text-amber-200 text-[11px] font-bold shadow-lg">🎵 Bật / Tắt Nhạc Lofi</button>
+      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openSearch()" class="px-3 py-1.5 rounded-full bg-slate-900/95 border border-sky-400/40 text-sky-200 text-[11px] font-bold shadow-lg">🔍 Tìm nhanh (Ctrl+K)</button>
+      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openHub()" class="px-3 py-1.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold shadow-lg">✨ Mở Trung Tâm Nâng Cấp</button>
     </div>
-    <div class="flex items-center gap-1.5">
-      <button type="button" onclick="EduSuiteMega.toggleMiniLofi(true)" title="Bật nhạc Lofi nổi xuyên suốt" class="w-9 h-9 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-slate-700 text-amber-300 text-xs font-extrabold shadow-lg">🎵</button>
-      <button type="button" onclick="EduSuiteMega.openSearch()" title="Tìm nhanh mọi tính năng (Ctrl + K)" class="px-3 h-9 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-sky-400/45 text-sky-300 text-xs font-extrabold shadow-lg flex items-center gap-1">🔍 <span class="hidden sm:inline">Tìm nhanh</span></button>
-      <button type="button" onclick="EduSuiteMega.openHub()" class="px-3.5 h-9 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 text-xs font-extrabold shadow-lg flex items-center gap-1">✨ Siêu Tiện Ích</button>
-    </div>
+    <button type="button" id="esDockFab" onclick="const m=document.getElementById('esDockMenu');m.classList.toggle('hidden');m.classList.toggle('flex')" title="Tiện ích nhanh" class="w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-900 border border-slate-700/80 text-emerald-300 text-sm shadow-md backdrop-blur-sm flex items-center justify-center opacity-70 hover:opacity-100 transition">
+      ✨<span id="esFabDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+    </button>
   `;
   document.body.appendChild(dock);
 
@@ -195,26 +190,23 @@
   if (catBar) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-extrabold shadow transition";
-    btn.innerHTML = "✨ Siêu Tiện Ích 2026";
+    btn.className = "px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold transition";
+    btn.innerHTML = "✨ Siêu Tiện Ích";
     btn.onclick = () => window.EduSuiteMega.openHub();
     catBar.appendChild(btn);
   }
 
   // ---------- 7. AMBIENT LOFI SYNTH FOR MINI-PLAYER (works offline, across all tabs) ----------
   let lofiTimer = null, lofiPlaying = false;
-  function toggleMiniLofi(showBar) {
-    const bar = document.getElementById("esMiniMusicBar");
-    const btn = document.getElementById("esMiniMusicBtn");
-    if (showBar && bar) { bar.classList.remove("hidden"); bar.classList.add("flex"); }
+  function toggleMiniLofi() {
+    const btn = document.getElementById("esDockLofiBtn");
     if (lofiPlaying) {
       clearInterval(lofiTimer); lofiTimer = null; lofiPlaying = false;
-      if (btn) btn.textContent = "▶️";
+      if (btn) btn.textContent = "🎵 Bật Nhạc Lofi";
       return;
     }
     lofiPlaying = true;
-    if (bar) { bar.classList.remove("hidden"); bar.classList.add("flex"); }
-    if (btn) btn.textContent = "⏸";
+    if (btn) btn.textContent = "⏸ Đang phát Lofi (Bấm để tắt)";
     const chords = [[261.6, 329.6, 392.0], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6], [196.0, 246.9, 293.7]];
     let idx = 0;
     const playChord = () => {
@@ -1000,8 +992,8 @@
     }
   } catch {}
 
-  // ---------- 13. UPDATE NOTIFIER + WEB/APP ERROR GUARDIAN & AUTO-HEALER ----------
-  const APP_VERSION = "2026.12.27-v166";
+  // ---------- 13. UNOBTRUSIVE SINGLE-LINE PILL TOAST FOR UPDATES & ERRORS ----------
+  const APP_VERSION = "2026.12.27-v167";
   window._esErrLog = window._esErrLog || [];
 
   function showSystemAlert(kind, title, desc, actionLabel, onAction) {
@@ -1009,33 +1001,33 @@
     if (!box) {
       box = document.createElement("div");
       box.id = "esSysAlertStack";
-      box.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;width:min(94vw,460px);pointer-events:none;";
+      box.style.cssText = "position:fixed;bottom:56px;right:12px;z-index:9600;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(88vw,320px);pointer-events:none;";
       document.body.appendChild(box);
     }
+    // Keep at most 1 quiet pill on screen so it never blocks or annoys
+    box.innerHTML = "";
     const colors = kind === "error"
-      ? "bg-rose-950/95 border-rose-400/70 text-rose-100"
+      ? "bg-slate-900/95 border-rose-500/50 text-rose-200"
       : kind === "warn"
-      ? "bg-amber-950/95 border-amber-400/70 text-amber-100"
-      : "bg-slate-900/95 border-emerald-400/70 text-slate-100";
+      ? "bg-slate-900/95 border-amber-500/50 text-amber-200"
+      : "bg-slate-900/95 border-emerald-500/45 text-slate-200";
 
     const card = document.createElement("div");
-    card.className = `pointer-events-auto rounded-2xl border px-3.5 py-2.5 shadow-2xl text-xs flex items-start justify-between gap-2.5 ${colors}`;
+    card.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+    card.className = `pointer-events-auto rounded-full border px-3 py-1.5 shadow-lg text-[11px] flex items-center gap-2 backdrop-blur-sm ${colors}`;
+    card.title = desc || title;
     card.innerHTML = `
-      <div class="space-y-0.5 min-w-0">
-        <div class="font-extrabold text-xs sm:text-sm">${title}</div>
-        <div class="text-[11px] opacity-90 leading-snug break-words">${desc}</div>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        ${actionLabel ? `<button type="button" class="es-act px-2.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold whitespace-nowrap">${actionLabel}</button>` : ""}
-        <button type="button" class="es-cls px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 font-bold">✕</button>
-      </div>
+      <span class="font-semibold truncate">${title}</span>
+      ${actionLabel ? `<button type="button" class="es-act px-2 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold whitespace-nowrap shrink-0">${actionLabel}</button>` : ""}
+      <button type="button" class="es-cls text-slate-400 hover:text-white font-bold shrink-0 px-1">✕</button>
     `;
-    card.querySelector(".es-cls").onclick = () => card.remove();
+    const dismiss = () => { card.style.opacity = "0"; setTimeout(() => { try { card.remove(); } catch {} }, 220); };
+    card.querySelector(".es-cls").onclick = dismiss;
     if (actionLabel && onAction) {
       card.querySelector(".es-act").onclick = () => { card.remove(); onAction(); };
     }
     box.appendChild(card);
-    if (kind !== "update") setTimeout(() => { try { card.remove(); } catch {} }, 9000);
+    setTimeout(dismiss, kind === "update" ? 8000 : 4000);
   }
 
   async function selfHealApp() {
@@ -1069,24 +1061,18 @@
       const data = await res.json();
       const seen = localStorage.getItem("es_seen_version");
       if (data.version && data.version !== APP_VERSION) {
+        document.getElementById("esFabDot")?.classList.remove("hidden");
         showSystemAlert(
           "update",
-          "🚀 Có bản cập nhật mới: " + (data.title || data.version),
-          data.notes || "Bấm Cập nhật ngay để tải tính năng & bản vá lỗi mới nhất (giữ nguyên 100% XP & Linh Thú).",
-          "Cập nhật ngay",
+          "🚀 Có bản mới " + data.version.split("-").pop(),
+          data.notes || "",
+          "Cập nhật",
           () => { localStorage.setItem("es_seen_version", data.version); selfHealApp(); }
         );
       } else if (data.version && seen !== data.version) {
         localStorage.setItem("es_seen_version", data.version);
-        showSystemAlert(
-          "info",
-          "✨ Đã cập nhật thành công (" + data.version + ")",
-          data.notes || "Web/App đã ở phiên bản mới nhất.",
-          null,
-          null
-        );
       } else if (manual) {
-        showSystemAlert("info", "✅ Đang ở bản mới nhất", `Phiên bản hiện tại: ${APP_VERSION} — không có lỗi cần vá.`, null, null);
+        showSystemAlert("info", "✅ Đã ở bản mới nhất", APP_VERSION, null, null);
       }
     } catch {
       if (manual) showSystemAlert("warn", "🟠 Đang ở chế độ Ngoại tuyến", "Không kiểm tra được máy chủ, Web/App đang chạy bằng bộ nhớ đệm Offline.", null, null);
@@ -1127,9 +1113,9 @@
     lastErrTs = now;
     showSystemAlert(
       "error",
-      "🛠️ Phát hiện lỗi Web/App — Tự khắc phục 1 chạm",
+      "🛠️ Có lỗi nhỏ",
       clean,
-      "Sửa lỗi ngay",
+      "Sửa ngay",
       selfHealApp
     );
   }

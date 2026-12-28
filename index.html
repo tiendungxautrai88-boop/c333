@@ -21448,6 +21448,27 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <iframe id="esYtIframe" class="w-full h-48" allow="autoplay; encrypted-media" allowfullscreen></iframe>
         </div>
       </div>
+
+      <!-- SPOTIFY & SOUNDCLOUD EMBED / WIDGET API -->
+      <div class="p-3 rounded-xl bg-slate-800/80 border border-emerald-500/35 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-extrabold text-emerald-300">🎧 Nghe Nhạc Trực Tiếp Từ Spotify &amp; SoundCloud</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="EduSuiteStreamMusic.playPreset('spotify','37i9dQZF1DX8Uebhn9wzrS')" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/40 text-emerald-200 font-bold">🟢 Spotify Lofi Beats</button>
+            <button type="button" onclick="EduSuiteStreamMusic.playPreset('spotify','37i9dQZF1DX4sWSpwq3LiO')" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/40 text-emerald-200 font-bold">🎹 Spotify Piano Focus</button>
+            <button type="button" onclick="EduSuiteStreamMusic.playPreset('soundcloud','https://soundcloud.com/lofi_girl/sets/lofi-hip-hop-beats-to-study')" class="px-2.5 py-1 rounded-lg bg-orange-600/25 hover:bg-orange-600/40 border border-orange-400/40 text-orange-200 font-bold">🟠 SoundCloud Lofi Study</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input id="esStreamUrlIn" type="text" placeholder="Dán link bài hát / playlist Spotify (open.spotify.com/...) hoặc SoundCloud (soundcloud.com/...)..." class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white">
+          <button type="button" onclick="EduSuiteStreamMusic.loadFromInput()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">▶ Phát ngay</button>
+          <button type="button" onclick="EduSuiteStreamMusic.close()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold">✕ Đóng</button>
+        </div>
+        <div id="esStreamStatus" class="text-[11px] text-slate-400 hidden"></div>
+        <div id="esStreamWrap" class="hidden rounded-xl overflow-hidden border border-emerald-500/40 bg-black">
+          <iframe id="esStreamIframe" class="w-full h-[170px] border-0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -24640,8 +24661,51 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
   </script>
-  <script src="edusuite-upgrade.js?v=173" defer></script>
-  <script src="quick-review.js?v=173" defer></script>
-  <script src="edusuite-ultra.js?v=173" defer></script>
+  <script src="edusuite-upgrade.js?v=174" defer></script>
+  <script src="quick-review.js?v=174" defer></script>
+  <script src="edusuite-ultra.js?v=174" defer></script>
+  <script>
+    window.EduSuiteStreamMusic = (function () {
+      function parseSpotify(url) {
+        const m = String(url).match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode)\/([a-zA-Z0-9]+)/i);
+        return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0` : null;
+      }
+      function parseSoundCloud(url) {
+        if (!/soundcloud\.com\//i.test(url)) return null;
+        return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23ff5500&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false`;
+      }
+      function showEmbed(src, label) {
+        const wrap = document.getElementById("esStreamWrap");
+        const ifr = document.getElementById("esStreamIframe");
+        const st = document.getElementById("esStreamStatus");
+        if (!wrap || !ifr) return;
+        ifr.src = src;
+        wrap.classList.remove("hidden");
+        if (st) { st.textContent = label; st.classList.remove("hidden"); }
+      }
+      return {
+        playPreset(platform, val) {
+          if (platform === "spotify") showEmbed(`https://open.spotify.com/embed/playlist/${val}?utm_source=generator&theme=0`, "🟢 Đang phát từ Spotify Embed API");
+          else showEmbed(parseSoundCloud(val), "🟠 Đang phát từ SoundCloud Widget API");
+        },
+        loadFromInput() {
+          const raw = (document.getElementById("esStreamUrlIn")?.value || "").trim();
+          if (!raw) return;
+          const sp = parseSpotify(raw);
+          if (sp) { showEmbed(sp, "🟢 Đã kết nối Spotify Embed API"); return; }
+          const sc = parseSoundCloud(raw);
+          if (sc) { showEmbed(sc, "🟠 Đã kết nối SoundCloud Widget API"); return; }
+          const st = document.getElementById("esStreamStatus");
+          if (st) { st.textContent = "⚠️ Link chưa đúng định dạng Spotify (open.spotify.com/...) hoặc SoundCloud (soundcloud.com/...)."; st.classList.remove("hidden"); }
+        },
+        close() {
+          const wrap = document.getElementById("esStreamWrap");
+          const ifr = document.getElementById("esStreamIframe");
+          if (ifr) ifr.src = "about:blank";
+          if (wrap) wrap.classList.add("hidden");
+        }
+      };
+    })();
+  </script>
 </body>
 </html>

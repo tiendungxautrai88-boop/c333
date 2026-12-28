@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.28-v173",
-  "title": "EduSuite v173",
-  "notes": "Thêm đọc Excel .XLSX, In Đề A4 + Đáp án trang 2, Tạo Link Giao Bài Tập, Gợi ý từng bước, Bôi đen đọc/ghim Sổ Bỏ Túi, Tính điểm TN 2026 (2+2) & Hòa âm học đêm."
+  "version": "2026.12.28-v174",
+  "title": "EduSuite v174",
+  "notes": "Tích hợp trình phát nhạc trực tiếp từ Spotify Embed API & SoundCloud Widget API ngay trong mục Nhạc Tập Trung."
 }

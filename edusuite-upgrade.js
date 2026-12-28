@@ -1004,7 +1004,7 @@
   } catch {}
 
   // ---------- 13. UNOBTRUSIVE SINGLE-LINE PILL TOAST FOR UPDATES & ERRORS ----------
-  const APP_VERSION = "2026.12.28-v171";
+  const APP_VERSION = "2026.12.28-v172";
   window._esErrLog = window._esErrLog || [];
 
   function showSystemAlert(kind, title, desc, actionLabel, onAction) {

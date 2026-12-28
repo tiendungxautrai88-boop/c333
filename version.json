@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.28-v171",
-  "title": "EduSuite v171",
-  "notes": "Đưa nút ✨ lên thanh Header cạnh nút Menu và bỏ hoàn toàn ô API Key ở mục Phân tích File (tự đọc cả ảnh chụp miễn phí)."
+  "version": "2026.12.28-v172",
+  "title": "EduSuite v172",
+  "notes": "Tăng khoảng cách nút ✨ với Menu cho thoáng và cập nhật thông tin trang chủ theo đúng tính năng mới."
 }

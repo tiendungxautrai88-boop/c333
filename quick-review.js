@@ -721,7 +721,7 @@
   if (dockMenu) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "px-3 py-1.5 rounded-full bg-slate-900/95 border border-amber-400/50 text-amber-200 text-[11px] font-extrabold shadow-lg";
+    b.className = "w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-amber-200 text-[11px] font-extrabold";
     b.innerHTML = "🎓 Ôn Nhanh Cấp 1 • 2 • ĐH";
     b.onclick = () => { dockMenu.classList.add("hidden"); openModal(); };
     dockMenu.insertBefore(b, dockMenu.firstChild);

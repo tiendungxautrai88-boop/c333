@@ -114,7 +114,7 @@
       content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9990;
       background: rgba(251, 146, 60, 0.11); mix-blend-mode: multiply;
     }
-    #esFloatingDock { position: fixed; right: 12px; bottom: 12px; z-index: 9500; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    #esFloatingDock { position: fixed; right: 14px; top: 58px; z-index: 9995; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .es-flip-card { perspective: 900px; cursor: pointer; }
     .es-flip-inner { transition: transform 0.35s ease; transform-style: preserve-3d; position: relative; min-height: 150px; }
     .es-flip-card.flipped .es-flip-inner { transform: rotateY(180deg); }
@@ -166,24 +166,34 @@
     }
   });
 
-  // ---------- 6. DISCREET CORNER LAUNCHER (COLLAPSED BY DEFAULT, ZERO CLUTTER) ----------
+  // ---------- 6. TOP-RIGHT HEADER MENU (TRIGGERED FROM ✨ IN TOP HEADER BAR, ZERO BOTTOM FLOATING BUTTON) ----------
   const dock = document.createElement("div");
   dock.id = "esFloatingDock";
   const lastSess = LS.get("es_last_session_v1", null);
   const APP_NAMES = { eduguard: "Phòng Thi ĐGNL", learning: "Học 2 Cột", ielts: "IELTS 12 Tenses", polyguard: "PolyGuard", study: "Trung Tâm Học Tập", forum: "Diễn Đàn" };
   dock.innerHTML = `
-    <div id="esDockMenu" class="hidden flex-col items-end gap-1.5 mb-1">
+    <div id="esDockMenu" class="hidden flex-col items-end gap-1.5 p-2 rounded-2xl bg-slate-950/95 border border-slate-700/90 shadow-2xl backdrop-blur-md">
       ${lastSess && APP_NAMES[lastSess.app] ? `
-        <button type="button" onclick="switchSuiteApp('${lastSess.app}');document.getElementById('esDockMenu').classList.add('hidden')" class="px-3 py-1.5 rounded-full bg-slate-900/95 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold shadow-lg">▶️ Tiếp tục: ${APP_NAMES[lastSess.app]}</button>` : ""}
-      <button type="button" onclick="EduSuiteMega.toggleMiniLofi(true)" id="esDockLofiBtn" class="px-3 py-1.5 rounded-full bg-slate-900/95 border border-amber-400/40 text-amber-200 text-[11px] font-bold shadow-lg">🎵 Bật / Tắt Nhạc Lofi</button>
-      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openSearch()" class="px-3 py-1.5 rounded-full bg-slate-900/95 border border-sky-400/40 text-sky-200 text-[11px] font-bold shadow-lg">🔍 Tìm nhanh (Ctrl+K)</button>
-      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openHub()" class="px-3 py-1.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold shadow-lg">✨ Mở Trung Tâm Nâng Cấp</button>
+        <button type="button" onclick="switchSuiteApp('${lastSess.app}');document.getElementById('esDockMenu').classList.add('hidden')" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-emerald-300 text-[11px] font-bold">▶️ Tiếp tục: ${APP_NAMES[lastSess.app]}</button>` : ""}
+      <button type="button" onclick="EduSuiteMega.toggleMiniLofi(true)" id="esDockLofiBtn" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-amber-200 text-[11px] font-bold">🎵 Bật / Tắt Nhạc Lofi</button>
+      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openSearch()" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-sky-200 text-[11px] font-bold">🔍 Tìm nhanh (Ctrl+K)</button>
+      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openHub()" class="w-full text-left px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-extrabold">✨ Mở Trung Tâm Nâng Cấp</button>
     </div>
-    <button type="button" id="esDockFab" onclick="const m=document.getElementById('esDockMenu');m.classList.toggle('hidden');m.classList.toggle('flex')" title="Tiện ích nhanh" class="w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-900 border border-slate-700/80 text-emerald-300 text-sm shadow-md backdrop-blur-sm flex items-center justify-center opacity-70 hover:opacity-100 transition">
-      ✨<span id="esFabDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-    </button>
   `;
   document.body.appendChild(dock);
+
+  function toggleTopMenu() {
+    const m = document.getElementById("esDockMenu");
+    if (!m) return;
+    m.classList.toggle("hidden");
+    m.classList.toggle("flex");
+  }
+  document.addEventListener("click", (e) => {
+    const m = document.getElementById("esDockMenu");
+    if (m && !m.classList.contains("hidden") && !e.target.closest("#esFloatingDock") && !e.target.closest("#esSubpageQuickNav")) {
+      m.classList.add("hidden"); m.classList.remove("flex");
+    }
+  });
 
   // Also add button to Study Category Bar if present
   const catBar = document.getElementById("esStudyCategoryBar");
@@ -994,7 +1004,7 @@
   } catch {}
 
   // ---------- 13. UNOBTRUSIVE SINGLE-LINE PILL TOAST FOR UPDATES & ERRORS ----------
-  const APP_VERSION = "2026.12.28-v170";
+  const APP_VERSION = "2026.12.28-v171";
   window._esErrLog = window._esErrLog || [];
 
   function showSystemAlert(kind, title, desc, actionLabel, onAction) {
@@ -1133,5 +1143,5 @@
   setTimeout(() => checkUpdate(false), 1800);
   setInterval(() => { if (!document.hidden && navigator.onLine) checkUpdate(false); }, 300000);
 
-  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, logWrongAnswer, addXPAndCoins, selfHealApp, checkUpdate };
+  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, toggleTopMenu, logWrongAnswer, addXPAndCoins, selfHealApp, checkUpdate };
 })();

@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.28-v170",
-  "title": "EduSuite AI Studio v170",
-  "notes": "Thêm Phân tích File (PDF/Word/Ảnh) tạo đề cương & đề thi, Đấu trường Live 6 số, Giám khảo giọng nói 2 chiều, Bản đồ tri thức & Đồng bộ Cloud."
+  "version": "2026.12.28-v171",
+  "title": "EduSuite v171",
+  "notes": "Đưa nút ✨ lên thanh Header cạnh nút Menu và bỏ hoàn toàn ô API Key ở mục Phân tích File (tự đọc cả ảnh chụp miễn phí)."
 }

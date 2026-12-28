@@ -69,7 +69,9 @@
       return res.value || "";
     }
     if (/\.(png|jpe?g|webp)$/i.test(name)) {
-      return "__IMAGE_FILE__";
+      await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", () => !!window.Tesseract);
+      const res = await window.Tesseract.recognize(file, "vie+eng");
+      return res?.data?.text || "";
     }
     return await file.text();
   }
@@ -229,26 +231,22 @@
     else if (activeTab === "cloud") renderCloudSeason(body);
   }
 
-  // ==================== 1. FILE ANALYZER -> STUDY DOC & QUIZ ====================
+  // ==================== 1. FILE ANALYZER -> STUDY DOC & QUIZ (100% NO API KEY NEEDED) ====================
   function renderAnalyzer(body) {
-    const savedKey = sessionStorage.getItem("ol_gemini_key") || "";
     body.innerHTML = `
       <div class="p-4 rounded-2xl bg-slate-900 border border-cyan-500/40 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="text-sm font-extrabold text-cyan-300">📂 Tải Lên File Tài Liệu → Tự Động Tạo Đề Cương, Mindmap & Đề Ôn Tập</div>
-            <p class="text-slate-400 mt-0.5">Hỗ trợ <strong>.PDF, .DOCX (Word), .TXT, .MD, .CSV</strong> (chạy tức thì ngay trên máy, không bắt buộc Key) và <strong>Ảnh chụp vở .JPG/.PNG</strong> (qua Gemini Vision).</p>
-          </div>
+        <div>
+          <div class="text-sm font-extrabold text-cyan-300">📂 Tải Lên File Tài Liệu → Tự Động Tạo Đề Cương, Mindmap & Đề Ôn Tập</div>
+          <p class="text-slate-400 mt-0.5">Hỗ trợ <strong>.PDF, .DOCX (Word), .TXT, .MD, .CSV và Ảnh chụp vở (.JPG/.PNG)</strong> — chạy trực tiếp 100%, không cần nhập API Key.</p>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-          <label class="md:col-span-5 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-dashed border-cyan-400 text-cyan-200 font-extrabold cursor-pointer transition">
-            <span>📁 Chọn File (.PDF, .DOCX, .TXT, Ảnh...)</span>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+          <label class="sm:col-span-9 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-dashed border-cyan-400 text-cyan-200 font-extrabold cursor-pointer transition">
+            <span>📁 Chọn File (.PDF, .DOCX, .TXT, Ảnh chụp...)</span>
             <input id="uaFileInp" type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,image/*" class="hidden">
           </label>
-          <input id="uaApiKey" type="password" value="${savedKey}" placeholder="Gemini API Key (tùy chọn — giúp đọc ảnh chụp & đặt câu hỏi AI sâu hơn)" onchange="sessionStorage.setItem('ol_gemini_key',this.value)" class="md:col-span-5 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
-          <button type="button" id="uaDemoBtn" class="md:col-span-2 px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">✨ Thử mẫu</button>
+          <button type="button" id="uaDemoBtn" class="sm:col-span-3 px-3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">✨ Thử mẫu ngay</button>
         </div>
-        <textarea id="uaRawPaste" rows="2" placeholder="Hoặc dán trực tiếp nội dung bài học / slide vào đây rồi bấm 'Phân tích văn bản'..." class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"></textarea>
+        <textarea id="uaRawPaste" rows="2" placeholder="Hoặc dán trực tiếp nội dung bài học / đề cương vào đây rồi bấm 'Phân tích văn bản'..." class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"></textarea>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="uaRunTextBtn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">⚡ Phân tích văn bản đã dán</button>
           <span id="uaStatus" class="text-slate-400 font-semibold"></span>
@@ -353,22 +351,14 @@
     document.getElementById("uaFileInp").onchange = async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
-      const key = document.getElementById("uaApiKey").value.trim();
-      if (key) sessionStorage.setItem("ol_gemini_key", key);
       statusEl.textContent = "⏳ Đang đọc và phân tích file " + f.name + "...";
       try {
         const txt = await extractTextFromFile(f);
-        if (txt === "__IMAGE_FILE__" && !key) {
-          statusEl.textContent = "⚠️ Với file Ảnh chụp, hãy nhập Gemini API Key vào ô bên cạnh để AI đọc chữ trong ảnh!";
+        if (!txt || !txt.trim()) {
+          statusEl.textContent = "⚠️ Không nhận diện được chữ trong file này. Hãy thử ảnh rõ nét hơn hoặc file PDF/DOCX có văn bản.";
           return;
         }
-        let pack;
-        if (key) {
-          try { pack = await analyzeWithGeminiIfAvailable(f, txt, key); }
-          catch { pack = buildLocalPackFromText(txt, f.name); }
-        } else {
-          pack = buildLocalPackFromText(txt, f.name);
-        }
+        const pack = buildLocalPackFromText(txt, f.name);
         statusEl.textContent = "✅ Đã tạo xong Tài liệu tóm tắt, Sơ đồ tư duy & Đề trắc nghiệm từ " + f.name + "!";
         showPack(pack);
       } catch (err) {
@@ -376,18 +366,10 @@
       }
     };
 
-    document.getElementById("uaRunTextBtn").onclick = async () => {
+    document.getElementById("uaRunTextBtn").onclick = () => {
       const raw = document.getElementById("uaRawPaste").value.trim();
       if (!raw) { statusEl.textContent = "⚠️ Hãy dán nội dung bài học hoặc chọn 1 file ở trên."; return; }
-      const key = document.getElementById("uaApiKey").value.trim();
-      statusEl.textContent = "⏳ Đang tạo đề cương & câu hỏi...";
-      let pack;
-      if (key) {
-        try { pack = await analyzeWithGeminiIfAvailable({ name: "Đề cương đã dán" }, raw, key); }
-        catch { pack = buildLocalPackFromText(raw, "Đề cương đã dán"); }
-      } else {
-        pack = buildLocalPackFromText(raw, "Đề cương đã dán");
-      }
+      const pack = buildLocalPackFromText(raw, "Đề cương đã dán");
       statusEl.textContent = "✅ Hoàn tất!";
       showPack(pack);
     };
@@ -731,7 +713,7 @@
   if (dockMenu) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "px-3 py-1.5 rounded-full bg-slate-900/95 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold shadow-lg";
+    b.className = "w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-cyan-200 text-[11px] font-extrabold";
     b.innerHTML = "📂 Phân Tích File & Đấu Live";
     b.onclick = () => { dockMenu.classList.add("hidden"); openModal("analyzer"); };
     dockMenu.insertBefore(b, dockMenu.firstChild);

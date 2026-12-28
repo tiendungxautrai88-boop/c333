@@ -22983,6 +22983,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       <button type="button" onclick="EduSuiteDrawer.go('aiprof')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">🎓 Giáo Sư AI</button>
       <button type="button" onclick="EduSuiteDrawer.go('forum')" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold">💬 Diễn đàn học tập</button>
       <button type="button" onclick="EduSuiteDrawer.close(); if(window.EduSuiteQuickReview) EduSuiteQuickReview.openModal();" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/25 !border-amber-400/50 text-xs font-extrabold">🎓 Ôn Thi Nhanh (Cấp 1 • 2 • CĐ/ĐH)</button>
+      <button type="button" onclick="EduSuiteDrawer.close(); if(window.EduSuiteUltra) EduSuiteUltra.openModal('analyzer');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-cyan-500/25 !border-cyan-400/50 text-xs font-extrabold">📂 Phân Tích File • Tạo Đề &amp; Đấu Live</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('core');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-sky-500/25 !border-sky-400/45 text-xs font-bold">📐 Đồ thị, Hình học 3D, Bảng tuần hoàn &amp; Casio</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('review');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-amber-500/20 !border-amber-400/40 text-xs font-bold">📚 Bộ Ôn Tập &amp; Đề Cương</button>
       <button type="button" onclick="EduSuiteDrawer.go('study'); EduSuiteStudyTabs.select('extra');" class="es-drawer-item w-full text-left px-3 py-2.5 rounded-xl !bg-emerald-500/20 !border-emerald-400/40 text-xs font-bold">🚀 Kho Công Cụ Mở Rộng</button>
@@ -24638,7 +24639,8 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
   </script>
-  <script src="edusuite-upgrade.js?v=168" defer></script>
-  <script src="quick-review.js?v=168" defer></script>
+  <script src="edusuite-upgrade.js?v=170" defer></script>
+  <script src="quick-review.js?v=170" defer></script>
+  <script src="edusuite-ultra.js?v=170" defer></script>
 </body>
 </html>

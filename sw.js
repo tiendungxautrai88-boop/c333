@@ -1,9 +1,10 @@
-const CACHE_NAME = 'edusuite-fast-v7';
+const CACHE_NAME = 'edusuite-fast-v8';
 const PRECACHE = [
   './',
   './index.html',
   './edusuite-upgrade.js',
   './quick-review.js',
+  './edusuite-ultra.js',
   './dragon-achievement.html',
   './manifest.json',
   './version.json',

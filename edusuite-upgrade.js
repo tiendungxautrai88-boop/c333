@@ -233,6 +233,11 @@
 
   // ---------- 8. COMMAND PALETTE / QUICK SEARCH (Ctrl + K) ----------
   const SEARCH_ITEMS = [
+    ["📂 Phân Tích File (PDF/Word/Ảnh) → Tạo Đề Cương & Đề Thi", () => window.EduSuiteUltra?.openModal("analyzer")],
+    ["⚔️ Đấu Trường Tốc Độ Live 6 Số & Phòng Học Nhóm Study With Me", () => window.EduSuiteUltra?.openModal("battle")],
+    ["🎙️ Giám Khảo AI Giọng Nói 2 Chiều (IELTS Speaking & Vấn Đáp ĐH)", () => window.EduSuiteUltra?.openModal("voice")],
+    ["🧠 Bản Đồ Tri Thức Cá Nhân (Xanh/Vàng/Đỏ) & Dự Báo Điểm", () => window.EduSuiteUltra?.openModal("graph")],
+    ["☁️ Đồng Bộ Đám Mây 8 Ký Tự (PC ↔ Điện Thoại ↔ APK) & Season Pass", () => window.EduSuiteUltra?.openModal("cloud")],
     ["🎓 Ôn Thi Nhanh Cấp 1 • Cấp 2 • CĐ/ĐH (GKI / HKI / GKII / HKII)", () => window.EduSuiteQuickReview?.openModal()],
     ["⚡ Speed Run 10 Phút Không Sai (Mở thành tích Rồng)", () => openHub("speedrun")],
     ["📕 Sổ Tay Câu Sai Tự Động (Ôn lặp 1-3-7)", () => openHub("wrong")],
@@ -989,7 +994,7 @@
   } catch {}
 
   // ---------- 13. UNOBTRUSIVE SINGLE-LINE PILL TOAST FOR UPDATES & ERRORS ----------
-  const APP_VERSION = "2026.12.28-v168";
+  const APP_VERSION = "2026.12.28-v170";
   window._esErrLog = window._esErrLog || [];
 
   function showSystemAlert(kind, title, desc, actionLabel, onAction) {

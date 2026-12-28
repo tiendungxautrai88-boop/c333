@@ -233,18 +233,14 @@
 
   // ---------- 8. COMMAND PALETTE / QUICK SEARCH (Ctrl + K) ----------
   const SEARCH_ITEMS = [
+    ["🎓 Ôn Thi Nhanh Cấp 1 • Cấp 2 • CĐ/ĐH (GKI / HKI / GKII / HKII)", () => window.EduSuiteQuickReview?.openModal()],
     ["⚡ Speed Run 10 Phút Không Sai (Mở thành tích Rồng)", () => openHub("speedrun")],
-    ["❤️❤️❤️ Đấu Trường Sinh Tồn (Survival 3 Tim)", () => openHub("survival")],
-    ["🧩 Mảnh Ghép Tri Thức Hôm Nay & Nhiệm Vụ Ngày", () => openHub("daily")],
     ["📕 Sổ Tay Câu Sai Tự Động (Ôn lặp 1-3-7)", () => openHub("wrong")],
     ["🃏 Flashcard Lật 3D & Podcast Đọc Bài Tự Động", () => openHub("flash")],
-    ["🕸️ Sơ Đồ Tư Duy SVG & Trục Lịch Sử / 34 ĐVHC / Bảng Tuần Hoàn", () => openHub("visual")],
     ["🔌 Mô Phỏng Mạch Điện Ảo (Định luật Ôm nối OhmLens)", () => openHub("circuit")],
-    ["📝 Tạo Đề Từ Copy-Paste + Phiếu Tô OMR 2026 + Thách Bạn Bè", () => openHub("teacher")],
-    ["🎯 Bản Đồ Mục Tiêu Đại Học & Biểu Đồ Nhiệt Chuỗi Học", () => openHub("goal")],
-    ["🐉 Shop Xu Tri Thức Đổi Hào Quang Linh Thú & Xuất Ảnh Share Card", () => openHub("shop")],
-    ["💤 Tính Chu Kỳ Ngủ 90 Phút + Chế Độ Siêu Mượt & Lọc Ánh Sáng Xanh", () => openHub("system")],
-    ["💾 Sao Lưu / Khôi Phục 1 Chạm & Bảng Chẩn Đoán Thiết Bị", () => openHub("backup")],
+    ["📝 Tạo Đề Từ Copy-Paste + Phiếu Tô OMR 2026", () => openHub("teacher")],
+    ["🐉 Đổi Hào Quang Linh Thú & Xuất Ảnh Thẻ Thành Tích", () => openHub("shop")],
+    ["⚙️ Chế Độ Siêu Mượt Máy Yếu • Cỡ Chữ • Sao Lưu & Sửa Lỗi", () => openHub("system")],
     ["🛡️ Mở Phòng Thi ĐGNL (EduGuard AI)", () => window.switchSuiteApp?.("eduguard")],
     ["🇬🇧 Mở IELTS 12 Tenses & Kiểm Tra Phát Âm", () => window.switchSuiteApp?.("ielts")],
     ["📹 Mở PolyGuard Camera AI", () => window.switchSuiteApp?.("polyguard")],
@@ -334,19 +330,15 @@
     document.getElementById("esMegaModal")?.classList.add("hidden");
   }
 
+  // Tinh gọn chỉ giữ 7 tính năng thực chiến nhất (bỏ các tab rườm rà ít dùng)
   const TABS = [
     ["speedrun", "⚡ Speed Run 10p"],
-    ["survival", "❤️ Sinh Tồn"],
-    ["daily", "🧩 Ghép Tri Thức"],
     ["wrong", "📕 Sổ Câu Sai"],
-    ["flash", "🃏 Flashcard & Audio"],
-    ["visual", "🗺️ Sử • Địa • Hóa • Văn"],
+    ["flash", "🃏 Flashcard & Nghe"],
     ["circuit", "🔌 Mạch Điện Ảo"],
     ["teacher", "📝 Tạo Đề & OMR"],
-    ["goal", "🎯 Mục Tiêu ĐH & Heatmap"],
-    ["shop", "🐉 Hào Quang & Share Card"],
-    ["system", "⚙️ Siêu Mượt & Giấc Ngủ"],
-    ["backup", "💾 Sao Lưu & Chẩn Đoán"]
+    ["shop", "🐉 Hào Quang & Thẻ PNG"],
+    ["backup", "⚙️ Siêu Mượt & Sao Lưu"]
   ];
 
   function renderHub() {
@@ -356,6 +348,8 @@
     const body = document.getElementById("esMegaBody");
     if (!tabsEl || !body) return;
     clearInterval(srTimer); srTimer = null;
+
+    if (!TABS.some(t => t[0] === activeTab)) activeTab = "speedrun";
 
     tabsEl.innerHTML = TABS.map(([id, label]) =>
       `<button type="button" data-t="${id}" class="px-3 py-1.5 rounded-xl font-extrabold whitespace-nowrap transition ${
@@ -367,17 +361,19 @@
     });
 
     if (activeTab === "speedrun") renderSpeedRun(body);
-    else if (activeTab === "survival") renderSurvival(body);
-    else if (activeTab === "daily") renderDaily(body);
     else if (activeTab === "wrong") renderWrongBook(body);
     else if (activeTab === "flash") renderFlashAudio(body);
-    else if (activeTab === "visual") renderVisualSubjects(body);
     else if (activeTab === "circuit") renderCircuitLab(body);
     else if (activeTab === "teacher") renderTeacherOmr(body);
-    else if (activeTab === "goal") renderGoalHeatmap(body);
     else if (activeTab === "shop") renderShopShare(body);
-    else if (activeTab === "system") renderSystemSleep(body);
-    else if (activeTab === "backup") renderBackupDiag(body);
+    else if (activeTab === "backup") {
+      const wrap1 = document.createElement("div"), wrap2 = document.createElement("div");
+      body.innerHTML = "";
+      body.appendChild(wrap1);
+      body.appendChild(wrap2);
+      renderSystemSleep(wrap1);
+      renderBackupDiag(wrap2);
+    }
   }
 
   // --- TAB 1: SPEED RUN 10 MINUTES ZERO-ERROR (Syncs with Dragon Achievement #3) ---
@@ -993,7 +989,7 @@
   } catch {}
 
   // ---------- 13. UNOBTRUSIVE SINGLE-LINE PILL TOAST FOR UPDATES & ERRORS ----------
-  const APP_VERSION = "2026.12.27-v167";
+  const APP_VERSION = "2026.12.28-v168";
   window._esErrLog = window._esErrLog || [];
 
   function showSystemAlert(kind, title, desc, actionLabel, onAction) {
@@ -1132,5 +1128,5 @@
   setTimeout(() => checkUpdate(false), 1800);
   setInterval(() => { if (!document.hidden && navigator.onLine) checkUpdate(false); }, 300000);
 
-  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, logWrongAnswer, selfHealApp, checkUpdate };
+  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, logWrongAnswer, addXPAndCoins, selfHealApp, checkUpdate };
 })();

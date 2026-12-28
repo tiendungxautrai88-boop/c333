@@ -68,6 +68,12 @@
       const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
       return res.value || "";
     }
+    if (/\.(xlsx|xls)$/i.test(name)) {
+      await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", () => !!window.XLSX);
+      const buf = await file.arrayBuffer();
+      const wb = window.XLSX.read(buf, { type: "array" });
+      return wb.SheetNames.map((sn) => window.XLSX.utils.sheet_to_csv(wb.Sheets[sn])).join("\n");
+    }
     if (/\.(png|jpe?g|webp)$/i.test(name)) {
       await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", () => !!window.Tesseract);
       const res = await window.Tesseract.recognize(file, "vie+eng");
@@ -172,8 +178,10 @@
     ["analyzer", "📂 Phân Tích File → Tạo Đề"],
     ["battle", "⚔️ Đấu Live 6 Số & Học Nhóm"],
     ["voice", "🎙️ Giám Khảo AI Giọng Nói"],
-    ["graph", "🧠 Bản Đồ Tri Thức (Xanh/Đỏ)"],
-    ["cloud", "☁️ Đồng Bộ Cloud & Season Pass"]
+    ["admit26", "🎓 Xét Tuyển 2026 (2+2) & HSA"],
+    ["mixer", "🎧 Hòa Âm Đêm & Lịch Thi"],
+    ["graph", "🧠 Bản Đồ Tri Thức"],
+    ["cloud", "☁️ Đồng Bộ Cloud & Season"]
   ];
 
   function openModal(tab) {
@@ -227,6 +235,8 @@
     if (activeTab === "analyzer") renderAnalyzer(body);
     else if (activeTab === "battle") renderBattle(body);
     else if (activeTab === "voice") renderVoiceTutor(body);
+    else if (activeTab === "admit26") renderAdmit2026(body);
+    else if (activeTab === "mixer") renderAmbientAndCountdown(body);
     else if (activeTab === "graph") renderKnowledgeGraph(body);
     else if (activeTab === "cloud") renderCloudSeason(body);
   }
@@ -241,8 +251,8 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
           <label class="sm:col-span-9 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-dashed border-cyan-400 text-cyan-200 font-extrabold cursor-pointer transition">
-            <span>📁 Chọn File (.PDF, .DOCX, .TXT, Ảnh chụp...)</span>
-            <input id="uaFileInp" type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,image/*" class="hidden">
+            <span>📁 Chọn File (.PDF, .DOCX, .XLSX, .CSV, .TXT, Ảnh chụp...)</span>
+            <input id="uaFileInp" type="file" accept=".pdf,.docx,.xlsx,.xls,.txt,.md,.csv,.json,image/*" class="hidden">
           </label>
           <button type="button" id="uaDemoBtn" class="sm:col-span-3 px-3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">✨ Thử mẫu ngay</button>
         </div>
@@ -279,9 +289,10 @@
         <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-500/40 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-sm font-extrabold text-emerald-300">📘 Tài Liệu Tóm Tắt 1 Trang: ${pack.title}</span>
-            <div class="flex gap-1.5">
-              <button type="button" id="uaDlMd" class="px-3 py-1 rounded-lg bg-sky-600 text-white font-bold">⬇️ Tải Đề Cương (.md)</button>
-              <button type="button" onclick="window.print()" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold">🖨️ In / PDF</button>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="uaHwLink" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">🔗 Tạo Link Giao Bài</button>
+              <button type="button" id="uaPrintA4" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">🖨️ In Đề A4 + Đáp Án</button>
+              <button type="button" id="uaDlMd" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">⬇️ File .md</button>
             </div>
           </div>
           <ul class="list-disc pl-4 space-y-1.5 text-slate-200 leading-relaxed">
@@ -301,7 +312,11 @@
           <div class="space-y-3">
             ${pack.quiz.map((qz, qi) => `
               <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                <div class="font-bold text-white text-xs sm:text-sm">Câu ${qi + 1}: ${qz.q}</div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="font-bold text-white text-xs sm:text-sm">Câu ${qi + 1}: ${qz.q}</div>
+                  <button type="button" data-hint="${qi}" class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-bold shrink-0">💡 Gợi ý bước 1</button>
+                </div>
+                <div id="uaHint-${qi}" class="hidden text-[11px] text-amber-200 bg-amber-950/40 border border-amber-500/30 rounded-lg px-2.5 py-1.5"></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   ${qz.o.map((opt, oi) => `<button type="button" data-fqi="${qi}" data-foi="${oi}" class="ua-qopt p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left font-bold">${["A","B","C","D"][oi]}. ${opt}</button>`).join("")}
                 </div>
@@ -321,6 +336,72 @@
         a.download = (pack.title || "de-cuong").replace(/[^a-zA-Z0-9_-]/g, "_") + "-ontap.md";
         a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
         a.click();
+      };
+
+      // Step-by-step tutor hint without spoiling answer immediately
+      resWrap.querySelectorAll("[data-hint]").forEach((hb) => {
+        hb.onclick = () => {
+          const qi = +hb.dataset.hint;
+          const qz = pack.quiz[qi];
+          const hEl = document.getElementById(`uaHint-${qi}`);
+          const step = +(hb.dataset.step || "0") + 1;
+          hb.dataset.step = String(step);
+          hEl.classList.remove("hidden");
+          const ansWords = String(qz.w || qz.o[qz.a] || "").split(" ");
+          if (step === 1) {
+            hEl.textContent = "💡 Gợi ý bước 1 (Từ khóa mở đường): Hãy chú ý đến khái niệm \"" + ansWords.slice(0, Math.min(4, ansWords.length)).join(" ") + "...\"";
+            hb.textContent = "💡 Gợi ý bước 2";
+          } else {
+            const wrongIdx = [0, 1, 2, 3].find((k) => k !== qz.a && qz.o[k]);
+            hEl.textContent = "💡 Gợi ý bước 2 (Loại trừ nhiễu): Phương án " + ["A","B","C","D"][wrongIdx] + " là phương án nhiễu. Đối chiếu mệnh đề chính để chốt đáp án!";
+            hb.textContent = "✅ Đã mở 2 bước";
+          }
+        };
+      });
+
+      // Shareable Homework Link (compressed into URL hash — zero account required)
+      document.getElementById("uaHwLink").onclick = () => {
+        try {
+          const mini = { t: pack.title, s: (pack.summary || []).slice(0, 4), q: (pack.quiz || []).slice(0, 5) };
+          const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(mini))));
+          const url = location.origin + location.pathname + "#hw=" + b64;
+          navigator.clipboard?.writeText(url);
+          alert("🔗 Đã sao chép Link Giao Bài Tập (gửi qua Zalo/Messenger học sinh mở lên làm ngay không cần tài khoản):\n\n" + url.slice(0, 120) + "...");
+        } catch {
+          alert("⚠️ Đề quá dài, hãy dùng nút Tải file .md hoặc In Đề A4.");
+        }
+      };
+
+      // Standard School A4 Printable Exam Sheet + Separate Page-2 Answer Key
+      document.getElementById("uaPrintA4").onclick = () => {
+        const code = Math.floor(1000 + Math.random() * 9000);
+        const w = window.open("", "_blank");
+        if (!w) { window.print(); return; }
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Đề Kiểm Tra - Mã ${code}</title>
+          <style>
+            body{font-family:"Times New Roman",serif;color:#000;padding:24px 32px;line-height:1.5;font-size:13pt;}
+            .hdr{display:flex;justify-content:space-between;border-bottom:1.5px solid #000;padding-bottom:10px;margin-bottom:14px;}
+            .box{border:1px solid #000;padding:6px 12px;margin-bottom:16px;font-size:12pt;}
+            .q{margin-bottom:12px;page-break-inside:avoid;}
+            .opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:4px;}
+            .page-break{page-break-before:always;border-top:2px dashed #444;margin-top:28px;padding-top:18px;}
+            table{width:100%;border-collapse:collapse;margin-top:10px;} th,td{border:1px solid #000;padding:6px;text-align:center;}
+            @media print{.no-print{display:none;}.page-break{border-top:none;}}
+          </style></head><body>
+          <div class="no-print" style="margin-bottom:14px;"><button onclick="window.print()" style="padding:8px 16px;font-weight:bold;cursor:pointer;">🖨️ Bấm In hoặc Lưu PDF A4</button></div>
+          <div class="hdr">
+            <div><strong>TRƯỜNG: ........................................</strong><br>ĐỀ ÔN TẬP &amp; KIỂM TRA CHUYÊN ĐỀ</div>
+            <div style="text-align:right;"><strong>${pack.title}</strong><br>Thời gian: 15 phút • <strong>Mã đề: ${code}</strong></div>
+          </div>
+          <div class="box">Họ và tên thí sinh: ............................................................ Lớp: .............. SBD: ....................</div>
+          ${pack.quiz.map((q, i) => `<div class="q"><strong>Câu ${i + 1}:</strong> ${q.q}<div class="opts">${q.o.map((o, oi) => `<div><strong>${["A","B","C","D"][oi]}.</strong> ${o}</div>`).join("")}</div></div>`).join("")}
+          <div class="page-break">
+            <h3>BẢNG ĐÁP ÁN &amp; HƯỚNG DẪN CHẤM — MÃ ĐỀ ${code}</h3>
+            <table><tr>${pack.quiz.map((_, i) => `<th>Câu ${i + 1}</th>`).join("")}</tr>
+            <tr>${pack.quiz.map((q) => `<td><strong>${["A","B","C","D"][q.a]}</strong></td>`).join("")}</tr></table>
+            <div style="margin-top:14px;">${pack.quiz.map((q, i) => `<p><strong>Câu ${i + 1} (${["A","B","C","D"][q.a]}):</strong> ${q.w || ""}</p>`).join("")}</div>
+          </div></body></html>`);
+        w.document.close();
       };
 
       resWrap.querySelectorAll(".ua-qopt").forEach((btn) => {
@@ -697,6 +778,124 @@
       setTimeout(() => location.reload(), 700);
     };
   }
+
+  // ==================== 6. TN THPT 2026 (2+2) & HSA/VACT CALCULATOR ====================
+  function renderAdmit2026(body) {
+    body.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl bg-slate-900 border border-emerald-500/40 space-y-3">
+          <div class="text-sm font-extrabold text-emerald-300">🎓 Tính Điểm Xét Tốt Nghiệp THPT 2026 (Công Thức 2+2 Mới)</div>
+          <p class="text-slate-400">4 môn thi (Toán + Văn + 2 môn tự chọn) kết hợp Điểm TB Học bạ THPT (tỉ lệ 50% – 50%) + Điểm ưu tiên/khuyến khích.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="tnToan" type="number" step="0.25" value="8.0" placeholder="Toán" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            <input id="tnVan" type="number" step="0.25" value="7.5" placeholder="Ngữ Văn" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            <input id="tnM3" type="number" step="0.25" value="8.0" placeholder="Tự chọn 1" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            <input id="tnM4" type="number" step="0.25" value="7.75" placeholder="Tự chọn 2" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            <input id="tnHb" type="number" step="0.1" value="8.2" placeholder="TB Học bạ 3 năm" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            <input id="tnUt" type="number" step="0.25" value="0" placeholder="Điểm ưu tiên" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+          </div>
+          <div id="tnOut" class="p-3 rounded-xl bg-slate-950 border border-emerald-500/30 font-bold text-emerald-200"></div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-900 border border-sky-500/40 space-y-3">
+          <div class="text-sm font-extrabold text-sky-300">🏛️ Quy Đổi ĐGNL ĐHQG Hà Nội (HSA /150) & TP.HCM (VACT /1200)</div>
+          <p class="text-slate-400">Nhập điểm thi thử 3 phần để ước lượng điểm quy đổi tương đương thang 30 xét tuyển đại học.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-slate-300">HSA (/150):<input id="adHsa" type="number" value="98" max="150" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"></label>
+            <label class="text-slate-300">VACT (/1200):<input id="adVact" type="number" value="840" max="1200" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"></label>
+          </div>
+          <div id="adConvOut" class="p-3 rounded-xl bg-slate-950 border border-sky-500/30 space-y-1 text-slate-200"></div>
+        </div>
+      </div>
+    `;
+    const calc = () => {
+      const sum4 = (+document.getElementById("tnToan").value || 0) + (+document.getElementById("tnVan").value || 0) + (+document.getElementById("tnM3").value || 0) + (+document.getElementById("tnM4").value || 0);
+      const hb = +document.getElementById("tnHb").value || 0;
+      const ut = +document.getElementById("tnUt").value || 0;
+      const dxtn = (((sum4 / 4) * 0.5) + (hb * 0.5) + ut).toFixed(2);
+      const top3 = ((sum4 - Math.min(+tnToan.value||0, +tnVan.value||0, +tnM3.value||0, +tnM4.value||0)) + ut).toFixed(2);
+      document.getElementById("tnOut").innerHTML = `• Điểm xét Tốt nghiệp: <strong class="text-base text-amber-300">${dxtn} / 10</strong> (${dxtn >= 5 ? "✅ Đủ điều kiện Đỗ TN" : "⚠️ Cần kéo thêm +" + (5 - dxtn).toFixed(2) + "đ"})<br>• Tổ hợp 3 môn cao nhất xét ĐH: <strong class="text-sky-300">${top3} / 30 điểm</strong>`;
+
+      const hsa = +document.getElementById("adHsa").value || 0;
+      const vact = +document.getElementById("adVact").value || 0;
+      document.getElementById("adConvOut").innerHTML = `• HSA <strong>${hsa}/150</strong> ≈ <strong class="text-amber-300">${((hsa / 150) * 30).toFixed(2)} / 30đ</strong> (${hsa >= 105 ? "Top nhóm ngành Hot" : hsa >= 85 ? "Nhóm Khá – Giỏi" : "Cần luyện thêm Tư duy định lượng"})<br>• VACT <strong>${vact}/1200</strong> ≈ <strong class="text-emerald-300">${((vact / 1200) * 30).toFixed(2)} / 30đ</strong>`;
+    };
+    ["tnToan","tnVan","tnM3","tnM4","tnHb","tnUt","adHsa","adVact"].forEach((id) => document.getElementById(id).oninput = calc);
+    calc();
+  }
+
+  // ==================== 7. AMBIENT NIGHT MIXER & EXAM COUNTDOWN PIN ====================
+  let rainNode = null, brownNode = null, mixCtx = null;
+  function toggleNoiseLayer(kind) {
+    mixCtx = mixCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (mixCtx.state === "suspended") mixCtx.resume();
+    if (kind === "rain" && rainNode) { rainNode.stop(); rainNode.disconnect(); rainNode = null; return false; }
+    if (kind === "brown" && brownNode) { brownNode.stop(); brownNode.disconnect(); brownNode = null; return false; }
+    const bufferSize = mixCtx.sampleRate * 2;
+    const buffer = mixCtx.createBuffer(1, bufferSize, mixCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = kind === "brown" ? (lastOut = (lastOut + 0.02 * white) / 1.02) * 3.2 : white * 0.35;
+    }
+    const src = mixCtx.createBufferSource();
+    src.buffer = buffer; src.loop = true;
+    const filter = mixCtx.createBiquadFilter();
+    filter.type = "lowpass"; filter.frequency.value = kind === "rain" ? 1100 : 420;
+    const gain = mixCtx.createGain();
+    gain.gain.value = kind === "rain" ? 0.045 : 0.06;
+    src.connect(filter); filter.connect(gain); gain.connect(mixCtx.destination);
+    src.start();
+    if (kind === "rain") rainNode = src; else brownNode = src;
+    return true;
+  }
+
+  function renderAmbientAndCountdown(body) {
+    const cd = LS.get("es_exam_cd_v1", { name: "Thi Học Kỳ / THPT 2026", date: "2027-06-25" });
+    const diffDays = Math.max(0, Math.ceil((new Date(cd.date).getTime() - Date.now()) / 86400000));
+    body.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-4 rounded-2xl bg-slate-900 border border-indigo-500/40 space-y-3">
+          <div class="text-sm font-extrabold text-indigo-300">🎧 Bàn Pha Âm Thanh Học Đêm (0KB — Chạy Offline)</div>
+          <p class="text-slate-400">Kết hợp tự do Tiếng mưa đêm + Sóng trầm tập trung + Hợp âm Lofi êm dịu để học khuya không buồn ngủ.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="mxRain" class="px-3.5 py-2 rounded-xl border border-sky-400/40 ${rainNode ? "bg-sky-500 text-slate-950" : "bg-slate-950 text-sky-200"} font-extrabold">🌧️ Tiếng Mưa Nhẹ</button>
+            <button type="button" id="mxBrown" class="px-3.5 py-2 rounded-xl border border-amber-400/40 ${brownNode ? "bg-amber-500 text-slate-950" : "bg-slate-950 text-amber-200"} font-extrabold">🌊 Sóng Trầm Deep Focus</button>
+            <button type="button" onclick="EduSuiteMega.toggleMiniLofi()" class="px-3.5 py-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-emerald-200 font-extrabold">🎵 Nhạc Lofi</button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-900 border border-amber-500/40 space-y-3">
+          <div class="text-sm font-extrabold text-amber-300">⏳ Ghim Đếm Ngược Kỳ Thi Quan Trọng (Còn ${diffDays} ngày)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="cdName" value="${cd.name}" placeholder="Tên kỳ thi (VD: Thi HKII Toán)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            <input id="cdDate" type="date" value="${cd.date}" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+          </div>
+          <button type="button" id="cdSave" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold">📌 Lưu &amp; Ghim nhắc lịch thi</button>
+        </div>
+      </div>
+    `;
+    document.getElementById("mxRain").onclick = () => { toggleNoiseLayer("rain"); renderAmbientAndCountdown(body); };
+    document.getElementById("mxBrown").onclick = () => { toggleNoiseLayer("brown"); renderAmbientAndCountdown(body); };
+    document.getElementById("cdSave").onclick = () => {
+      LS.set("es_exam_cd_v1", { name: document.getElementById("cdName").value, date: document.getElementById("cdDate").value });
+      renderAmbientAndCountdown(body);
+    };
+  }
+
+  // ==================== 8. AUTO-OPEN HOMEWORK LINK (#hw=...) ====================
+  try {
+    if (location.hash && location.hash.startsWith("#hw=")) {
+      const raw = decodeURIComponent(escape(atob(location.hash.slice(4))));
+      const mini = JSON.parse(raw);
+      if (mini && Array.isArray(mini.q)) {
+        lastDocPack = { title: mini.t || "Bài tập được giao", summary: mini.s || [], cards: [], quiz: mini.q };
+        LS.set("es_last_doc_pack_v1", lastDocPack);
+        setTimeout(() => openModal("analyzer"), 650);
+      }
+    }
+  } catch {}
 
   // ---------- WIRE CLEAN ENTRY POINTS (NO VISUAL CLUTTER) ----------
   const catBar = document.getElementById("esStudyCategoryBar");

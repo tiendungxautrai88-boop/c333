@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edusuite-fast-v8';
+const CACHE_NAME = 'edusuite-fast-v9';
 const PRECACHE = [
   './',
   './index.html',

@@ -175,6 +175,8 @@
     <div id="esDockMenu" class="hidden flex-col items-end gap-1.5 p-2 rounded-2xl bg-slate-950/95 border border-slate-700/90 shadow-2xl backdrop-blur-md">
       ${lastSess && APP_NAMES[lastSess.app] ? `
         <button type="button" onclick="switchSuiteApp('${lastSess.app}');document.getElementById('esDockMenu').classList.add('hidden')" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-emerald-300 text-[11px] font-bold">▶️ Tiếp tục: ${APP_NAMES[lastSess.app]}</button>` : ""}
+      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.toggleCheatSheet()" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-violet-200 text-[11px] font-bold">📌 Sổ Công Thức Bỏ Túi</button>
+      <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openHub('speedrun')" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-rose-200 text-[11px] font-bold">⚡ Khởi Động 5 Phút</button>
       <button type="button" onclick="EduSuiteMega.toggleMiniLofi(true)" id="esDockLofiBtn" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-amber-200 text-[11px] font-bold">🎵 Bật / Tắt Nhạc Lofi</button>
       <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openSearch()" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-sky-200 text-[11px] font-bold">🔍 Tìm nhanh (Ctrl+K)</button>
       <button type="button" onclick="document.getElementById('esDockMenu').classList.add('hidden');EduSuiteMega.openHub()" class="w-full text-left px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-extrabold">✨ Mở Trung Tâm Nâng Cấp</button>
@@ -1004,7 +1006,92 @@
   } catch {}
 
   // ---------- 13. UNOBTRUSIVE SINGLE-LINE PILL TOAST FOR UPDATES & ERRORS ----------
-  const APP_VERSION = "2026.12.28-v172";
+  // ---------- 14. AI HIGHLIGHT POPOVER (SPEAK + PIN TO POCKET CHEAT-SHEET) ----------
+  function toggleCheatSheet(addText) {
+    const notes = LS.get("es_pocket_notes_v1", [
+      "Định luật Ôm: I = U / R  |  Công suất: P = U·I = I²R",
+      "Thể tích 1 mol khí đkc (25°C, 1 bar) = 24,79 lít",
+      "Vi-ét (Δ ≥ 0): x₁ + x₂ = -b/a  ;  x₁·x₂ = c/a"
+    ]);
+    if (addText && !notes.includes(addText)) {
+      notes.unshift(addText);
+      LS.set("es_pocket_notes_v1", notes.slice(0, 15));
+    }
+    let panel = document.getElementById("esPocketSheet");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "esPocketSheet";
+      panel.className = "fixed right-3.5 top-16 z-[9900] w-72 sm:w-80 rounded-2xl bg-slate-950/95 border border-violet-400/50 shadow-2xl p-3 text-xs text-slate-100 space-y-2 backdrop-blur-md";
+      document.body.appendChild(panel);
+    } else if (!addText) {
+      panel.classList.toggle("hidden");
+      if (panel.classList.contains("hidden")) return;
+    } else {
+      panel.classList.remove("hidden");
+    }
+    const renderNotes = () => {
+      const cur = LS.get("es_pocket_notes_v1", notes);
+      panel.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+          <span class="font-extrabold text-violet-300">📌 Sổ Công Thức Bỏ Túi (${cur.length})</span>
+          <button type="button" onclick="document.getElementById('esPocketSheet').classList.add('hidden')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">✕</button>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="esPkInp" placeholder="Ghim nhanh công thức / từ vựng..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-[11px]">
+          <button type="button" id="esPkAdd" class="px-2.5 py-1.5 rounded-lg bg-violet-500 text-white font-extrabold">+</button>
+        </div>
+        <div class="space-y-1.5 max-h-56 overflow-y-auto">
+          ${cur.map((n, i) => `<div class="p-2 rounded-lg bg-slate-900 border border-slate-800 flex items-start justify-between gap-1.5"><span class="leading-snug">${n}</span><button type="button" data-pk-del="${i}" class="text-slate-500 hover:text-rose-400 font-bold">✕</button></div>`).join("")}
+        </div>
+      `;
+      panel.querySelector("#esPkAdd").onclick = () => {
+        const v = panel.querySelector("#esPkInp").value.trim();
+        if (!v) return;
+        cur.unshift(v); LS.set("es_pocket_notes_v1", cur.slice(0, 15)); renderNotes();
+      };
+      panel.querySelectorAll("[data-pk-del]").forEach((b) => {
+        b.onclick = () => { cur.splice(+b.dataset.pkDel, 1); LS.set("es_pocket_notes_v1", cur); renderNotes(); };
+      });
+    };
+    renderNotes();
+  }
+
+  let selPop = null;
+  document.addEventListener("mouseup", (e) => {
+    if (e.target?.closest?.("#esSelPopover")) return;
+    setTimeout(() => {
+      const txt = (window.getSelection?.()?.toString() || "").trim();
+      if (txt.length < 3 || txt.length > 220) { selPop?.classList.add("hidden"); return; }
+      if (!selPop) {
+        selPop = document.createElement("div");
+        selPop.id = "esSelPopover";
+        selPop.className = "fixed z-[9998] rounded-full bg-slate-900/95 border border-cyan-400/50 shadow-xl px-2.5 py-1 flex items-center gap-1.5 text-[11px] text-white backdrop-blur-sm";
+        document.body.appendChild(selPop);
+      }
+      selPop.style.left = Math.min(window.innerWidth - 210, Math.max(8, e.clientX - 70)) + "px";
+      selPop.style.top = Math.max(8, e.clientY - 42) + "px";
+      selPop.classList.remove("hidden");
+      selPop.innerHTML = `
+        <button type="button" id="esSelSpk" class="px-2 py-0.5 rounded-full hover:bg-slate-800 text-sky-300 font-bold">🔊 Đọc</button>
+        <button type="button" id="esSelPin" class="px-2 py-0.5 rounded-full hover:bg-slate-800 text-violet-300 font-bold">📌 Ghim sổ</button>
+      `;
+      selPop.querySelector("#esSelSpk").onclick = () => {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(txt);
+          u.lang = /^[a-zA-Z0-9\s.,?!'-]+$/.test(txt) ? "en-US" : "vi-VN";
+          window.speechSynthesis.speak(u);
+        } catch {}
+        selPop.classList.add("hidden");
+      };
+      selPop.querySelector("#esSelPin").onclick = () => {
+        toggleCheatSheet(txt);
+        selPop.classList.add("hidden");
+      };
+    }, 20);
+  });
+
+  const APP_VERSION = "2026.12.28-v173";
   window._esErrLog = window._esErrLog || [];
 
   function showSystemAlert(kind, title, desc, actionLabel, onAction) {
@@ -1143,5 +1230,5 @@
   setTimeout(() => checkUpdate(false), 1800);
   setInterval(() => { if (!document.hidden && navigator.onLine) checkUpdate(false); }, 300000);
 
-  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, toggleTopMenu, logWrongAnswer, addXPAndCoins, selfHealApp, checkUpdate };
+  window.EduSuiteMega = { openHub, closeHub, openSearch, toggleMiniLofi, toggleTopMenu, toggleCheatSheet, logWrongAnswer, addXPAndCoins, selfHealApp, checkUpdate };
 })();

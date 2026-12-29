@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.28-v174",
-  "title": "EduSuite v174",
-  "notes": "Tích hợp trình phát nhạc trực tiếp từ Spotify Embed API & SoundCloud Widget API ngay trong mục Nhạc Tập Trung."
+  "version": "2026.12.28-v175",
+  "title": "EduSuite v175",
+  "notes": "Thêm thanh Tìm kiếm & Chọn nhạc trực tiếp ngay trong web (không cần ra app lấy link)."
 }

@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.31-v183",
-  "title": "EduSuite v183",
-  "notes": "Thêm thông tin liên hệ Zalo/Facebook để lấy Key AI Vision ngay dưới ô nhập API Key."
+  "version": "2026.12.31-v184",
+  "title": "EduSuite v184",
+  "notes": "Thêm ô gắn Gemini API Key và thông tin liên hệ Zalo/Facebook ngay trong Giáo Sư AI."
 }

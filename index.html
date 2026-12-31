@@ -18972,6 +18972,15 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
               </div>
             </div>
           </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <input id="apApiKey" type="password" placeholder="🔑 Dán Gemini API Key (tùy chọn — để đọc ảnh siêu chuẩn)" onchange="sessionStorage.setItem('ol_gemini_key',this.value);localStorage.removeItem('ol_gemini_key');const ol=document.getElementById('olApiKey');if(ol)ol.value=this.value;" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+              <span>Muốn lấy Key? Liên hệ:</span>
+              <a href="https://zalo.me/0337423392" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-700 hover:underline">Zalo: 0337423392</a>
+              <span class="text-slate-300">•</span>
+              <a href="https://www.facebook.com/share/1CTNBpv7NN/" target="_blank" rel="noopener noreferrer" class="font-bold text-blue-700 hover:underline">Facebook</a>
+            </div>
+          </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="AIProfessor.fillSolveSample()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Chèn bài mẫu</button>
             <button type="button" onclick="AIProfessor.solveExercise()" class="btn-rainbow flex-1 py-2.5 text-xs">
@@ -19195,7 +19204,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
     window.EduSuiteAI = {
       getGeminiKey() {
         try {
-          return (sessionStorage.getItem("ol_gemini_key") || localStorage.getItem("ol_gemini_key") || document.getElementById("olApiKey")?.value || "").trim();
+          return (document.getElementById("apApiKey")?.value || sessionStorage.getItem("ol_gemini_key") || localStorage.getItem("ol_gemini_key") || document.getElementById("olApiKey")?.value || "").trim();
         } catch { return ""; }
       },
       async ask({ system = "", user = "", imageDataUrl = "", temperature = 0.25, timeoutMs = 15000 } = {}) {

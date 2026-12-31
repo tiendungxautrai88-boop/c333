@@ -1163,10 +1163,13 @@
   <canvas id="edusuite3DBgCanvas" aria-hidden="true"></canvas>
 
   <!-- NÚT ĐIỀU HƯỚNG NỔI GỌN NHẸ (CHỈ HIỆN KHI VÀO CÁC PHÂN HỆ CON) -->
-  <div id="esSubpageQuickNav" class="hidden fixed top-2.5 right-3 z-[9990] flex items-center gap-1.5 p-1.5 rounded-full"
-    style="background:rgba(15,23,42,0.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,0.2); box-shadow:0 8px 24px rgba(2,6,23,0.4);">
-    <button type="button" onclick="EduSuiteMega.toggleTopMenu()" title="Tiện ích nhanh" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-amber-300 text-xs font-bold flex items-center justify-center">✨</button>
-    <button type="button" onclick="switchSuiteApp('home')" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold">🏠 Trang chủ</button>
+  <div id="esSubpageQuickNav" class="hidden fixed top-2.5 right-2.5 z-[9990] flex items-center gap-1 p-1 rounded-full"
+    style="background:rgba(15,23,42,0.78); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,0.18); box-shadow:0 6px 20px rgba(2,6,23,0.32); font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;">
+    <button type="button" onclick="EduSuiteMega.toggleTopMenu()" title="Tiện ích nhanh" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-amber-300 text-xs flex items-center justify-center transition">✨</button>
+    <button type="button" onclick="switchSuiteApp('home')" class="h-7 px-2.5 rounded-full bg-white/12 hover:bg-white/22 text-white text-[11.5px] font-semibold tracking-tight inline-flex items-center gap-1.5 whitespace-nowrap transition">
+      <svg class="w-3.5 h-3.5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+      <span>Trang chủ</span>
+    </button>
   </div>
   <!-- Lucian UX/UI Prompt #070 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#070 -->
   <div id="toastContainer" class="ux" role="region" aria-label="Thông báo"></div>

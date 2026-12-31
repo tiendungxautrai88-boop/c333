@@ -338,15 +338,28 @@
         a.click();
       };
 
-      // Step-by-step tutor hint without spoiling answer immediately
+      // Step-by-step tutor hint without spoiling answer immediately (uses EduSuiteAI when online)
       resWrap.querySelectorAll("[data-hint]").forEach((hb) => {
-        hb.onclick = () => {
+        hb.onclick = async () => {
           const qi = +hb.dataset.hint;
           const qz = pack.quiz[qi];
           const hEl = document.getElementById(`uaHint-${qi}`);
           const step = +(hb.dataset.step || "0") + 1;
           hb.dataset.step = String(step);
           hEl.classList.remove("hidden");
+          if (step === 1 && window.EduSuiteAI) {
+            hEl.textContent = "⏳ Giáo Sư AI đang soạn gợi ý sát câu hỏi...";
+            hb.textContent = "⏳ Đang gợi ý...";
+            const aiRes = await window.EduSuiteAI.ask({
+              system: "Bạn là gia sư AI. Chỉ đưa ra 1 gợi ý tư duy ngắn gọn (1-2 câu) giúp học sinh tự suy luận câu hỏi trắc nghiệm này, tuyệt đối KHÔNG nói thẳng đáp án A/B/C/D.",
+              user: `Câu hỏi: ${qz.q}\nCác lựa chọn: ${qz.o.map((o, i) => `${["A","B","C","D"][i]}. ${o}`).join(" | ")}`
+            });
+            if (aiRes && aiRes.text) {
+              hEl.innerHTML = "💡 <strong>Gợi ý AI:</strong> " + window.EduSuiteAI.formatHtml(aiRes.text);
+              hb.textContent = "💡 Gợi ý bước 2";
+              return;
+            }
+          }
           const ansWords = String(qz.w || qz.o[qz.a] || "").split(" ");
           if (step === 1) {
             hEl.textContent = "💡 Gợi ý bước 1 (Từ khóa mở đường): Hãy chú ý đến khái niệm \"" + ansWords.slice(0, Math.min(4, ansWords.length)).join(" ") + "...\"";

@@ -19192,6 +19192,62 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
 
   <script>
+    window.EduSuiteAI = {
+      getGeminiKey() {
+        try {
+          return (sessionStorage.getItem("ol_gemini_key") || localStorage.getItem("ol_gemini_key") || document.getElementById("olApiKey")?.value || "").trim();
+        } catch { return ""; }
+      },
+      async ask({ system = "", user = "", imageDataUrl = "", temperature = 0.25, timeoutMs = 15000 } = {}) {
+        const key = this.getGeminiKey();
+        if (key) {
+          try {
+            const parts = [{ text: (system ? system + "\n\n" : "") + user }];
+            if (imageDataUrl && imageDataUrl.includes(",")) {
+              parts.push({ inline_data: { mime_type: "image/jpeg", data: imageDataUrl.split(",")[1] } });
+            }
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts }] })
+            });
+            const j = await res.json();
+            const txt = (j?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+            if (txt) return { text: txt, source: "gemini" };
+          } catch {}
+        }
+        if (user && user.trim().length >= 6) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            const messages = [];
+            if (system) messages.push({ role: "system", content: system });
+            messages.push({ role: "user", content: user.slice(0, 12000) });
+            const resp = await fetch("https://text.pollinations.ai/openai", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: ctrl.signal,
+              body: JSON.stringify({ model: "openai", messages, temperature })
+            });
+            clearTimeout(timer);
+            if (resp.ok) {
+              const data = await resp.json();
+              const txt = (data?.choices?.[0]?.message?.content || "").trim();
+              if (txt && txt.length > 20) return { text: txt, source: "pollinations" };
+            }
+          } catch {}
+        }
+        return null;
+      },
+      formatHtml(md) {
+        return String(md || "")
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 text-indigo-800 font-mono text-[11px]">$1</code>')
+          .replace(/\n/g, "<br>");
+      }
+    };
+
     window.AIProfessor = (function () {
       const FORMULAS = [
         { sub: "toan", subName: "Toán học", title: "Nghiệm phương trình bậc 2", expr: "Δ = b² - 4ac ; x₁,₂ = (-b ± √Δ) / (2a)", cond: "a ≠ 0, Δ ≥ 0", trap: "Quên kiểm tra a ≠ 0 hoặc quên dấu trừ trước b." },
@@ -19592,79 +19648,34 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
 
         autoDetectSubject(prompt);
         const activeSub = document.getElementById("apSolveSubject").value || sub;
-        const gemKey = (sessionStorage.getItem("ol_gemini_key") || localStorage.getItem("ol_gemini_key") || document.getElementById("olApiKey")?.value || "").trim();
 
         out.innerHTML = `<div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold animate-pulse">🧠 Giáo Sư AI đang phân tích đúng từng câu &amp; dữ kiện trong đề của bạn...</div>`;
         badge.textContent = "Đang phân tích...";
 
-        const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const formatAiMarkdown = (md) => esc(md)
-          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-          .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 text-indigo-800 font-mono text-[11px]">$1</code>')
-          .replace(/\n/g, "<br>");
-
         const sysInstruction = mode === "full"
           ? "Bạn là Giáo Sư AI luyện thi THPT Quốc Gia & ĐGNL (chuẩn QĐ 764/QĐ-BGDĐT). Hãy đọc kỹ đề bài/ảnh học sinh gửi (nếu có nhiều câu như Câu 3, Câu 4, Câu 5 hoặc các mệnh đề Đúng/Sai a, b, c, d thì xét ĐẦY ĐỦ từng câu, từng ý). Trình bày rõ ràng: 1) Tóm tắt hệ tọa độ / dữ kiện cốt lõi; 2) Giải chi tiết từng ý a), b), c), d) (kết luận rõ ĐÚNG hay SAI và giải thích phép tính tọa độ/vectơ/công thức cụ thể); 3) Cảnh báo bẫy dễ nhầm dấu hoặc hệ trục."
-          : "Bạn là Giáo Sư AI sư phạm THPT (chế độ Gợi mở tư duy 4 bước - KHÔNG lộ đáp số cuối hay kết luận Đúng/Sai trực tiếp). Hãy bám SÁT CHÍNH XÁC từng câu, từng điểm, từng vectơ/hàm số có trong đề bài học sinh gửi (ví dụ hình hộp ABCD.A'B'C'D', hình chóp S.ABCD trên hệ trục Oxyz, tọa độ vectơ i, j, k...): Bước 1: Chỉ ra dữ kiện & quy tắc gốc cần dùng cho đúng bài đó; Bước 2: Hướng dẫn công thức thiết lập tọa độ điểm / vectơ cho từng ý a, b, c, d; Bước 3: Cảnh báo bẫy dấu / thứ tự trục i, j, k hoặc trung điểm dễ sai nhất trong bài này; Bước 4: Câu hỏi tự kiểm tra để học sinh tự chốt đáp án.";
+          : "Bạn là Giáo Sư AI sư phạm THPT (chế độ Gợi mở tư duy 4 bước - KHÔNG lộ đáp số cuối hay kết luận Đúng/Sai trực tiếp). Hãy bám SÁT CHÍNH XÁC từng câu, từng điểm, từng vectơ/hàm số có trong đề bài học sinh gửi: Bước 1: Chỉ ra dữ kiện & quy tắc gốc cần dùng cho đúng bài đó; Bước 2: Hướng dẫn công thức thiết lập tọa độ điểm / vectơ cho từng ý a, b, c, d; Bước 3: Cảnh báo bẫy dấu / thứ tự trục i, j, k hoặc trung điểm dễ sai nhất trong bài này; Bước 4: Câu hỏi tự kiểm tra để học sinh tự chốt đáp án.";
 
-        if (gemKey) {
-          try {
-            const parts = [{ text: `${sysInstruction}\n\nĐề bài trích xuất:\n${prompt || "(Xem trực tiếp trong ảnh đính kèm)"}\n${attempt ? `\nBài làm thử của học sinh:\n${attempt}` : ""}` }];
-            if (uploadedPhotoDataUrl) {
-              parts.push({ inline_data: { mime_type: "image/jpeg", data: uploadedPhotoDataUrl.split(",")[1] } });
-            }
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(gemKey)}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ contents: [{ parts }] })
-            });
-            const j = await res.json();
-            const aiText = (j?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
-            if (aiText) {
-              out.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 text-slate-900 space-y-2 leading-relaxed">${formatAiMarkdown(aiText)}</div>`;
-              badge.textContent = mode === "full" ? "Lời giải chi tiết AI Vision" : "Gợi mở chuẩn theo đề (AI Vision)";
-              return;
-            }
-          } catch {}
-        }
-
-        if (prompt && prompt.length >= 12) {
-          try {
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 14000);
-            const resp = await fetch("https://text.pollinations.ai/openai", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              signal: ctrl.signal,
-              body: JSON.stringify({
-                model: "openai",
-                messages: [
-                  { role: "system", content: sysInstruction },
-                  { role: "user", content: `Đề bài:\n${prompt}${attempt ? `\n\nBài làm thử của em:\n${attempt}` : ""}` }
-                ],
-                temperature: 0.25
-              })
-            });
-            clearTimeout(timer);
-            if (resp.ok) {
-              const data = await resp.json();
-              const aiReply = (data?.choices?.[0]?.message?.content || "").trim();
-              if (aiReply && aiReply.length > 40) {
-                const matchedFormulas = pickSmartFormulas(prompt, activeSub);
-                const fHtml = matchedFormulas.map(f => `
-                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                    <div class="font-extrabold text-slate-900">${f.title}</div>
-                    <div class="font-mono text-xs text-indigo-700 font-bold">${f.expr}</div>
-                    <div class="text-[11px] text-slate-600"><strong>Điều kiện:</strong> ${f.cond} · <strong>Bẫy:</strong> ${f.trap}</div>
-                  </div>
-                `).join("");
-                out.innerHTML = `<div class="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-slate-900 leading-relaxed">${formatAiMarkdown(aiReply)}</div>` +
-                  (fHtml ? `<div class="space-y-2 pt-1"><div class="text-xs font-extrabold text-slate-700 uppercase">Công thức trọng tâm khớp với bài này:</div>${fHtml}</div>` : "");
-                badge.textContent = mode === "full" ? "Giải chi tiết từng ý" : "Gợi ý chuẩn theo đề";
-                return;
-              }
-            }
-          } catch {}
+        if (window.EduSuiteAI) {
+          const userMsg = `Đề bài:\n${prompt || "(Xem trực tiếp trong ảnh đính kèm)"}${attempt ? `\n\nBài làm thử của em:\n${attempt}` : ""}`;
+          const aiRes = await window.EduSuiteAI.ask({ system: sysInstruction, user: userMsg, imageDataUrl: uploadedPhotoDataUrl, temperature: 0.25 });
+          if (aiRes && aiRes.text) {
+            const matchedFormulas = pickSmartFormulas(prompt, activeSub);
+            const fHtml = matchedFormulas.map(f => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="font-extrabold text-slate-900">${f.title}</div>
+                <div class="font-mono text-xs text-indigo-700 font-bold">${f.expr}</div>
+                <div class="text-[11px] text-slate-600"><strong>Điều kiện:</strong> ${f.cond} · <strong>Bẫy:</strong> ${f.trap}</div>
+              </div>
+            `).join("");
+            const boxCls = aiRes.source === "gemini" ? "bg-emerald-50/80 border-emerald-200" : "bg-amber-50/80 border-amber-200";
+            out.innerHTML = `<div class="p-4 rounded-xl ${boxCls} border text-slate-900 leading-relaxed">${window.EduSuiteAI.formatHtml(aiRes.text)}</div>` +
+              (fHtml ? `<div class="space-y-2 pt-1"><div class="text-xs font-extrabold text-slate-700 uppercase">Công thức trọng tâm khớp với bài này:</div>${fHtml}</div>` : "");
+            badge.textContent = mode === "full"
+              ? (aiRes.source === "gemini" ? "Lời giải chi tiết AI Vision" : "Giải chi tiết từng ý")
+              : (aiRes.source === "gemini" ? "Gợi mở chuẩn theo đề (AI Vision)" : "Gợi ý chuẩn theo đề");
+            return;
+          }
         }
 
         const matchedFormulas = pickSmartFormulas(prompt, activeSub);

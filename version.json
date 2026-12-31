@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.31-v181",
-  "title": "EduSuite v181",
-  "notes": "Nâng cấp Giáo Sư AI: Tự động xoay ảnh bị ngược/ngang, quét OCR đọc đề từ ảnh chụp và phân tích gợi ý/giải chi tiết chuẩn từng ý a, b, c, d."
+  "version": "2026.12.31-v182",
+  "title": "EduSuite v182",
+  "notes": "Đồng bộ bộ lõi EduSuiteAI dùng chung cho Giáo Sư AI và Phân Tích File (gợi ý & giải chi tiết chuẩn theo đề, không cần API Key)."
 }

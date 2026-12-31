@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.31-v177",
-  "title": "EduSuite v177",
-  "notes": "Làm gọn và tinh chỉnh chữ nút Trang chủ với icon SVG sắc nét trên các phân hệ."
+  "version": "2026.12.31-v178",
+  "title": "EduSuite v178",
+  "notes": "Chuyển thanh Trang chủ sang dạng sticky top bar để không đè che tab trên máy tính và điện thoại."
 }

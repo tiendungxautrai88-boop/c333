@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.31-v182",
-  "title": "EduSuite v182",
-  "notes": "Đồng bộ bộ lõi EduSuiteAI dùng chung cho Giáo Sư AI và Phân Tích File (gợi ý & giải chi tiết chuẩn theo đề, không cần API Key)."
+  "version": "2026.12.31-v183",
+  "title": "EduSuite v183",
+  "notes": "Thêm thông tin liên hệ Zalo/Facebook để lấy Key AI Vision ngay dưới ô nhập API Key."
 }

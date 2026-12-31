@@ -21526,6 +21526,12 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           <button type="button" onclick="OhmLensApp.loadPowerSupplyPreset()" class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold">🔌 Mạch Nguồn</button>
           <input id="olApiKey" type="password" placeholder="Gemini API Key (lưu tạm phiên này — an toàn)" onchange="sessionStorage.setItem('ol_gemini_key',this.value);localStorage.removeItem('ol_gemini_key')" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
         </div>
+        <div class="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/70 border border-slate-700/80 text-[11px] text-slate-300">
+          <span>🔑 Muốn lấy Key AI Vision? Liên hệ:</span>
+          <a href="https://zalo.me/0337423392" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-300 hover:underline">Zalo: 0337423392</a>
+          <span class="text-slate-600">•</span>
+          <a href="https://www.facebook.com/share/1CTNBpv7NN/" target="_blank" rel="noopener noreferrer" class="font-bold text-blue-400 hover:underline">Facebook</a>
+        </div>
         <div class="flex flex-wrap gap-2 items-center">
           <input id="olContextIn" type="text" placeholder="📝 Ngữ cảnh đo (VD: đo nguồn DC 12V, kiểm tra cầu chì...)" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-white placeholder-slate-400">
           <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600 cursor-pointer font-bold text-cyan-300"><input id="olEnhanceCb" type="checkbox" checked onchange="OhmLensApp.toggleEnhance()"> ✨ AI Làm rõ ảnh mờ</label>

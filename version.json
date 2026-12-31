@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.31-v178",
-  "title": "EduSuite v178",
-  "notes": "Chuyển thanh Trang chủ sang dạng sticky top bar để không đè che tab trên máy tính và điện thoại."
+  "version": "2026.12.31-v179",
+  "title": "EduSuite v179",
+  "notes": "Cố định thanh Trang chủ ở đầu trang (không chạy theo khi lướt) để tránh vướng và giật trên PC & điện thoại."
 }

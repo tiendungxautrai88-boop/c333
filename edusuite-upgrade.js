@@ -1091,7 +1091,7 @@
     }, 20);
   });
 
-  const APP_VERSION = "2026.12.31-v178";
+  const APP_VERSION = "2026.12.31-v179";
   window._esErrLog = window._esErrLog || [];
 
   function showSystemAlert(kind, title, desc, actionLabel, onAction) {

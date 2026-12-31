@@ -18923,10 +18923,11 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Chế độ sư phạm (Cố định)</label>
-              <div class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs font-extrabold bg-amber-50 text-amber-900">
-                Chỉ gợi ý tư duy (0% lộ đáp số) + Công thức
-              </div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Chế độ hỗ trợ</label>
+              <select id="apSolveMode" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs font-extrabold bg-amber-50 text-amber-900">
+                <option value="hint">Gợi ý tư duy 4 bước (Không lộ đáp án)</option>
+                <option value="full">Giải chi tiết từng ý a, b, c, d &amp; Đúng/Sai</option>
+              </select>
             </div>
           </div>
           <div>
@@ -18959,8 +18960,16 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
                 <button type="button" onclick="AIProfessor.closeLiveCamera()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">✕ Đóng</button>
               </div>
             </div>
-            <div id="apPhotoPreviewWrap" class="hidden">
-              <img id="apPhotoPreviewImg" alt="Ảnh bài làm của bạn" class="w-full max-h-48 object-contain rounded-lg border border-sky-200 bg-white" />
+            <div id="apPhotoPreviewWrap" class="hidden space-y-2">
+              <img id="apPhotoPreviewImg" alt="Ảnh bài làm của bạn" class="w-full max-h-52 object-contain rounded-lg border border-sky-200 bg-white transition-transform" />
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="AIProfessor.rotatePhoto(-90)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">↺ Xoay trái 90°</button>
+                  <button type="button" onclick="AIProfessor.rotatePhoto(90)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">↻ Xoay phải 90°</button>
+                  <button id="apOcrBtn" type="button" onclick="AIProfessor.extractPhotoText()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">🔍 Quét chữ lại từ ảnh</button>
+                </div>
+                <span id="apOcrStatus" class="text-[11px] font-bold text-sky-800"></span>
+              </div>
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -19306,8 +19315,169 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
 
       let uploadedPhotoName = "";
+      let uploadedPhotoDataUrl = "";
+      let ocrRunning = false;
       let liveCamStream = null;
       let liveCamFacing = "environment";
+
+      function loadTesseractOnce() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (window.__apTessPromise) return window.__apTessPromise;
+        window.__apTessPromise = new Promise((res, rej) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          s.onload = () => res(window.Tesseract);
+          s.onerror = rej;
+          document.head.appendChild(s);
+        });
+        return window.__apTessPromise;
+      }
+
+      function rotateDataUrl(dataUrl, deg) {
+        return new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => {
+            const rad = (deg * Math.PI) / 180;
+            const swap = Math.abs(deg) % 180 === 90;
+            const maxSide = 1600;
+            const scale = Math.min(1, maxSide / Math.max(im.width, im.height, 1));
+            const sw = Math.round(im.width * scale), sh = Math.round(im.height * scale);
+            const cv = document.createElement("canvas");
+            cv.width = swap ? sh : sw;
+            cv.height = swap ? sw : sh;
+            const ctx = cv.getContext("2d");
+            ctx.translate(cv.width / 2, cv.height / 2);
+            ctx.rotate(rad);
+            ctx.drawImage(im, -sw / 2, -sh / 2, sw, sh);
+            resolve(cv.toDataURL("image/jpeg", 0.9));
+          };
+          im.onerror = () => resolve(dataUrl);
+          im.src = dataUrl;
+        });
+      }
+
+      async function rotatePhoto(deg) {
+        if (!uploadedPhotoDataUrl) return;
+        const statusEl = document.getElementById("apOcrStatus");
+        if (statusEl) statusEl.textContent = "⏳ Đang xoay ảnh & quét lại đề...";
+        uploadedPhotoDataUrl = await rotateDataUrl(uploadedPhotoDataUrl, deg);
+        const img = document.getElementById("apPhotoPreviewImg");
+        if (img) img.src = uploadedPhotoDataUrl;
+        await extractPhotoText(true);
+      }
+
+      async function preprocessForOcr(dataUrl) {
+        return new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => {
+            const scale = Math.min(1.6, 1800 / Math.max(im.width, im.height, 1));
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(im.width * scale));
+            cv.height = Math.max(1, Math.round(im.height * scale));
+            const ctx = cv.getContext("2d");
+            ctx.filter = "grayscale(100%) contrast(145%) brightness(106%)";
+            ctx.drawImage(im, 0, 0, cv.width, cv.height);
+            resolve(cv.toDataURL("image/jpeg", 0.92));
+          };
+          im.onerror = () => resolve(dataUrl);
+          im.src = dataUrl;
+        });
+      }
+
+      async function extractPhotoText(autoRunSolve) {
+        if (!uploadedPhotoDataUrl || ocrRunning) return "";
+        const statusEl = document.getElementById("apOcrStatus");
+        const promptEl = document.getElementById("apSolvePrompt");
+        const gemKey = (sessionStorage.getItem("ol_gemini_key") || localStorage.getItem("ol_gemini_key") || document.getElementById("olApiKey")?.value || "").trim();
+
+        ocrRunning = true;
+        try {
+          if (gemKey) {
+            if (statusEl) statusEl.textContent = "⏳ AI Vision đang đọc đề trong ảnh (tự xoay chiều chữ)...";
+            const b64 = uploadedPhotoDataUrl.split(",")[1];
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(gemKey)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: "Trích xuất chính xác toàn bộ văn bản đề bài và các ý a), b), c), d) hoặc A, B, C, D trong ảnh này (nếu ảnh bị xoay ngang/ngược hãy tự đọc theo chiều chữ đúng). Giữ nguyên ký hiệu toán học/hóa học/vật lí (tọa độ Oxyz, phân số, căn, vectơ). Chỉ trả về nội dung đề bài thuần túy bằng tiếng Việt." },
+                    { inline_data: { mime_type: "image/jpeg", data: b64 } }
+                  ]
+                }]
+              })
+            });
+            const j = await res.json();
+            const txt = (j?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+            if (txt) {
+              if (promptEl) promptEl.value = txt;
+              if (statusEl) statusEl.textContent = "✅ Đã trích xuất đề bằng AI Vision!";
+              ocrRunning = false;
+              if (autoRunSolve) solveExercise();
+              return txt;
+            }
+          }
+
+          if (statusEl) statusEl.textContent = "⏳ Đang quét chữ OCR tiếng Việt từ ảnh...";
+          const Tess = await loadTesseractOnce();
+          const cleanImg = await preprocessForOcr(uploadedPhotoDataUrl);
+          let bestText = "";
+          let bestConf = -1;
+          let bestUrl = uploadedPhotoDataUrl;
+
+          const res0 = await Tess.recognize(cleanImg, "vie+eng");
+          bestText = (res0?.data?.text || "").trim();
+          bestConf = Number(res0?.data?.confidence || 0);
+
+          const viWordCount = (s) => (s.match(/câu|trong|không|gian|cho|hình|tọa|độ|điểm|tính|biết|rằng|hàm|số|phương|trình/gi) || []).length;
+          if (bestConf < 58 || viWordCount(bestText) < 2) {
+            if (statusEl) statusEl.textContent = "🔄 Ảnh bị xoay ngang — đang tự xoay 90° để đọc chuẩn hơn...";
+            for (const ang of [90, -90]) {
+              const rotUrl = await rotateDataUrl(uploadedPhotoDataUrl, ang);
+              const rotClean = await preprocessForOcr(rotUrl);
+              const rTry = await Tess.recognize(rotClean, "vie+eng");
+              const tTry = (rTry?.data?.text || "").trim();
+              const cTry = Number(rTry?.data?.confidence || 0) + viWordCount(tTry) * 8;
+              if (cTry > bestConf + viWordCount(bestText) * 8 && tTry.length > 15) {
+                bestConf = Number(rTry?.data?.confidence || 0);
+                bestText = tTry;
+                bestUrl = rotUrl;
+              }
+            }
+            if (bestUrl !== uploadedPhotoDataUrl) {
+              uploadedPhotoDataUrl = bestUrl;
+              const img = document.getElementById("apPhotoPreviewImg");
+              if (img) img.src = uploadedPhotoDataUrl;
+            }
+          }
+
+          const cleaned = bestText.replace(/\n{3,}/g, "\n\n").trim();
+          if (cleaned) {
+            if (promptEl) promptEl.value = cleaned;
+            autoDetectSubject(cleaned);
+            if (statusEl) statusEl.textContent = `✅ Đã đọc đề từ ảnh (${Math.round(Math.max(40, bestConf))}% độ nét) — có thể sửa nhẹ ký hiệu nếu cần.`;
+            ocrRunning = false;
+            if (autoRunSolve) solveExercise();
+            return cleaned;
+          } else {
+            if (statusEl) statusEl.textContent = "⚠️ Ảnh mờ hoặc ngược chiều — hãy bấm ↺/↻ xoay cho chữ nằm ngang!";
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "⚠️ Không tải được bộ quét OCR — vui lòng kiểm tra mạng hoặc gõ tóm tắt đề.";
+        }
+        ocrRunning = false;
+        return "";
+      }
+
+      function autoDetectSubject(text) {
+        const t = (text || "").toLowerCase();
+        const sel = document.getElementById("apSolveSubject");
+        if (!sel) return;
+        if (/oxyz|tọa độ|vectơ|vecto|hình chóp|hình hộp|đạo hàm|tích phân|cực trị|hàm số|logarit|lượng giác|xác suất/.test(t)) sel.value = "toan";
+        else if (/dao động|sóng|điện xoay chiều|con lắc|từ thông|hạt nhân|khí lí tưởng|công suất điện/.test(t)) sel.value = "ly";
+        else if (/mol|ester|xà phòng|dung dịch|phản ứng|nguyên tử|enthalpy|amino|peptide|đkc/.test(t)) sel.value = "hoa";
+        else if (/dna|adn|rna|nhiễm sắc thể|quần thể|di truyền|quang hợp|nguyên phân|giảm phân/.test(t)) sel.value = "sinh";
+      }
 
       async function openLiveCamera() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -19365,11 +19535,13 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         const dataUrl = cv.toDataURL("image/jpeg", 0.88);
         closeLiveCamera();
         uploadedPhotoName = "chup_bai_lam_" + new Date().toLocaleTimeString("vi-VN").replace(/:/g, "-") + ".jpg";
+        uploadedPhotoDataUrl = dataUrl;
         const img = document.getElementById("apPhotoPreviewImg");
         if (img) img.src = dataUrl;
         document.getElementById("apPhotoPreviewWrap")?.classList.remove("hidden");
         document.getElementById("apClearPhotoBtn")?.classList.remove("hidden");
-        showToast("📸 Đã chụp ảnh bài làm thành công!", "success");
+        showToast("📸 Đã chụp ảnh — đang tự động đọc đề & phân tích...", "success");
+        extractPhotoText(true);
       }
 
       function handlePhotoUpload(input) {
@@ -19377,12 +19549,14 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
         if (!file) return;
         uploadedPhotoName = file.name;
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
+          uploadedPhotoDataUrl = await rotateDataUrl(e.target.result, 0);
           const img = document.getElementById("apPhotoPreviewImg");
-          if (img) img.src = e.target.result;
+          if (img) img.src = uploadedPhotoDataUrl;
           document.getElementById("apPhotoPreviewWrap")?.classList.remove("hidden");
           document.getElementById("apClearPhotoBtn")?.classList.remove("hidden");
-          showToast(`Đã tải ảnh bài làm: ${file.name}`, "success");
+          showToast(`Đã tải ảnh: ${file.name} — đang quét đề bài...`, "success");
+          extractPhotoText(true);
         };
         reader.readAsDataURL(file);
       }
@@ -19390,15 +19564,19 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       function clearPhoto() {
         closeLiveCamera();
         uploadedPhotoName = "";
+        uploadedPhotoDataUrl = "";
         const inp = document.getElementById("apWorkPhotoInput");
         if (inp) inp.value = "";
+        const st = document.getElementById("apOcrStatus");
+        if (st) st.textContent = "";
         document.getElementById("apPhotoPreviewWrap")?.classList.add("hidden");
         document.getElementById("apClearPhotoBtn")?.classList.add("hidden");
       }
 
-      function solveExercise() {
+      async function solveExercise() {
         const sub = document.getElementById("apSolveSubject").value;
-        const prompt = (document.getElementById("apSolvePrompt").value || "").trim();
+        const mode = document.getElementById("apSolveMode")?.value || "hint";
+        let prompt = (document.getElementById("apSolvePrompt").value || "").trim();
         const attempt = (document.getElementById("apSolveAttempt").value || "").trim();
         const out = document.getElementById("apSolveOutput");
         const badge = document.getElementById("apSolveBadge");
@@ -19407,31 +19585,91 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           return;
         }
 
-        const relFormulas = FORMULAS.filter(f => f.sub === sub).slice(0, 3);
-        let hintHtml = "";
-        const photoNote = uploadedPhotoName ? `<p class="text-xs text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5"><strong>📷 Đã nhận ảnh bài làm (${uploadedPhotoName}):</strong> Hãy đối chiếu từng dòng biến đổi trong ảnh của bạn theo 3 câu hỏi kiểm chứng bên dưới.</p>` : "";
-        const quadMatch = prompt.replace(/\s+/g, "").match(/([+-]?\d*\.?\d*)x\^2([+-]\d*\.?\d*)x([+-]\d+\.?\d*)=0/i);
-        if (quadMatch) {
-          const parseCoef = (s) => (s === "" || s === "+" ? 1 : s === "-" ? -1 : parseFloat(s));
-          const a = parseCoef(quadMatch[1]), b = parseCoef(quadMatch[2]), c = parseFloat(quadMatch[3]);
-          hintHtml = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
-            <div class="font-extrabold">Gợi Ý Tư Duy &amp; Kiểm Tra Cách Làm (0% Lộ Đáp Số):</div>
-            ${photoNote}
-            <p><strong>1. Kiểm tra hệ số:</strong> Bạn đã xác định đúng <code>a = ${a}</code>, <code>b = ${b}</code>, <code>c = ${c}</code> (chú ý dấu của <code>b</code>) chưa?</p>
-            <p><strong>2. Soi bước biến đổi:</strong> Khi tính nghiệm từ Δ, mẫu số trong công thức là <code>2a</code> hay chỉ là <code>a</code>? ${attempt ? "<em>(Rà lại dòng tính nghiệm trong bài làm thử của bạn!)</em>" : ""}</p>
-            <p><strong>3. Câu hỏi kiểm chứng:</strong> Sau khi tự tính lại, bạn thử thay nghiệm ngược vào vế trái xem có bằng 0 không?</p>
-          </div>`;
-        } else {
-          hintHtml = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
-            <div class="font-extrabold">Gợi Ý Tư Duy &amp; Kiểm Tra Cách Làm (0% Lộ Đáp Số):</div>
-            ${photoNote}
-            <p><strong>1. Kiểm tra điều kiện &amp; đơn vị:</strong> Bài làm của bạn đã đặt đủ điều kiện xác định (mẫu ≠ 0, biểu thức trong căn ≥ 0) và đổi đúng hệ đơn vị (SI / Kelvin / 24,79 L/mol) chưa?</p>
-            <p><strong>2. Đối chiếu công thức:</strong> So sánh công thức bạn đang dùng với các công thức chuẩn bên dưới — có bị nhầm dấu hoặc thiếu hệ số (như <code>½</code>, <code>⅓</code>, <code>2a</code>) không?</p>
-            <p><strong>3. Tự kiểm chứng ngược:</strong> Hãy thay kết quả bạn vừa tính ngược lại vào dữ kiện đề bài ban đầu để kiểm tra tính hợp lí!</p>
-          </div>`;
+        if (!prompt && uploadedPhotoDataUrl) {
+          out.innerHTML = `<div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-bold">⏳ Đang quét chữ đề bài từ ảnh chụp của bạn, vui lòng đợi vài giây...</div>`;
+          prompt = await extractPhotoText(false);
         }
 
-        const fHtml = relFormulas.map(f => `
+        autoDetectSubject(prompt);
+        const activeSub = document.getElementById("apSolveSubject").value || sub;
+        const gemKey = (sessionStorage.getItem("ol_gemini_key") || localStorage.getItem("ol_gemini_key") || document.getElementById("olApiKey")?.value || "").trim();
+
+        out.innerHTML = `<div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold animate-pulse">🧠 Giáo Sư AI đang phân tích đúng từng câu &amp; dữ kiện trong đề của bạn...</div>`;
+        badge.textContent = "Đang phân tích...";
+
+        const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const formatAiMarkdown = (md) => esc(md)
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 text-indigo-800 font-mono text-[11px]">$1</code>')
+          .replace(/\n/g, "<br>");
+
+        const sysInstruction = mode === "full"
+          ? "Bạn là Giáo Sư AI luyện thi THPT Quốc Gia & ĐGNL (chuẩn QĐ 764/QĐ-BGDĐT). Hãy đọc kỹ đề bài/ảnh học sinh gửi (nếu có nhiều câu như Câu 3, Câu 4, Câu 5 hoặc các mệnh đề Đúng/Sai a, b, c, d thì xét ĐẦY ĐỦ từng câu, từng ý). Trình bày rõ ràng: 1) Tóm tắt hệ tọa độ / dữ kiện cốt lõi; 2) Giải chi tiết từng ý a), b), c), d) (kết luận rõ ĐÚNG hay SAI và giải thích phép tính tọa độ/vectơ/công thức cụ thể); 3) Cảnh báo bẫy dễ nhầm dấu hoặc hệ trục."
+          : "Bạn là Giáo Sư AI sư phạm THPT (chế độ Gợi mở tư duy 4 bước - KHÔNG lộ đáp số cuối hay kết luận Đúng/Sai trực tiếp). Hãy bám SÁT CHÍNH XÁC từng câu, từng điểm, từng vectơ/hàm số có trong đề bài học sinh gửi (ví dụ hình hộp ABCD.A'B'C'D', hình chóp S.ABCD trên hệ trục Oxyz, tọa độ vectơ i, j, k...): Bước 1: Chỉ ra dữ kiện & quy tắc gốc cần dùng cho đúng bài đó; Bước 2: Hướng dẫn công thức thiết lập tọa độ điểm / vectơ cho từng ý a, b, c, d; Bước 3: Cảnh báo bẫy dấu / thứ tự trục i, j, k hoặc trung điểm dễ sai nhất trong bài này; Bước 4: Câu hỏi tự kiểm tra để học sinh tự chốt đáp án.";
+
+        if (gemKey) {
+          try {
+            const parts = [{ text: `${sysInstruction}\n\nĐề bài trích xuất:\n${prompt || "(Xem trực tiếp trong ảnh đính kèm)"}\n${attempt ? `\nBài làm thử của học sinh:\n${attempt}` : ""}` }];
+            if (uploadedPhotoDataUrl) {
+              parts.push({ inline_data: { mime_type: "image/jpeg", data: uploadedPhotoDataUrl.split(",")[1] } });
+            }
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(gemKey)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts }] })
+            });
+            const j = await res.json();
+            const aiText = (j?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+            if (aiText) {
+              out.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 text-slate-900 space-y-2 leading-relaxed">${formatAiMarkdown(aiText)}</div>`;
+              badge.textContent = mode === "full" ? "Lời giải chi tiết AI Vision" : "Gợi mở chuẩn theo đề (AI Vision)";
+              return;
+            }
+          } catch {}
+        }
+
+        if (prompt && prompt.length >= 12) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 14000);
+            const resp = await fetch("https://text.pollinations.ai/openai", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: ctrl.signal,
+              body: JSON.stringify({
+                model: "openai",
+                messages: [
+                  { role: "system", content: sysInstruction },
+                  { role: "user", content: `Đề bài:\n${prompt}${attempt ? `\n\nBài làm thử của em:\n${attempt}` : ""}` }
+                ],
+                temperature: 0.25
+              })
+            });
+            clearTimeout(timer);
+            if (resp.ok) {
+              const data = await resp.json();
+              const aiReply = (data?.choices?.[0]?.message?.content || "").trim();
+              if (aiReply && aiReply.length > 40) {
+                const matchedFormulas = pickSmartFormulas(prompt, activeSub);
+                const fHtml = matchedFormulas.map(f => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div class="font-extrabold text-slate-900">${f.title}</div>
+                    <div class="font-mono text-xs text-indigo-700 font-bold">${f.expr}</div>
+                    <div class="text-[11px] text-slate-600"><strong>Điều kiện:</strong> ${f.cond} · <strong>Bẫy:</strong> ${f.trap}</div>
+                  </div>
+                `).join("");
+                out.innerHTML = `<div class="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-slate-900 leading-relaxed">${formatAiMarkdown(aiReply)}</div>` +
+                  (fHtml ? `<div class="space-y-2 pt-1"><div class="text-xs font-extrabold text-slate-700 uppercase">Công thức trọng tâm khớp với bài này:</div>${fHtml}</div>` : "");
+                badge.textContent = mode === "full" ? "Giải chi tiết từng ý" : "Gợi ý chuẩn theo đề";
+                return;
+              }
+            }
+          } catch {}
+        }
+
+        const matchedFormulas = pickSmartFormulas(prompt, activeSub);
+        const hintHtml = buildTopicSpecificHint(prompt, attempt, uploadedPhotoName);
+        const fHtml = matchedFormulas.map(f => `
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
             <div class="font-extrabold text-slate-900">${f.title}</div>
             <div class="font-mono text-xs text-indigo-700 font-bold">${f.expr}</div>
@@ -19439,8 +19677,62 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
           </div>
         `).join("");
 
-        out.innerHTML = hintHtml + `<div class="space-y-2"><div class="text-xs font-extrabold text-slate-700 uppercase">Công thức áp dụng cho môn học này:</div>${fHtml}</div>`;
-        badge.textContent = "Gợi ý tư duy (0% lộ đáp số)";
+        out.innerHTML = hintHtml + `<div class="space-y-2"><div class="text-xs font-extrabold text-slate-700 uppercase">Công thức trọng tâm khớp với dạng bài:</div>${fHtml}</div>`;
+        badge.textContent = mode === "full" ? "Phân tích phương pháp giải" : "Gợi ý tư duy đúng dạng bài";
+      }
+
+      function pickSmartFormulas(prompt, sub) {
+        const t = (prompt || "").toLowerCase();
+        const scored = FORMULAS.map(f => {
+          let s = f.sub === sub ? 2 : 0;
+          const hay = `${f.title} ${f.expr} ${f.cond} ${f.trap}`.toLowerCase();
+          if (/oxyz|tọa độ|vectơ|vecto|hình hộp|hình chóp/.test(t) && /oxyz|tích có hướng|thể tích khối chóp/.test(hay)) s += 10;
+          if (/đạo hàm|cực trị|tiệm cận|đồng biến/.test(t) && /đạo hàm|khảo sát|cực trị/.test(hay)) s += 9;
+          if (/tích phân|nguyên hàm|diện tích/.test(t) && /tích phân|nguyên hàm/.test(hay)) s += 9;
+          if (/xác suất|tổ hợp|bayes/.test(t) && /xác suất|bayes/.test(hay)) s += 9;
+          if (/mol|24,79|đkc|khí/.test(t) && /24,79|mol/.test(hay)) s += 9;
+          if (/ester|xà phòng/.test(t) && /ester|xà phòng/.test(hay)) s += 9;
+          if (/dao động|lò xo|con lắc/.test(t) && /dao động|con lắc/.test(hay)) s += 9;
+          return { f, s };
+        }).sort((a, b) => b.s - a.s);
+        return scored.filter(x => x.s > 0).slice(0, 3).map(x => x.f);
+      }
+
+      function buildTopicSpecificHint(prompt, attempt, photoName) {
+        const t = (prompt || "").toLowerCase();
+        const photoNote = photoName ? `<p class="text-xs text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5"><strong>📷 Đã quét ảnh (${photoName}):</strong> Nội dung đề đã được đưa vào ô <em>Đề bài tập</em> bên trái — nếu ảnh bị xoay ngang, hãy bấm <strong>↺ / ↻ Xoay 90°</strong> để chữ nằm ngang chuẩn 100%.</p>` : "";
+        const quadMatch = prompt.replace(/\s+/g, "").match(/([+-]?\d*\.?\d*)x\^2([+-]\d*\.?\d*)x([+-]\d+\.?\d*)=0/i);
+
+        if (/oxyz|tọa độ|vectơ|vecto|hình hộp|a'b'c'd'|s\.abcd/.test(t)) {
+          return `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2.5">
+            <div class="font-extrabold">Gợi Ý Chuyên Sâu Hình Học Không Gian Oxyz (Đúng/Sai 4 ý a, b, c, d):</div>
+            ${photoNote}
+            ${/hình hộp|a'b'c'd'/.test(t) ? `<p><strong>• Dạng Hình hộp ABCD.A'B'C'D':</strong> Dùng quy tắc vectơ bằng nhau của các cạnh song song cùng chiều: <code>AA' = CC'</code> (suy ra <code>A' = A + C' - C</code>), <code>AB = DC = D'C'</code>, <code>AD = BC = B'C'</code>, và quy tắc hình bình hành <code>AB + AD = AC</code>, <code>AB + AD + AA' = AC'</code> để tìm tọa độ các đỉnh còn thiếu.</p>` : ""}
+            ${/hình chóp|s\.abcd|hình vuông|tam giác/.test(t) ? `<p><strong>• Dạng Hình chóp S.ABCD gắn hệ trục Oxyz:</strong> Xác định chính xác gốc <code>O</code> đặt ở đâu (trung điểm <code>AD</code>) và hướng dương của 3 tia <code>Ox, Oy, Oz</code> trên hình vẽ! Nếu cạnh hình vuông bằng <code>1</code> và <code>O</code> là trung điểm <code>AD</code> trên trục <code>Oy</code> (tia <code>Oy</code> hướng về <code>D</code>) thì <code>A(0; -1/2; 0)</code>, <code>D(0; 1/2; 0)</code>, <code>B(1; -1/2; 0)</code>, <code>C(1; 1/2; 0)</code>; chiều cao tam giác đều <code>SAD</code> cạnh <code>1</code> vuông góc đáy là <code>SO = √3/2</code> nên <code>S(0; 0; √3/2)</code>.</p>` : ""}
+            <p><strong>• Bẫy thứ tự vectơ đơn vị <code>i, j, k</code>:</strong> Kiểm tra kỹ biểu thức dạng <code>a = i + 3k - 4j</code> — hệ số của <code>j</code> (trục Oy) là <code>-4</code> và của <code>k</code> (trục Oz) là <code>3</code>, nên tọa độ đúng là <code>(1; -4; 3)</code> chứ không phải <code>(1; 3; -4)</code>!</p>
+            <p><strong>• Công thức kiểm chứng nhanh từng mệnh đề:</strong> Tọa độ vectơ <code>AB = (x_B - x_A ; y_B - y_A ; z_B - z_A)</code>; trung điểm <code>M</code> của <code>BC</code> là <code>((x_B+x_C)/2 ; (y_B+y_C)/2 ; (z_B+z_C)/2)</code> (chú ý <code>M</code> thuộc <code>BC</code> và <code>N</code> thuộc <code>CD</code> kẻo hoán đổi nhầm tọa độ <code>M, N</code>!).</p>
+          </div>`;
+        }
+
+        if (quadMatch) {
+          const parseCoef = (s) => (s === "" || s === "+" ? 1 : s === "-" ? -1 : parseFloat(s));
+          const a = parseCoef(quadMatch[1]), b = parseCoef(quadMatch[2]), c = parseFloat(quadMatch[3]);
+          return `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+            <div class="font-extrabold">Gợi Ý Tư Duy Phương Trình Bậc Hai:</div>
+            ${photoNote}
+            <p><strong>1. Kiểm tra hệ số:</strong> Xác định <code>a = ${a}</code>, <code>b = ${b}</code>, <code>c = ${c}</code> (chú ý dấu của <code>b</code>).</p>
+            <p><strong>2. Soi bước biến đổi:</strong> Tính <code>Δ = b² - 4ac</code>, mẫu số nghiệm là <code>2a</code> chứ không phải <code>a</code>. ${attempt ? "<em>(Rà lại dòng tính nghiệm trong bài làm của bạn!)</em>" : ""}</p>
+            <p><strong>3. Kiểm chứng:</strong> Thay ngược nghiệm tìm được vào vế trái xem có triệt tiêu bằng 0 và thỏa tổng tích Vi-ét <code>x₁+x₂ = -b/a</code> không.</p>
+          </div>`;
+        }
+
+        return `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+          <div class="font-extrabold">Gợi Ý Tư Duy &amp; Kiểm Tra Cách Làm Theo Đề:</div>
+          ${photoNote}
+          <p><strong>1. Phân tích dữ kiện đề đã nhận:</strong> <code>${(prompt || "Chưa trích xuất được chữ rõ ràng — hãy xoay ảnh cho chữ nằm ngang").slice(0, 180)}${prompt.length > 180 ? "..." : ""}</code></p>
+          <p><strong>2. Kiểm tra điều kiện &amp; hệ quy chiếu:</strong> Đặt đủ điều kiện xác định, hướng trục tọa độ / chiều dương và đổi đồng nhất đơn vị chuẩn (SI / Kelvin / 24,79 L/mol).</p>
+          <p><strong>3. Đối chiếu từng mệnh đề a, b, c, d:</strong> Với câu Đúng/Sai chuẩn QĐ 764, hãy tính độc lập từng ý và chú ý bẫy đảo thứ tự hệ số hoặc thiếu dấu trừ.</p>
+        </div>`;
       }
 
       function parseAnswerMap(raw) {
@@ -19544,7 +19836,7 @@ BẮT ĐẦU LƯỢT 1 NGAY:`;
       }
 
       function init() { renderFormulas(); }
-      return { init, switchTab, fillSolveSample, solveExercise, openLiveCamera, switchLiveCamera, closeLiveCamera, captureLivePhoto, handlePhotoUpload, clearPhoto, fillGradeSample, gradeSubmission, renderFormulas };
+      return { init, switchTab, fillSolveSample, solveExercise, openLiveCamera, switchLiveCamera, closeLiveCamera, captureLivePhoto, handlePhotoUpload, clearPhoto, rotatePhoto, extractPhotoText, fillGradeSample, gradeSubmission, renderFormulas };
     })();
   </script>
 

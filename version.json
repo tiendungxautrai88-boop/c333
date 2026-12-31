@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.31-v180",
-  "title": "EduSuite v180",
-  "notes": "Giữ nguyên thanh header Trang chủ ở đầu trang (không chạy theo khi lướt)."
+  "version": "2026.12.31-v181",
+  "title": "EduSuite v181",
+  "notes": "Nâng cấp Giáo Sư AI: Tự động xoay ảnh bị ngược/ngang, quét OCR đọc đề từ ảnh chụp và phân tích gợi ý/giải chi tiết chuẩn từng ý a, b, c, d."
 }

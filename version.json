@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.31-v184",
-  "title": "EduSuite v184",
-  "notes": "Thêm ô gắn Gemini API Key và thông tin liên hệ Zalo/Facebook ngay trong Giáo Sư AI."
+  "version": "2026.12.31-v185",
+  "title": "EduSuite v185",
+  "notes": "Thêm bảng so sánh gọn Gắn Key vs Không gắn Key trong Giáo Sư AI và đồng hồ OhmLens."
 }
